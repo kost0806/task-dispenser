@@ -52,6 +52,20 @@
 }
 .vx-cap i, .vg-cap i, .vb-cap i, .vs-cap i { position: absolute; left: 0; right: 0; top: 50%; }
 
+/* ================================================================== E. 지금 디자인 + 대원칙
+ * 디자인 토큰 그대로(라이트·다크는 토큰이 바꾼다). 액센트는 잉크 하나. 반경: 캡슐(pill) 하나. */
+.td-v--now { --vn-muted: var(--v-hc-muted, var(--td-ink-muted)); --v-hc-c: var(--td-ink); background: var(--td-bg); color: var(--td-ink); }
+.vn-date, .vn-desc { color: var(--vn-muted); }
+.vn-stage { width: 240px; }
+.vn-stage .td-machine { --w: 240px; }
+.vn-headline { font: 800 34px/40px var(--td-font-sans); letter-spacing: -0.03em; }
+.vn-btn { border-radius: var(--td-radius-pill); background: var(--td-ink); color: var(--td-ink-inverse); transition: transform 120ms ease-out; }
+.vn-btn:active { transform: scale(0.98); }
+.vn-bar, .vn-add { border-radius: var(--td-radius-pill); background: var(--td-bg); box-shadow: 0 0 0 1px var(--td-line), var(--td-shadow-float); }
+.vn-tab { border-radius: var(--td-radius-pill); color: var(--vn-muted); }
+.vn-tab.is-active { background: var(--td-surface-sunken); color: var(--td-ink); }
+.vn-add { color: var(--td-ink); }
+
 /* ================================================================== A. 익스프레시브 (Material 3 Expressive)
  * 액센트: 보라(온도색과 겹치지 않음). 반경: 캡슐(999) 하나 + 그림용 물결 모양. */
 .td-v--expr {

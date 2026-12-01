@@ -10,6 +10,7 @@
 // 캡슐 색은 콘텐츠라 어느 시안이든 온도색(.td-l1~5 의 --prio)을 그대로 쓴다.
 import { esc, cx, icon, levelClass } from './core.js';
 import * as F from './fixtures.js';
+import { Machine } from './gacha.js';
 
 const CAPS = F.CANDIDATES.map(({ level, kind }) => ({ level, kind }));
 const POOL = F.POOL.length;
@@ -73,6 +74,23 @@ function screen({ variant, p, label, machine, headline, extra = '' }) {
     <button class="v-add ${p}-add" type="button">${icon('plus')}<span>캡슐 넣기</span></button>
   </div>
 </div>`;
+}
+
+// ------------------------------------------------------------------ E. 지금 디자인 + 대원칙
+// 지금 디자인 언어(흰 바탕 한 면, 가는 선, 잉크 버튼, 지금 뽑기 기계)를 그대로 두고 DESIGN.md 만 적용.
+// 색·글자·반경은 디자인 토큰(--td-*) 그대로. 기계 손잡이는 아이콘만 있는 버튼이 되지 않게 그림으로 바꾼다.
+export function CurrentRefinedBefore() {
+  const machine = Machine({ capsules: CAPS }).replace(
+    /<button class="td-machine__knob"[^>]*>([\s\S]*?)<\/button>/,
+    '<span class="td-machine__knob">$1</span>',
+  );
+  return screen({
+    variant: 'now',
+    p: 'vn',
+    label: '시안 E 지금 디자인 대원칙 적용',
+    headline: '뭐 할지<br>뽑아 볼까요?',
+    machine,
+  });
 }
 
 // ------------------------------------------------------------------ A. 익스프레시브 (Material 3 Expressive)
