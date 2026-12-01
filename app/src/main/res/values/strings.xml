@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">지금 뭐해?</string>
-    <string name="capture_label">할 일로 넣기</string>
+    <string name="capture_label">이거 할래!</string>
 </resources>
