@@ -1,6 +1,6 @@
 # 지금 뭐해? (task-dispenser) 기획서 v0.2
 
-> 작성일 2026-12-01 · 상태: **1차 구현**(core·보안 규칙·봇 웹은 테스트 통과, 안드로이드 앱은 빌드 미검증). 백엔드는 **Firebase 무료(Spark) 구성**(9.3). 처음 설정은 [Firebase 설정](FIREBASE_SETUP.md).
+> 작성일 2026-12-01 · 상태: **1차 구현**(core·보안 규칙·봇 웹은 테스트 통과, 안드로이드 앱은 Kotlin 컴파일만 확인). 백엔드는 **Firebase 무료(Spark) 구성**(9.3). 처음 설정은 [Firebase 설정](FIREBASE_SETUP.md).
 
 ## 1. 한 줄 요약
 
@@ -349,4 +349,4 @@ core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹�
 | 보안 규칙 | `firebase/firestore.rules` | 에뮬레이터 테스트 14개 통과 |
 | 봇 웹 | `web/` | 에뮬레이터 + Playwright 끝까지 테스트 5개 통과(연결 → 뽑기 → 다시 뽑기 → 완료 → 넣기 → 목록 → 기기 → 끊기) |
 | 배포 | `scripts/deploy.mjs` | 설정 파일 확인·빌드까지 확인. 실제 배포는 Firebase 프로젝트를 만든 뒤 |
-| 안드로이드 앱 | `app/` | **빌드 미검증** (작업 환경에 Android SDK가 없었음). Android Studio에서 첫 빌드 필요 |
+| 안드로이드 앱 | `app/` | Kotlin 코드 전체가 컴파일됨(데스크톱 Compose + Android API 대역으로 확인). **Android 빌드는 미검증**(작업 환경에 Android SDK가 없었음). Android Studio에서 첫 빌드 필요 |

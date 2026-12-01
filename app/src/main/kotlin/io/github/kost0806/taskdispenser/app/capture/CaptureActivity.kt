@@ -82,7 +82,8 @@ class CaptureActivity : Activity() {
         )
     }
 
-    /** --ei 로 오든 --es 로 오든 받는다. */
+    /** --ei 로 오든 --es 로 오든 받는다. 타입을 모르고 꺼내야 해서 Bundle.get 을 쓴다. */
+    @Suppress("DEPRECATION")
     private fun Intent.intOrString(key: String): Int? {
         val v = extras?.get(key)
         return when (v) {
