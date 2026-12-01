@@ -1,25 +1,25 @@
 // 대기열 줄(그 다음), 목록 줄, 탭, 한 줄로 넣기.
 import { esc, cx, icon, levelClass } from './core.js';
-import { Button, HeatMeter } from './controls.js';
+import { Button, PriorityMark } from './controls.js';
 
 /** "그 다음" 대기열 한 줄. 순번은 실제로 나올 순서다. */
-export function QueueRow({ rank, title, level = 3, meta = '', score }) {
+export function QueueRow({ rank, title, level = 3, meta = '', score, kind = 'task', concept = 'ticket' }) {
   return `<li class="${cx('td-queue-row', levelClass(level))}">
   <span class="td-queue-row__rank">${esc(rank)}</span>
-  <div class="td-queue-row__body"><a class="td-queue-row__title" href="#">${esc(title)}</a><p class="td-meta">${HeatMeter({ level, size: 'sm' })}${meta ? `<span>${esc(meta)}</span>` : ''}</p></div>
-  <span class="td-queue-row__score">${esc(score)}점</span>
+  <div class="td-queue-row__body"><a class="td-queue-row__title" href="#">${esc(title)}</a><p class="td-meta">${PriorityMark({ level, concept, kind })}${meta ? `<span>${esc(meta)}</span>` : ''}</p></div>
+  <span class="td-queue-row__score">${score === '' || score == null ? '' : `${esc(score)}점`}</span>
 </li>`;
 }
 
-export function Queue(rows = []) {
-  return `<ol class="td-queue">${rows.map(QueueRow).join('')}</ol>`;
+export function Queue(rows = [], concept = 'ticket') {
+  return `<ol class="td-queue">${rows.map((r) => QueueRow({ ...r, concept })).join('')}</ol>`;
 }
 
 /**
  * 목록 한 줄.
  * state: open | done | dropped. 해야하는데는 체크 대신 "했다" 버튼(목록에 남으니까).
  */
-export function ItemRow({ title, kind = 'task', level = 3, meta = '', state = 'open', needsReview = false, source }) {
+export function ItemRow({ title, kind = 'task', level = 3, meta = '', state = 'open', needsReview = false, source, concept = 'ticket' }) {
   const isShouldDo = kind === 'should_do';
   const lead = isShouldDo && state === 'open'
     ? ''
@@ -32,13 +32,13 @@ export function ItemRow({ title, kind = 'task', level = 3, meta = '', state = 'o
   const metaLine = [meta, source ? `${source}에서 넣음` : ''].filter(Boolean).join(' · ');
   return `<li class="${cx('td-row', levelClass(level), !lead && 'td-row--no-check', state === 'done' && 'is-done', state === 'dropped' && 'is-dropped', needsReview && 'needs-review')}">
   ${lead}
-  <div class="td-row__body"><a class="td-row__title" href="#">${esc(title)}</a><p class="td-meta">${HeatMeter({ level, size: 'sm' })}${metaLine ? `<span>${esc(metaLine)}</span>` : ''}</p></div>
+  <div class="td-row__body"><a class="td-row__title" href="#">${esc(title)}</a><p class="td-meta">${PriorityMark({ level, concept, kind })}${metaLine ? `<span>${esc(metaLine)}</span>` : ''}</p></div>
   <div class="td-row__side">${side}</div>
 </li>`;
 }
 
-export function ItemList(rows = []) {
-  return `<ul class="td-list">${rows.map(ItemRow).join('')}</ul>`;
+export function ItemList(rows = [], concept = 'ticket') {
+  return `<ul class="td-list">${rows.map((r) => ItemRow({ ...r, concept })).join('')}</ul>`;
 }
 
 /** 목록 탭. 개수는 실제 개수. */

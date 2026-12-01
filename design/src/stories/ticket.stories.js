@@ -4,7 +4,7 @@ import * as F from '../components/fixtures.js';
 const onPaper = (html) => `<div class="sb-canvas-paper" style="max-width: 440px">${html}</div>`;
 
 export default {
-  title: '컴포넌트/번호표',
+  title: '시안 A · 번호표/번호표',
   tags: ['autodocs'],
   render: (args) => onPaper(Ticket(args)),
   args: F.DUE_SOON,

@@ -1,0 +1,217 @@
+// 시안 B · 가챠: 뽑기 기계, 뽑은 캡슐 카드, 후보(확률 공개), 남은 캡슐 요약, 뽑기 체험.
+import { esc, cx, icon, levelClass, levelLabel, RARITY } from './core.js';
+import { Button, Capsule, Stars } from './controls.js';
+import { ReasonList, MetaList, SnoozeMenu } from './ticket.js';
+
+/** 뽑기 규칙 (tokens.json 의 gacha 와 같다). */
+export const GACHA = { minBand: 15, bandRatio: 0.1, maxPool: 5, rerolls: 2 };
+
+/**
+ * 후보 고르기: 1등 점수에서 max(15점, 1등의 10%) 안에 드는 할 일, 최대 5개.
+ * 확률은 점수에 비례한다. 후보가 하나면 확정.
+ */
+export function gachaPool(items, exclude = []) {
+  const sorted = items.filter((i) => !exclude.includes(i.title)).sort((a, b) => b.score - a.score);
+  if (!sorted.length) return [];
+  const top = sorted[0].score;
+  const band = Math.max(GACHA.minBand, top * GACHA.bandRatio);
+  const pool = sorted.filter((i) => i.score >= top - band).slice(0, GACHA.maxPool);
+  const total = pool.reduce((s, i) => s + i.score, 0);
+  return pool.map((i) => ({ ...i, odds: Math.round((i.score / total) * 100) }));
+}
+
+/** 점수에 비례한 무작위 선택. rand 는 0~1. */
+export function weightedPick(pool, rand = Math.random()) {
+  const total = pool.reduce((s, i) => s + i.score, 0);
+  let r = rand * total;
+  for (const i of pool) {
+    r -= i.score;
+    if (r < 0) return i;
+  }
+  return pool[pool.length - 1];
+}
+
+// 돔 안 캡슐 자리 (아래쪽부터 쌓인 모양). x, y 는 %, r 은 기울기.
+const SLOTS = [
+  [28, 74, -20], [50, 79, 10], [72, 74, 30], [39, 61, 40], [61, 62, -15],
+  [22, 56, 15], [78, 57, -35], [50, 47, 5], [33, 43, -30], [67, 44, 25], [50, 31, -10],
+];
+
+/** 뽑기 기계. capsules 는 기계 안 캡슐들({level, kind}). out 은 배출구에 나온 캡슐. */
+export function Machine({ capsules = [], out, turning = false, disabled = false, plate = '지금 뭐해?' } = {}) {
+  const pile = capsules
+    .slice(0, SLOTS.length)
+    .map((c, i) => {
+      const [x, y, r] = SLOTS[i];
+      return Capsule({ level: c.level, kind: c.kind, size: 'md' }).replace('<span class="td-capsule', `<span style="--x:${x}%;--y:${y}%;--r:${r}deg" class="td-capsule`);
+    })
+    .join('');
+  return `<div class="${cx('td-machine', turning && 'is-turning', !capsules.length && 'is-empty')}" data-td-machine>
+  <div class="td-machine__dome"><span class="td-machine__pile">${pile}</span></div>
+  <div class="td-machine__body">
+    <span class="td-machine__plate">${esc(plate)}</span>
+    <button class="td-machine__knob" type="button" aria-label="손잡이 돌려서 뽑기" data-td-draw ${disabled ? 'disabled' : ''}><span></span></button>
+    <span class="td-machine__chute">${out ? Capsule({ level: out.level, kind: out.kind, size: 'sm' }) : ''}</span>
+  </div>
+</div>`;
+}
+
+/** 뽑기 전: 기계를 크게 보여주고 돌리라고 안내한다. */
+export function MachineStage({ capsules = [], poolSize = 0 } = {}) {
+  return `<section class="td-machine-stage" aria-label="뽑기">
+  ${Machine({ capsules })}
+  <h2 class="td-machine-stage__title">뭐 할지 뽑아 볼까요?</h2>
+  <p class="td-machine-stage__desc">점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요. 손잡이를 돌리거나 아래 버튼을 누르세요.</p>
+  ${Button({ label: '돌려서 뽑기', variant: 'primary', iconName: 'gacha', attrs: 'data-td-draw' })}
+</section>`;
+}
+
+/** 후보와 확률. 뽑힌 것을 강조한다. */
+export function PoolList(pool = [], chosenTitle) {
+  return `<ul class="td-pool" aria-label="이번 후보">${pool
+    .map(
+      (p) => `<li class="${cx('td-pool__item', levelClass(p.level), p.title === chosenTitle && 'is-chosen', p.odds === 0 && 'is-out')}">${Capsule({ level: p.level, kind: p.kind, size: 'xs' })}<span class="td-pool__title">${esc(p.title)}</span><span class="td-pool__score">${esc(p.score)}점</span><span class="td-pool__odds">${p.odds === 0 ? '나옴' : `${esc(p.odds)}%`}</span></li>`,
+    )
+    .join('')}</ul>`;
+}
+
+/**
+ * 뽑은 캡슐 카드 = 지금 할 일.
+ * 윗부분: 열린 캡슐 + 등급(별·라벨) / 아랫부분: 제목, 메타, 왜 이게 나왔는지(후보·확률·점수 내역), 동작.
+ */
+export function DrawResult({
+  kind = 'task',
+  level = 3,
+  title,
+  note,
+  meta = [],
+  reasons = [],
+  score,
+  pool = [],
+  drawnAt,
+  rerollsLeft = GACHA.rerolls,
+  status, // 'now' | 'overdue' | 'review' | undefined
+  source,
+  snoozeOptions = [],
+  snoozeOpen = false,
+  enter = false,
+} = {}) {
+  const isShouldDo = kind === 'should_do';
+  const fixed = pool.length <= 1;
+  const statusPill = {
+    now: '<span class="td-pill td-pill--focus">지금 일정</span>',
+    overdue: '<span class="td-pill td-pill--danger">마감 지남</span>',
+    review: `<span class="td-pill td-pill--review">${icon('bot')}확인 필요</span>`,
+  }[status] ?? '';
+  const note2 = fixed
+    ? status === 'now'
+      ? '일정 시각이 돼서 이번엔 확정이에요.'
+      : status === 'overdue'
+        ? '마감이 지나서 이번엔 확정이에요.'
+        : '점수가 비슷한 다른 할 일이 없어서 확정이에요.'
+    : `점수가 비슷한 후보 ${pool.length}개 중에서 뽑았어요.`;
+  const sourceMeta = source ? [{ icon: 'bot', text: `${source}에서 넣음` }] : [];
+  return `<article class="${cx('td-draw', levelClass(level), enter && 'td-draw--enter')}" aria-labelledby="draw-title">
+  <div class="td-draw__reveal">
+    ${Capsule({ level, kind, size: 'lg', open: true })}
+    <div class="td-draw__reveal-text">
+      <p class="td-draw__eyebrow">${fixed ? '확정 캡슐' : '뽑은 캡슐'} · ${esc(drawnAt)}</p>
+      <p class="td-draw__grade">${Stars({ level, size: 'lg' })}<span>${esc(levelLabel(level))}</span></p>
+      <div class="td-ticket__head"><span class="td-chip">${isShouldDo ? '해야하는데' : '할 일'}</span><span class="td-chip">${esc(RARITY[level])} 등급</span>${statusPill}</div>
+    </div>
+  </div>
+  <div class="td-draw__body">
+    <h2 class="td-draw__title" id="draw-title">${esc(title)}</h2>
+    ${note ? `<p class="td-ticket__note">${esc(note)}</p>` : ''}
+    ${MetaList([...meta, ...sourceMeta])}
+    <section class="td-draw__why">
+      <p class="td-draw__label">왜 이게 나왔어?</p>
+      <p class="td-draw__note">${note2}</p>
+      ${fixed ? '' : PoolList(pool, title)}
+      <p class="td-draw__label">점수 ${esc(score)}</p>
+      ${ReasonList(reasons)}
+    </section>
+    <div class="td-draw__actions">
+      ${Button({ label: isShouldDo ? '했다!' : '완료', variant: 'primary', iconName: 'check' })}
+      ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
+      <button class="td-btn td-btn--secondary" type="button" data-td-reroll ${fixed || rerollsLeft <= 0 ? 'disabled' : ''}>${icon('reroll')}<span>다시 뽑기</span><span class="td-reroll-count" aria-label="${rerollsLeft}번 남음">${rerollsLeft}</span></button>
+    </div>
+    <div class="td-draw__footer">
+      ${Button({ label: '수정', variant: 'link' })}
+      ${isShouldDo ? Button({ label: '이제 안 해도 돼', variant: 'link' }) : ''}
+    </div>
+  </div>
+</article>`;
+}
+
+/** 뽑은 뒤 화면 아래: 기계 안에 남은 캡슐 요약. */
+export function MachineStrip({ capsules = [] } = {}) {
+  return `<div class="td-strip">${icon('gacha')}<div class="td-strip__caps">${capsules.map((c) => Capsule({ level: c.level, kind: c.kind, size: 'sm' })).join('')}</div><span class="td-strip__text">남은 캡슐 ${capsules.length}개</span></div>`;
+}
+
+/** 빈 기계. */
+export function EmptyMachine({ nextSchedule } = {}) {
+  return `<section class="td-machine-stage" aria-label="할 일 없음">
+  ${Machine({ capsules: [], disabled: true, plate: '비었어요' })}
+  <h2 class="td-machine-stage__title">뽑을 캡슐이 없어요</h2>
+  <p class="td-machine-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'}</p>
+  ${Button({ label: '캡슐 넣기', variant: 'secondary', iconName: 'plus' })}
+</section>`;
+}
+
+/**
+ * 뽑기 체험: 실제 규칙(gachaPool + weightedPick)으로 후보 안에서 무작위로 뽑는다.
+ * candidates: [{title, level, kind, score, meta, reasons}]
+ */
+export function GachaDemo({ candidates = [], drawnAt = '14:32' } = {}) {
+  const data = esc(JSON.stringify({ candidates, drawnAt }));
+  return `<div class="td-gacha-demo" data-td-gacha="${data}">
+  ${Machine({ capsules: candidates })}
+  <div class="td-gacha-demo__controls">${Button({ label: '돌려서 뽑기', variant: 'primary', iconName: 'gacha', attrs: 'data-td-draw' })}${Button({ label: '처음부터', variant: 'ghost', attrs: 'data-td-reset' })}</div>
+  <div class="td-gacha-demo__result" aria-live="polite"></div>
+</div>`;
+}
+
+export function enhanceGacha(root) {
+  root.querySelectorAll('[data-td-gacha]').forEach((demo) => {
+    if (demo.dataset.tdReady) return;
+    demo.dataset.tdReady = '1';
+    const { candidates, drawnAt } = JSON.parse(demo.dataset.tdGacha);
+    const machine = demo.querySelector('[data-td-machine]');
+    const result = demo.querySelector('.td-gacha-demo__result');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fresh = () => ({ current: null, rerollsLeft: GACHA.rerolls, pool: [], excluded: [] });
+    let state = fresh();
+
+    const show = (pick, pool) => {
+      result.innerHTML = DrawResult({ ...pick, pool, drawnAt, rerollsLeft: state.rerollsLeft, enter: true });
+      result.querySelector('[data-td-reroll]')?.addEventListener('click', () => draw());
+    };
+
+    const draw = () => {
+      const reroll = Boolean(state.current);
+      if (reroll && state.rerollsLeft <= 0) return;
+      // 처음엔 전체에서 후보를 만들고, 다시 뽑기는 같은 후보에서 이미 나온 것만 빼고 뽑는다
+      const basePool = reroll ? state.pool : gachaPool(candidates);
+      const excluded = reroll ? [...state.excluded, state.current.title] : [];
+      const remaining = gachaPool(basePool.filter((p) => !excluded.includes(p.title)));
+      if (!remaining.length) return;
+      const pick = weightedPick(remaining);
+      state = { current: pick, pool: basePool, excluded, rerollsLeft: state.rerollsLeft - (reroll ? 1 : 0) };
+      if (!remaining.some((p) => p.title !== pick.title)) state.rerollsLeft = 0; // 더 뽑을 후보가 없음
+      machine.classList.remove('is-turning');
+      void machine.offsetWidth; // 애니메이션 다시 시작
+      machine.classList.add('is-turning');
+      machine.querySelector('.td-machine__chute').innerHTML = Capsule({ level: pick.level, kind: pick.kind, size: 'sm' });
+      const shown = basePool.map((p) => ({ ...p, odds: remaining.find((o) => o.title === p.title)?.odds ?? 0 }));
+      setTimeout(() => show(pick, shown), reduce ? 0 : 640);
+    };
+
+    demo.querySelectorAll('[data-td-draw]').forEach((b) => b.addEventListener('click', draw));
+    demo.querySelector('[data-td-reset]')?.addEventListener('click', () => {
+      state = fresh();
+      result.innerHTML = '';
+      machine.querySelector('.td-machine__chute').innerHTML = '';
+    });
+  });
+}

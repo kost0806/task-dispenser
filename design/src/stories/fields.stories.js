@@ -1,7 +1,7 @@
 import { TextField, DateTimeField, KindSwitch, mount } from '../components/index.js';
 
 export default {
-  title: '컴포넌트/입력',
+  title: '공통/입력',
   tags: ['autodocs'],
   parameters: {
     docs: {

@@ -124,6 +124,16 @@ ${props}
     fun onHeat(level: Int): Color = when (level.coerceIn(1, 5)) {
         1 -> onHeat1; 2 -> onHeat2; 3 -> onHeat3; 4 -> onHeat4; else -> onHeat5
     }
+
+    /** 가챠 시안: 우선순위 1~5 캡슐 채움색. */
+    fun cap(level: Int): Color = when (level.coerceIn(1, 5)) {
+        1 -> cap1; 2 -> cap2; 3 -> cap3; 4 -> cap4; else -> cap5
+    }
+
+    /** 가챠 시안: 캡슐 색을 글자·별로 쓸 때. */
+    fun capInk(level: Int): Color = when (level.coerceIn(1, 5)) {
+        1 -> cap1Ink; 2 -> cap2Ink; 3 -> cap3Ink; 4 -> cap4Ink; else -> cap5Ink
+    }
 }
 
 object TdColors {
@@ -155,6 +165,17 @@ ${styles}
 
 /** 우선순위 라벨 (슬라이더 눈금 순서대로). */
 val TdPriorityLabels = listOf(${levels.map((l) => `"${l.label}"`).join(', ')})
+
+/** 가챠 시안의 등급 이름 (우선순위 1~5). */
+val TdRarityLabels = listOf(${levels.map((l) => `"${l.rarity}"`).join(', ')})
+
+/** 가챠 뽑기 규칙. tokens.json 의 gacha 와 같다. */
+object TdGacha {
+    const val MIN_BAND = ${tokens.gacha.minBand}.0
+    const val BAND_RATIO = ${tokens.gacha.bandRatio}
+    const val MAX_POOL = ${tokens.gacha.maxPool}
+    const val REROLLS = ${tokens.gacha.rerolls}
+}
 `;
 }
 
@@ -174,8 +195,24 @@ for (const t of tokens.color.tokens) {
   }
 }
 
+// ------------------------------------------------------------------ 검증: 글자 대비 (WCAG)
+const lum = (hex) => {
+  const c = hex.replace('#', '').match(/../g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const byName = Object.fromEntries(tokens.color.tokens.map((t) => [t.name, t.value]));
+const failures = [];
+for (const [fg, bg, min] of tokens.contrast?.pairs ?? []) {
+  for (const theme of tokens.color.themes.map((x) => x.id)) {
+    const r = ratio(themed(byName[fg], theme), themed(byName[bg], theme));
+    if (r < min) failures.push(`${theme}: ${fg} on ${bg} = ${r.toFixed(2)} (최소 ${min})`);
+  }
+}
+if (failures.length) throw new Error(`대비 부족\n${failures.join('\n')}`);
+
 mkdirSync(join(root, 'src/styles'), { recursive: true });
 mkdirSync(join(root, 'dist/compose'), { recursive: true });
 writeFileSync(join(root, 'src/styles/tokens.css'), buildCss());
 writeFileSync(join(root, 'dist/compose/DesignTokens.kt'), buildKotlin());
-console.log(`토큰 ${names.size}개 → src/styles/tokens.css, dist/compose/DesignTokens.kt`);
+console.log(`토큰 ${names.size}개, 대비 검사 ${(tokens.contrast?.pairs ?? []).length * 2}건 통과 → src/styles/tokens.css, dist/compose/DesignTokens.kt`);

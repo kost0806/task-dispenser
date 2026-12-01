@@ -2,7 +2,7 @@ import { NowScreen, EmptyScreen, AddScreen, ListScreen, WebLoginScreen, WebNowSc
 import * as F from '../components/fixtures.js';
 
 export default {
-  title: '화면',
+  title: '시안 A · 번호표/화면',
   parameters: { layout: 'centered', controls: { disable: true } },
 };
 

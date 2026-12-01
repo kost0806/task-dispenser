@@ -1,7 +1,7 @@
 import { HeatMeter, HeatSlider, LEVELS, mount } from '../components/index.js';
 
 export default {
-  title: '컴포넌트/우선순위',
+  title: '시안 A · 번호표/우선순위',
   tags: ['autodocs'],
   parameters: {
     docs: {

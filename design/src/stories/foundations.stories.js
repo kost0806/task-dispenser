@@ -2,7 +2,7 @@ import tokens from '../../tokens/tokens.json';
 import { esc, icon, ICON_NAMES, levelClass } from '../components/index.js';
 
 export default {
-  title: '파운데이션',
+  title: '공통/파운데이션',
   parameters: { layout: 'padded', controls: { disable: true } },
 };
 
@@ -29,7 +29,7 @@ export const Colors = {
 };
 
 export const HeatScale = {
-  name: '열기 (우선순위 5단계)',
+  name: '열기 (시안 A 우선순위 색)',
   render: () => `<div class="sb-stack">
     <p class="sb-note">화면에서 채도가 있는 색은 이것뿐이다. 숫자가 클수록 뜨겁고 중요하다. 색만으로 구분하지 않도록 언제나 막대 개수와 라벨을 함께 쓴다. 채움색(heat-N)은 막대·슬라이더에만, 글자에는 heat-N-ink를 쓴다.</p>
     <div class="sb-heat">${tokens.priority.levels

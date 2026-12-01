@@ -23,6 +23,9 @@ export const LEVELS = [
 export const levelLabel = (level) => LEVELS.find((l) => l.level === Number(level))?.label ?? '보통';
 export const levelClass = (level) => `td-l${Math.min(5, Math.max(1, Number(level) || 3))}`;
 
+/** 가챠 시안의 등급 이름. 우선순위 라벨과 함께 쓴다. */
+export const RARITY = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' };
+
 // 24px 선 아이콘. 굵기 2, 둥근 끝. 필요한 것만 직접 그렸다.
 const PATHS = {
   ticket: '<path d="M4 6h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4V7a1 1 0 0 1 1-1z"/><path d="M9 6.5v2M9 11v2M9 15.5v2"/>',
@@ -47,6 +50,8 @@ const PATHS = {
   inbox: '<path d="M4 13.5l2.4-7.2A2 2 0 0 1 8.3 5h7.4a2 2 0 0 1 1.9 1.3l2.4 7.2V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13.5h4.5l1.5 2h4l1.5-2H20"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
   alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  gacha: '<circle cx="12" cy="8.5" r="5.5"/><path d="M6 13.5h12v6.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/><path d="M14 17.5h2"/><circle cx="10" cy="8" r="1.2"/>',
+  reroll: '<path d="M19.5 12a7.5 7.5 0 0 1-13.1 5M4.5 12a7.5 7.5 0 0 1 13.1-5"/><path d="M17.6 3.5V7h-3.5M6.4 20.5V17h3.5"/>',
 };
 
 export const ICON_NAMES = Object.keys(PATHS);

@@ -26,14 +26,35 @@ export function HeatMeter({ level = 3, showLabel = true, showNumber = false, siz
  * - JS 없이도 range 입력만으로 동작한다(폼 전송 값 = 1~5).
  * - enhanceHeatSlider() 가 색·라벨·눈금 버튼을 살린다. 눈금 버튼은 브라우저 에이전트가 누르기 쉬운 대체 입력.
  */
-export function HeatSlider({ level = 3, name = 'priority', id = 'priority', label = '우선순위' } = {}) {
+/** 별 5개 (가챠 등급). */
+export function Stars({ level = 3, size = 'md' } = {}) {
+  const star = (on) => `<svg class="${cx('td-star', on && 'is-on')}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
+  return `<span class="${cx('td-stars', size === 'lg' && 'td-stars--lg')}" role="img" aria-label="별 ${level}개">${LEVELS.map((l) => star(l.level <= level)).join('')}</span>`;
+}
+
+/** 캡슐(알). 윗반 색이 우선순위. 해야하는데는 윗반에 사선 무늬. */
+export function Capsule({ level = 3, size = 'md', kind = 'task', open = false } = {}) {
+  return `<span class="${cx('td-capsule', size !== 'md' && `td-capsule--${size}`, levelClass(level), kind === 'should_do' && 'td-capsule--should', open && 'is-open')}" aria-hidden="true"><span class="td-capsule__top"></span><span class="td-capsule__bottom"></span></span>`;
+}
+
+/**
+ * 우선순위 표시. 시안마다 모양이 다르다.
+ * - ticket(시안 A): 열기 미터(막대 5칸) + 라벨
+ * - gacha(시안 B): 캡슐 + 별 + 라벨
+ */
+export function PriorityMark({ level = 3, concept = 'ticket', size = 'sm', kind = 'task', showLabel = true } = {}) {
+  if (concept !== 'gacha') return HeatMeter({ level, size, showLabel });
+  return `<span class="${cx('td-pmark', size === 'sm' && 'td-pmark--sm', levelClass(level))}" title="우선순위 ${esc(levelLabel(level))} (${level})">${Capsule({ level, size: size === 'sm' ? 'xs' : 'sm', kind })}${Stars({ level })}${showLabel ? `<span>${esc(levelLabel(level))}</span>` : ''}</span>`;
+}
+
+export function HeatSlider({ level = 3, name = 'priority', id = 'priority', label = '우선순위', concept = 'ticket' } = {}) {
   const ticks = LEVELS.map(
-    (l) => `<button type="button" class="td-slider__tick" data-level="${l.level}" aria-pressed="${l.level === level}" aria-label="우선순위를 ${esc(l.label)}(${l.level})로">${esc(l.label)}</button>`,
+    (l) => `<button type="button" class="td-slider__tick ${levelClass(l.level)}" data-level="${l.level}" aria-pressed="${l.level === level}" aria-label="우선순위를 ${esc(l.label)}(${l.level})로">${esc(l.label)}</button>`,
   ).join('');
   return `<div class="${cx('td-slider', levelClass(level))}" data-td-slider style="--level:${level}">
   <div class="td-slider__head">
     <label class="td-field__label" for="${esc(id)}">${esc(label)}</label>
-    <output class="td-slider__value" for="${esc(id)}" data-td-slider-value>${HeatMeter({ level, showLabel: false })}<span data-td-slider-label>${esc(levelLabel(level))}</span><span class="td-slider__num">${level}/5</span></output>
+    <output class="td-slider__value" for="${esc(id)}" data-td-slider-value>${concept === 'gacha' ? `${Capsule({ level, size: 'sm' })}${Stars({ level })}` : HeatMeter({ level, showLabel: false })}<span data-td-slider-label>${esc(levelLabel(level))}</span><span class="td-slider__num">${level}/5</span></output>
   </div>
   <div class="td-slider__rail">
     <input class="td-slider__input" type="range" id="${esc(id)}" name="${esc(name)}" min="1" max="5" step="1" value="${level}" aria-valuetext="${esc(levelLabel(level))}">
@@ -55,7 +76,8 @@ export function enhanceHeatSlider(root) {
       input.setAttribute('aria-valuetext', levelLabel(v));
       el.querySelector('[data-td-slider-label]').textContent = levelLabel(v);
       el.querySelector('.td-slider__num').textContent = `${v}/5`;
-      el.querySelectorAll('.td-slider__value .td-heat__bar').forEach((b, i) => b.classList.toggle('is-on', i < v));
+      el.querySelectorAll('.td-slider__value .td-heat__bar, .td-slider__value .td-star').forEach((b, i) => b.classList.toggle('is-on', i < v));
+      el.querySelectorAll('.td-slider__value .td-capsule').forEach((c) => (c.className = c.className.replace(/td-l\d/, levelClass(v))));
       el.querySelectorAll('.td-slider__tick').forEach((t) => t.setAttribute('aria-pressed', String(Number(t.dataset.level) === v)));
     };
     input.addEventListener('input', sync);

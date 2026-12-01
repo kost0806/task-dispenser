@@ -2,7 +2,7 @@ import { AppBar, BottomNav, TopNav, Fab, Notice, LoginCard, DeviceRow, Button } 
 import * as F from '../components/fixtures.js';
 
 export default {
-  title: '컴포넌트/뼈대와 안내',
+  title: '공통/뼈대와 안내',
   tags: ['autodocs'],
   parameters: {
     docs: {

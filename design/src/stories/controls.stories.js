@@ -2,7 +2,7 @@ import { Button } from '../components/index.js';
 
 // ------------------------------------------------------------------ 버튼
 export default {
-  title: '컴포넌트/버튼',
+  title: '공통/버튼',
   tags: ['autodocs'],
   render: (args) => Button(args),
   argTypes: {

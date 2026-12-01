@@ -4,7 +4,7 @@ import * as F from '../components/fixtures.js';
 const narrow = (html) => `<div style="max-width: 420px">${html}</div>`;
 
 export default {
-  title: '컴포넌트/목록',
+  title: '시안 A · 번호표/목록',
   tags: ['autodocs'],
   parameters: {
     docs: {
