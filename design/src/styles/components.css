@@ -1,24 +1,17 @@
 /*
  * 지금 뭐해? 컴포넌트 스타일 (뽑기 컨셉).
  * - 클래스는 td- 접두사, 블록__요소--변형.
- * - 색은 토큰(--td-*)에서만. 우선순위 색은 .td-l1 ~ .td-l5 가 지역 변수(--prio …)로 내려준다.
+ * - 색은 토큰(--td-*)에서만. 우선순위 색(온도)은 .td-l1 ~ .td-l5 가 지역 변수(--prio …)로 내려준다.
  * - 카드를 쓰지 않는다: 면을 상자로 나누지 않고 여백·글자 크기·가는 선으로 묶는다.
  *   예외는 위에 떠야 하는 것(메뉴)과 입력칸뿐.
  */
 
-/* ------------------------------------------------------------------ 우선순위 = 캡슐 등급색 */
-.td-l1 { --prio: var(--td-cap-1); --prio-ink: var(--td-cap-1-ink); --on-prio: var(--td-on-cap-1); --level: 1; }
-.td-l2 { --prio: var(--td-cap-2); --prio-ink: var(--td-cap-2-ink); --on-prio: var(--td-on-cap-2); --level: 2; }
-.td-l3 { --prio: var(--td-cap-3); --prio-ink: var(--td-cap-3-ink); --on-prio: var(--td-on-cap-3); --level: 3; }
-.td-l4 { --prio: var(--td-cap-4); --prio-ink: var(--td-cap-4-ink); --on-prio: var(--td-on-cap-4); --level: 4; }
-.td-l5 { --prio: var(--td-cap-5); --prio-ink: var(--td-cap-5-ink); --on-prio: var(--td-on-cap-5); --level: 5; }
-
-/* 비교용: 캡슐에 온도색을 칠해 본다 (캡슐 색이 정해지면 지운다) */
-.td-palette-heat .td-l1 { --prio: var(--td-heat-1); --prio-ink: var(--td-heat-1-ink); --on-prio: var(--td-on-heat-1); }
-.td-palette-heat .td-l2 { --prio: var(--td-heat-2); --prio-ink: var(--td-heat-2-ink); --on-prio: var(--td-on-heat-2); }
-.td-palette-heat .td-l3 { --prio: var(--td-heat-3); --prio-ink: var(--td-heat-3-ink); --on-prio: var(--td-on-heat-3); }
-.td-palette-heat .td-l4 { --prio: var(--td-heat-4); --prio-ink: var(--td-heat-4-ink); --on-prio: var(--td-on-heat-4); }
-.td-palette-heat .td-l5 { --prio: var(--td-heat-5); --prio-ink: var(--td-heat-5-ink); --on-prio: var(--td-on-heat-5); }
+/* ------------------------------------------------------------------ 우선순위 = 캡슐 색 (온도: 회색 → 진홍) */
+.td-l1 { --prio: var(--td-heat-1); --prio-ink: var(--td-heat-1-ink); --on-prio: var(--td-on-heat-1); --level: 1; }
+.td-l2 { --prio: var(--td-heat-2); --prio-ink: var(--td-heat-2-ink); --on-prio: var(--td-on-heat-2); --level: 2; }
+.td-l3 { --prio: var(--td-heat-3); --prio-ink: var(--td-heat-3-ink); --on-prio: var(--td-on-heat-3); --level: 3; }
+.td-l4 { --prio: var(--td-heat-4); --prio-ink: var(--td-heat-4-ink); --on-prio: var(--td-on-heat-4); --level: 4; }
+.td-l5 { --prio: var(--td-heat-5); --prio-ink: var(--td-heat-5-ink); --on-prio: var(--td-on-heat-5); --level: 5; }
 
 /* ------------------------------------------------------------------ 아이콘 */
 .td-icon {
@@ -63,7 +56,7 @@
 .td-pill--now { color: var(--td-ink); }
 .td-pill .td-icon { width: 13px; height: 13px; }
 
-/* 점으로 이은 글자 태그: "할 일 · 영웅 등급" */
+/* 점으로 이은 글자 태그: "할 일 · 마감 지남" */
 .td-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--td-space-1) var(--td-space-2); font: var(--td-text-caption); color: var(--td-ink-muted); }
 .td-tags > * + *::before { content: "·"; margin-right: var(--td-space-2); color: var(--td-ink-subtle); }
 .td-tags > .td-pill::before { content: none; }
@@ -109,11 +102,11 @@
 }
 .td-capsule.is-open::after {
   content: ""; position: absolute; z-index: 0; left: 38%; top: 14%; width: 26%; height: 4%;
-  background: var(--td-cap-1); border-radius: 2px; transform: rotate(8deg);
-  box-shadow: 0 calc(var(--size) * 0.08) 0 var(--td-cap-1), 0 calc(var(--size) * 0.16) 0 var(--td-cap-1);
+  background: var(--td-heat-1); border-radius: 2px; transform: rotate(8deg);
+  box-shadow: 0 calc(var(--size) * 0.08) 0 var(--td-heat-1), 0 calc(var(--size) * 0.16) 0 var(--td-heat-1);
 }
 
-/* ------------------------------------------------------------------ 별 (등급) */
+/* ------------------------------------------------------------------ 별 (중요도) */
 .td-stars { display: inline-flex; gap: 1px; color: var(--prio-ink); }
 .td-star { width: 14px; height: 14px; fill: currentColor; }
 .td-star:not(.is-on) { fill: var(--td-star-off); }
@@ -295,7 +288,7 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-draw--enter { animation: td-reveal 460ms var(--td-ease-out); }
 @keyframes td-reveal { from { transform: translateY(14px); } to { transform: none; } }
 .td-draw__head { display: flex; align-items: center; gap: var(--td-space-4); }
-/* 캡슐 뒤에만 은은한 등급 빛. 테두리 없는 빛이라 면을 나누지 않는다 */
+/* 캡슐 뒤에만 은은한 중요도 빛. 테두리 없는 빛이라 면을 나누지 않는다 */
 .td-draw__capsule { position: relative; display: grid; place-items: center; width: 104px; height: 104px; flex: none; }
 .td-draw__capsule::before {
   content: ""; position: absolute; inset: -8px; border-radius: 50%;
@@ -461,7 +454,7 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-web { min-height: 100%; background: var(--td-bg); }
 .td-web__main { max-width: var(--td-content-max); margin: 0 auto; padding: var(--td-space-6) var(--td-space-4) var(--td-space-12); display: grid; gap: var(--td-space-6); }
 
-/* 캡슐 색 비교표 (결정 전까지) */
+/* 캡슐 색 표 (스토리북) */
 .td-palette-compare { display: grid; gap: var(--td-space-4); }
 .td-palette-row { display: grid; grid-template-columns: 96px repeat(5, minmax(0, 1fr)); gap: var(--td-space-2); align-items: center; }
 .td-palette-row__name { font: var(--td-text-label); }

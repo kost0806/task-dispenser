@@ -14,7 +14,7 @@ export function Button({ label, variant = 'primary', size = 'md', iconName, bloc
   return `<button class="${className}" type="${type}" ${disabled ? 'disabled' : ''} ${attrs}>${inner}</button>`;
 }
 
-/** 별 5개 (등급). */
+/** 별 5개 (중요도). */
 export function Stars({ level = 3, size = 'md' } = {}) {
   const star = (on) => `<svg class="${cx('td-star', on && 'is-on')}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
   return `<span class="${cx('td-stars', size === 'lg' && 'td-stars--lg')}" role="img" aria-label="별 ${level}개">${LEVELS.map((l) => star(l.level <= level)).join('')}</span>`;

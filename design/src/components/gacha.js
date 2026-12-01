@@ -1,6 +1,6 @@
 // 뽑기: 기계, 뽑은 캡슐(지금 할 일), 후보(확률 공개), 남은 캡슐, 빈 기계, 뽑기 체험.
 // 뽑은 캡슐은 상자(카드) 없이 바탕 위에 바로 놓는다.
-import { esc, cx, icon, levelClass, levelLabel, RARITY } from './core.js';
+import { esc, cx, icon, levelClass, levelLabel } from './core.js';
 import { Button, Capsule, Stars } from './controls.js';
 import { MetaList, ReasonLine, SnoozeMenu } from './parts.js';
 
@@ -78,7 +78,7 @@ export function PoolList(pool = [], chosenTitle) {
 
 /**
  * 뽑은 캡슐 = 지금 할 일. 상자 없이 바탕 위에:
- * 머리(열린 캡슐 + 별·등급) → 제목·메타 → 동작 → 가는 선 → 왜 이게 나왔어?(후보·확률·점수)
+ * 머리(열린 캡슐 + 별·중요도) → 제목·메타 → 동작 → 가는 선 → 왜 이게 나왔어?(후보·확률·점수)
  */
 export function DrawResult({
   kind = 'task',
@@ -118,7 +118,7 @@ export function DrawResult({
     <div class="td-draw__grade">
       <p class="td-draw__eyebrow">${fixed ? '확정 캡슐' : '뽑은 캡슐'} · ${esc(drawnAt)}</p>
       <p class="td-draw__level">${Stars({ level, size: 'lg' })}<span>${esc(levelLabel(level))}</span></p>
-      <p class="td-tags"><span>${isShouldDo ? '해야하는데' : '할 일'}</span><span>${esc(RARITY[level])} 등급</span>${statusPill}</p>
+      <p class="td-tags"><span>${isShouldDo ? '해야하는데' : '할 일'}</span>${statusPill}</p>
     </div>
   </header>
   <div class="td-draw__main">

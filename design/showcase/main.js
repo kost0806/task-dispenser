@@ -29,7 +29,6 @@ const GROUPS = SECTIONS.flatMap((sec) => sec.groups.map((g) => ({ ...g, section:
 const groupName = (title) => title.split('/')[1] ?? title;
 
 const QUESTIONS = [
-  { id: 'q-palette', text: '캡슐 색은 가챠 등급색(일반 회색 → 전설 금색)과 온도색(회색 → 진홍) 중 어느 쪽이 좋을까요? "캡슐 색 후보 비교"에서 나란히 볼 수 있어요.' },
   { id: 'q-reroll', text: '다시 뽑기는 한 번 뽑을 때 2번까지로 해 뒀어요. 횟수를 바꾸거나 없앨까요? 무제한이면 쉬운 것만 골라 뽑게 될 수 있어요.' },
   { id: 'q-odds', text: '뽑은 캡슐 아래에 후보와 확률, 점수를 그대로 보여줘요. 재미있고 투명하지만 숫자가 많아요. 줄이거나 접어 둘까요?' },
   { id: 'q-capture', text: '넣기 입구를 하나로 줄일까요? 지금은 떠 있는 "캡슐 넣기" 버튼과 화면 안 "한 줄로 넣기" 칸이 둘 다 있어요.' },

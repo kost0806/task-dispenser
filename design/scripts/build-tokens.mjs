@@ -110,7 +110,7 @@ import androidx.compose.ui.unit.sp
 data class TdPalette(
 ${props}
 ) {
-    /** 우선순위 1~5 의 채움색. */
+    /** 우선순위 1~5 의 캡슐 색(온도). */
     fun heat(level: Int): Color = when (level.coerceIn(1, 5)) {
         1 -> heat1; 2 -> heat2; 3 -> heat3; 4 -> heat4; else -> heat5
     }
@@ -123,16 +123,6 @@ ${props}
     /** heat 채움 위 글자색. */
     fun onHeat(level: Int): Color = when (level.coerceIn(1, 5)) {
         1 -> onHeat1; 2 -> onHeat2; 3 -> onHeat3; 4 -> onHeat4; else -> onHeat5
-    }
-
-    /** 가챠 시안: 우선순위 1~5 캡슐 채움색. */
-    fun cap(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> cap1; 2 -> cap2; 3 -> cap3; 4 -> cap4; else -> cap5
-    }
-
-    /** 가챠 시안: 캡슐 색을 글자·별로 쓸 때. */
-    fun capInk(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> cap1Ink; 2 -> cap2Ink; 3 -> cap3Ink; 4 -> cap4Ink; else -> cap5Ink
     }
 }
 
@@ -166,10 +156,8 @@ ${styles}
 /** 우선순위 라벨 (슬라이더 눈금 순서대로). */
 val TdPriorityLabels = listOf(${levels.map((l) => `"${l.label}"`).join(', ')})
 
-/** 가챠 시안의 등급 이름 (우선순위 1~5). */
-val TdRarityLabels = listOf(${levels.map((l) => `"${l.rarity}"`).join(', ')})
 
-/** 가챠 뽑기 규칙. tokens.json 의 gacha 와 같다. */
+/** 뽑기 규칙. tokens.json 의 gacha 와 같다. */
 object TdGacha {
     const val MIN_BAND = ${tokens.gacha.minBand}.0
     const val BAND_RATIO = ${tokens.gacha.bandRatio}

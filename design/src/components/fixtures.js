@@ -43,10 +43,10 @@ export const POOL = [
   { title: '분기 보고서 제출', kind: 'task', level: 4, score: 184, odds: 32 },
 ];
 
-/** 후보 중에서 뽑힘 (영웅 등급). */
+/** 후보 중에서 뽑힘 (높음). */
 export const DRAWN = { ...CANDIDATES[2], pool: POOL, drawnAt: '14:32', rerollsLeft: 2 };
 
-/** 피클이 넣은 전설 등급이 뽑힘 (확인 필요). */
+/** 피클이 넣은 최우선이 뽑힘 (확인 필요). */
 export const DRAWN_PICKLE = { ...CANDIDATES[1], pool: POOL, drawnAt: '14:32', rerollsLeft: 1 };
 
 /** 일정 시각이 돼서 확정. 30 + 200 = 230, 혼자라 확정. */

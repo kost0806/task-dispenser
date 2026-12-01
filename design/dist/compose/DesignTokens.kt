@@ -25,7 +25,6 @@ data class TdPalette(
     val success: Color,
     val danger: Color,
     val review: Color,
-    val heatTrack: Color,
     val heat1: Color,
     val heat2: Color,
     val heat3: Color,
@@ -41,21 +40,6 @@ data class TdPalette(
     val onHeat3: Color,
     val onHeat4: Color,
     val onHeat5: Color,
-    val cap1: Color,
-    val cap2: Color,
-    val cap3: Color,
-    val cap4: Color,
-    val cap5: Color,
-    val cap1Ink: Color,
-    val cap2Ink: Color,
-    val cap3Ink: Color,
-    val cap4Ink: Color,
-    val cap5Ink: Color,
-    val onCap1: Color,
-    val onCap2: Color,
-    val onCap3: Color,
-    val onCap4: Color,
-    val onCap5: Color,
     val capsuleClear: Color,
     val starOff: Color,
     val slip: Color,
@@ -63,7 +47,7 @@ data class TdPalette(
     val onMachine: Color,
     val machineGlass: Color,
 ) {
-    /** 우선순위 1~5 의 채움색. */
+    /** 우선순위 1~5 의 캡슐 색(온도). */
     fun heat(level: Int): Color = when (level.coerceIn(1, 5)) {
         1 -> heat1; 2 -> heat2; 3 -> heat3; 4 -> heat4; else -> heat5
     }
@@ -76,16 +60,6 @@ data class TdPalette(
     /** heat 채움 위 글자색. */
     fun onHeat(level: Int): Color = when (level.coerceIn(1, 5)) {
         1 -> onHeat1; 2 -> onHeat2; 3 -> onHeat3; 4 -> onHeat4; else -> onHeat5
-    }
-
-    /** 가챠 시안: 우선순위 1~5 캡슐 채움색. */
-    fun cap(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> cap1; 2 -> cap2; 3 -> cap3; 4 -> cap4; else -> cap5
-    }
-
-    /** 가챠 시안: 캡슐 색을 글자·별로 쓸 때. */
-    fun capInk(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> cap1Ink; 2 -> cap2Ink; 3 -> cap3Ink; 4 -> cap4Ink; else -> cap5Ink
     }
 }
 
@@ -104,7 +78,6 @@ object TdColors {
         success = Color(0xFF15171C),
         danger = Color(0xFFC0352B),
         review = Color(0xFF565C68),
-        heatTrack = Color(0xFFE2E5EA),
         heat1 = Color(0xFFAEB4C0),
         heat2 = Color(0xFFE6C14E),
         heat3 = Color(0xFFF0923A),
@@ -120,21 +93,6 @@ object TdColors {
         onHeat3 = Color(0xFF15171C),
         onHeat4 = Color(0xFF15171C),
         onHeat5 = Color(0xFFFFFFFF),
-        cap1 = Color(0xFFA3ABB8),
-        cap2 = Color(0xFF34A867),
-        cap3 = Color(0xFF2F6FE4),
-        cap4 = Color(0xFF8B4FE0),
-        cap5 = Color(0xFFF2A20C),
-        cap1Ink = Color(0xFF59606E),
-        cap2Ink = Color(0xFF1D7A45),
-        cap3Ink = Color(0xFF2459C7),
-        cap4Ink = Color(0xFF6E35C2),
-        cap5Ink = Color(0xFF8F5400),
-        onCap1 = Color(0xFF15171C),
-        onCap2 = Color(0xFF15171C),
-        onCap3 = Color(0xFFFFFFFF),
-        onCap4 = Color(0xFFFFFFFF),
-        onCap5 = Color(0xFF15171C),
         capsuleClear = Color(0xFFF7F8FA),
         starOff = Color(0xFFE2E5EA),
         slip = Color(0xFFFFFFFF),
@@ -157,7 +115,6 @@ object TdColors {
         success = Color(0xFFECEEF2),
         danger = Color(0xFFFF6B5E),
         review = Color(0xFFA3A9B5),
-        heatTrack = Color(0xFF2C3039),
         heat1 = Color(0xFF7F8696),
         heat2 = Color(0xFFD9B648),
         heat3 = Color(0xFFEE9447),
@@ -173,21 +130,6 @@ object TdColors {
         onHeat3 = Color(0xFF15171C),
         onHeat4 = Color(0xFF15171C),
         onHeat5 = Color(0xFF15171C),
-        cap1 = Color(0xFF7E8696),
-        cap2 = Color(0xFF3DBE76),
-        cap3 = Color(0xFF5B8FF5),
-        cap4 = Color(0xFFA673F5),
-        cap5 = Color(0xFFF6B23A),
-        cap1Ink = Color(0xFFAEB5C2),
-        cap2Ink = Color(0xFF63D893),
-        cap3Ink = Color(0xFF8DB2FF),
-        cap4Ink = Color(0xFFC4A2FF),
-        cap5Ink = Color(0xFFFFC761),
-        onCap1 = Color(0xFF15171C),
-        onCap2 = Color(0xFF15171C),
-        onCap3 = Color(0xFF15171C),
-        onCap4 = Color(0xFF15171C),
-        onCap5 = Color(0xFF15171C),
         capsuleClear = Color(0xFF2A2E37),
         starOff = Color(0xFF2C3039),
         slip = Color(0xFFE9EBEF),
@@ -285,10 +227,8 @@ class TdTypography(family: FontFamily = FontFamily.Default) {
 /** 우선순위 라벨 (슬라이더 눈금 순서대로). */
 val TdPriorityLabels = listOf("언젠가", "낮음", "보통", "높음", "최우선")
 
-/** 가챠 시안의 등급 이름 (우선순위 1~5). */
-val TdRarityLabels = listOf("일반", "고급", "희귀", "영웅", "전설")
 
-/** 가챠 뽑기 규칙. tokens.json 의 gacha 와 같다. */
+/** 뽑기 규칙. tokens.json 의 gacha 와 같다. */
 object TdGacha {
     const val MIN_BAND = 15.0
     const val BAND_RATIO = 0.1

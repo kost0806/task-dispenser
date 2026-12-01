@@ -23,8 +23,6 @@ export const LEVELS = [
 export const levelLabel = (level) => LEVELS.find((l) => l.level === Number(level))?.label ?? '보통';
 export const levelClass = (level) => `td-l${Math.min(5, Math.max(1, Number(level) || 3))}`;
 
-/** 가챠 시안의 등급 이름. 우선순위 라벨과 함께 쓴다. */
-export const RARITY = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' };
 
 // 24px 선 아이콘. 굵기 2, 둥근 끝. 필요한 것만 직접 그렸다.
 const PATHS = {
