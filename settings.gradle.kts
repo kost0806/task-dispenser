@@ -11,16 +11,27 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // core 의 JS 빌드(봇 웹용)가 쓰는 Node.js·Yarn 내려받는 곳. 루트 build.gradle.kts 에서 프로젝트 저장소 추가를 끈다.
+        ivy("https://nodejs.org/dist/") {
+            name = "Node.js"
+            patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("org.nodejs", "node") }
+        }
+        ivy("https://github.com/yarnpkg/yarn/releases/download/") {
+            name = "Yarn"
+            patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("com.yarnpkg", "yarn") }
+        }
     }
 }
 
 rootProject.name = "task-dispenser"
 
 include(":core")
-include(":server")
 
-// Android 앱은 Android SDK가 있을 때만 포함한다.
-// 서버만 배포/빌드하는 환경(SDK 없음)에서도 `./gradlew :server:run` 이 동작하도록 하기 위함.
+// Android 앱은 Android SDK가 있을 때만 포함한다. SDK 가 없는 곳에서도 core(앱·봇 웹 공용 규칙)는 빌드·테스트된다.
 // 강제로 빼려면: ./gradlew -PskipAndroid=true ...
 val localProps = File(rootDir, "local.properties")
 val hasAndroidSdk = System.getenv("ANDROID_HOME") != null ||
