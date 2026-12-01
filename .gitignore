@@ -1,0 +1,24 @@
+# Gradle / build
+.gradle/
+build/
+**/build/
+.kotlin/
+
+# Android
+local.properties
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# 서버 데이터 (개인 할 일)
+data/
+server/data/
+*.json.tmp

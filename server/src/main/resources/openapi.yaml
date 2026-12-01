@@ -1,0 +1,267 @@
+openapi: 3.1.0
+info:
+  title: Task Dispenser API
+  version: 0.1.0
+  description: |
+    개인 할 일 배출기의 봇용 API입니다. 피클 같은 AI 봇이 할 일을 넣고 "다음 할 일"을 꺼낼 수 있습니다.
+
+    - 인증: `Authorization: Bearer <토큰>` (서버의 DISPENSER_TOKENS 에 등록된 토큰. 토큰 이름이 항목의 `source`가 됩니다)
+    - 시각: 시간대 포함 ISO-8601 (`2026-12-05T18:00:00+09:00`). 날짜만(`2026-12-05`) 주면 마감은 그날 23:59, 일정은 09:00.
+      "내일 오후 3시" 같은 자연어는 봇이 직접 계산해서 보내야 합니다.
+    - 종류(kind): `task`(마감·일정이 있는 일) / `should_do`(“운동해야 하는데” 같은 기한 없는 다짐)
+    - MCP를 지원하는 에이전트는 `POST /mcp` (Streamable HTTP)로 같은 기능을 도구로 쓸 수 있습니다.
+servers:
+  - url: https://YOUR-SERVER
+security:
+  - bearer: []
+paths:
+  /v1/health:
+    get:
+      summary: 상태 확인 (인증 불필요)
+      security: []
+      responses:
+        "200": { description: OK }
+  /v1/next:
+    get:
+      summary: 다음 할 일 배출
+      description: 일정·마감·우선순위·묵은 정도로 점수를 매겨 지금 할 일을 순서대로 돌려줍니다. items[0]이 지금 할 일입니다.
+      parameters:
+        - { name: count, in: query, schema: { type: integer, minimum: 1, maximum: 20, default: 1 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NextResponse" }
+  /v1/inbox:
+    post:
+      summary: 자연어 한 줄 그대로 넣기
+      description: 텍스트를 대충 분류해서(할 일/해야하는데, 급함 여부) 저장하고 needs_review=true 로 표시합니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, example: "아 운동해야 하는데" }
+      responses:
+        "201":
+          description: 생성됨
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+  /v1/items:
+    get:
+      summary: 목록
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [task, should_do] } }
+        - { name: status, in: query, schema: { type: string, enum: [open, done, dropped, all], default: open } }
+        - { name: limit, in: query, schema: { type: integer, default: 100, maximum: 500 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+    post:
+      summary: 항목 추가
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateItem" }
+            examples:
+              task:
+                value: { title: "분기 보고서 제출", priority: 2, due_at: "2026-12-05T18:00:00+09:00" }
+              schedule:
+                value: { title: "치과", scheduled_at: "2026-12-02T14:00:00+09:00", estimated_minutes: 60 }
+              shouldDo:
+                value: { title: "운동하기", kind: should_do }
+      responses:
+        "201":
+          description: 생성됨
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "200":
+          description: 같은 id가 이미 있어서 기존 항목을 돌려줌 (멱등)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Item" }
+        "400":
+          description: 검증 오류
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/items/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      summary: 항목 조회
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "404": { description: 없음 }
+    patch:
+      summary: 부분 수정
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateItem" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+    delete:
+      summary: 삭제 (잘못 넣은 항목용. 안 하기로 한 일은 status=dropped 로 수정)
+      responses:
+        "200": { description: OK }
+  /v1/items/{id}/complete:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: 완료
+      description: 할 일은 done이 됩니다. 해야하는데는 "오늘 했다"로 기록만 하고 목록에 남습니다(final=true면 끝냄).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                final: { type: boolean, default: false }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /v1/items/{id}/snooze:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: 미루기 (minutes 또는 until)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes: { type: integer, minimum: 1 }
+                until: { type: string, format: date-time }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+  /v1/sync:
+    get:
+      summary: (앱 동기화) since 이후 변경분 받기
+      parameters:
+        - { name: since, in: query, schema: { type: integer, format: int64, default: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+                  cursor: { type: integer, format: int64 }
+    post:
+      summary: (앱 동기화) 로컬 변경분 올리기 — updated_at 기준 Last-Write-Wins
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+      responses:
+        "200": { description: OK }
+  /mcp:
+    post:
+      summary: MCP (Model Context Protocol) JSON-RPC 엔드포인트
+      description: "도구: add_task, add_should_do, capture, get_next, list_items, complete_item, snooze_item, update_item, delete_item"
+      responses:
+        "200": { description: JSON-RPC 응답 }
+        "202": { description: 알림(notification) 수신 }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Kind:
+      type: string
+      enum: [task, should_do]
+    Status:
+      type: string
+      enum: [open, done, dropped]
+    Item:
+      type: object
+      required: [id, kind, title, priority, status, created_at, updated_at]
+      properties:
+        id: { type: string }
+        kind: { $ref: "#/components/schemas/Kind" }
+        title: { type: string }
+        note: { type: string }
+        priority: { type: integer, minimum: 1, maximum: 4, description: "1=최우선 2=높음 3=보통 4=낮음" }
+        due_at: { type: string, format: date-time, description: 마감 }
+        scheduled_at: { type: string, format: date-time, description: 일정(시작) 시각. 이 시각 전에는 배출 안 됨 }
+        estimated_minutes: { type: integer }
+        status: { $ref: "#/components/schemas/Status" }
+        snoozed_until: { type: string, format: date-time }
+        last_done_at: { type: string, format: date-time }
+        done_count: { type: integer }
+        source: { type: string, description: 누가 만들었는지 (토큰 이름) }
+        needs_review: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time }
+        deleted: { type: boolean }
+    CreateItem:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 200 }
+        kind: { $ref: "#/components/schemas/Kind" }
+        note: { type: string }
+        priority: { type: integer, minimum: 1, maximum: 4, default: 3 }
+        due_at: { type: string, description: "ISO-8601 또는 YYYY-MM-DD" }
+        scheduled_at: { type: string, description: "ISO-8601 또는 YYYY-MM-DD" }
+        estimated_minutes: { type: integer, minimum: 1, maximum: 1440 }
+        id: { type: string, description: 멱등 키(선택) }
+    UpdateItem:
+      type: object
+      properties:
+        title: { type: string }
+        kind: { $ref: "#/components/schemas/Kind" }
+        note: { type: string }
+        priority: { type: integer, minimum: 1, maximum: 4 }
+        due_at: { type: string }
+        scheduled_at: { type: string }
+        estimated_minutes: { type: integer }
+        status: { $ref: "#/components/schemas/Status" }
+        clear:
+          type: array
+          items: { type: string, enum: [due_at, scheduled_at, note, estimated_minutes] }
+    NextResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              item: { $ref: "#/components/schemas/Item" }
+              score: { type: integer }
+              reasons: { type: array, items: { type: string } }
+              explanation: { type: string, example: "우선순위 P2 (+70) · 마감까지 3시간 (+110)" }
+        upcoming: { type: array, items: { $ref: "#/components/schemas/Item" } }
+        generated_at: { type: string, format: date-time }
+        message: { type: string, example: "지금 할 일: [할 일·P2] 분기 보고서 제출 · 마감 12/5 18:00" }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }

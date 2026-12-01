@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 개발 중에는 같은 와이파이의 http://192.168.x.x:8080 서버에 붙을 수 있게 평문 HTTP 허용 (release 는 HTTPS 만) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
