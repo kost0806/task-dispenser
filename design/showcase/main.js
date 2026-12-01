@@ -1,0 +1,206 @@
+// 한 페이지 스토리북: Storybook 과 같은 스토리 파일(src/stories)을 그대로 읽어 한 페이지에 모두 그린다.
+// 아티팩트처럼 iframe·주소 이동을 쓰기 어려운 곳에서 리뷰·댓글용으로 쓴다.
+import '../src/styles/tokens.css';
+import '../src/styles/base.css';
+import '../src/styles/components.css';
+import '../src/styles/storybook.css';
+import './showcase.css';
+import { enhance, icon, esc } from '../src/components/index.js';
+import introMdx from '../src/docs/Introduction.mdx?raw';
+
+const modules = import.meta.glob('../src/stories/*.stories.js', { eager: true });
+const sources = import.meta.glob('../src/stories/*.stories.js', { eager: true, query: '?raw', import: 'default' });
+
+// 리뷰하기 좋은 순서: 기초 → 핵심(우선순위·번호표) → 나머지 → 화면
+const GROUPS = [
+  { title: '파운데이션', slug: 'foundations' },
+  { title: '컴포넌트/우선순위', slug: 'priority' },
+  { title: '컴포넌트/번호표', slug: 'ticket' },
+  { title: '컴포넌트/버튼', slug: 'buttons' },
+  { title: '컴포넌트/입력', slug: 'fields' },
+  { title: '컴포넌트/목록', slug: 'lists' },
+  { title: '컴포넌트/뼈대와 안내', slug: 'shell' },
+  { title: '화면', slug: 'screens' },
+];
+
+const QUESTIONS = [
+  { id: 'q-approve', text: '이대로 확정해도 될까요? 고칠 곳이 있으면 그 스토리에 바로 의견을 남겨 주세요.' },
+  { id: 'q-score', text: '번호표에 점수 숫자(예: 184)를 보여줄까요? 동기 부여가 될 수도, 부담이 될 수도 있어요.' },
+  { id: 'q-capture', text: '넣기 입구를 하나로 줄일까요? 지금은 떠 있는 "넣기" 버튼과 화면 안 "한 줄로 넣기" 칸이 둘 다 있어요.' },
+];
+
+const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+function loadGroups() {
+  const byTitle = {};
+  for (const [path, mod] of Object.entries(modules)) {
+    const meta = mod.default;
+    const order = [...sources[path].matchAll(/^export const (\w+)/gm)].map((m) => m[1]).filter((n) => n in mod);
+    byTitle[meta.title] = { meta, stories: order.map((name) => ({ exportName: name, ...mod[name] })) };
+  }
+  return GROUPS.filter((g) => byTitle[g.title]).map((g) => ({ ...g, ...byTitle[g.title] }));
+}
+
+/** 한 페이지에 같은 컴포넌트가 여러 번 나오므로 id 를 스토리마다 고유하게 바꾼다. */
+function uniquifyIds(root, prefix) {
+  const map = {};
+  root.querySelectorAll('[id]').forEach((el) => {
+    map[el.id] = `${prefix}--${el.id}`;
+    el.id = map[el.id];
+  });
+  const remap = (v) => v.split(/\s+/).map((x) => map[x] ?? x).join(' ');
+  root.querySelectorAll('[for],[aria-labelledby],[aria-describedby],[data-td-target],[data-td-clear]').forEach((el) => {
+    for (const attr of ['for', 'aria-labelledby', 'aria-describedby', 'data-td-target', 'data-td-clear']) {
+      if (el.hasAttribute(attr)) el.setAttribute(attr, remap(el.getAttribute(attr)));
+    }
+  });
+}
+
+function renderStory(meta, story, id) {
+  const canvas = document.createElement('div');
+  const layout = story.parameters?.layout ?? meta.parameters?.layout ?? 'padded';
+  canvas.className = `sb-canvas sb-canvas--${layout}`;
+  const args = { ...(meta.args ?? {}), ...(story.args ?? {}) };
+  const render = story.render ?? meta.render;
+  try {
+    const out = render(args, { args, globals: {} });
+    if (typeof out === 'string') canvas.innerHTML = out;
+    else canvas.append(out);
+    uniquifyIds(canvas, id);
+    if (typeof out === 'string') enhance(canvas);
+  } catch (e) {
+    canvas.textContent = `이 스토리를 그리지 못했어요: ${e.message}`;
+  }
+  return canvas;
+}
+
+/** Introduction.mdx 를 간단한 마크다운 규칙으로 HTML 로 바꾼다(제목·목록·굵게·코드). */
+function mdToHtml(md) {
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  const out = [];
+  let list = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const raw of md.split('\n')) {
+    const line = raw.trimEnd();
+    if (line.startsWith('import ') || line.startsWith('<Meta')) continue;
+    let m;
+    if ((m = line.match(/^# (.+)/))) { closeList(); continue; } // 페이지 제목과 겹쳐서 생략
+    if ((m = line.match(/^## (.+)/))) { closeList(); out.push(`<h3>${inline(m[1])}</h3>`); continue; }
+    if ((m = line.match(/^\d+\. (.+)/))) { if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    if ((m = line.match(/^- (.+)/))) { if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); continue; }
+    if (!line) { closeList(); continue; }
+    closeList();
+    out.push(`<p>${inline(line)}</p>`);
+  }
+  closeList();
+  return out.join('\n');
+}
+
+function commentButton(targetId, label = '의견 남기기') {
+  return `<button class="sb-comment" type="button" data-comment-for="${esc(targetId)}" hidden>${icon('edit')}<span>${esc(label)}</span></button>`;
+}
+
+function build() {
+  const groups = loadGroups();
+  const app = document.getElementById('app');
+  const storyCount = groups.reduce((n, g) => n + g.stories.length, 0);
+
+  app.innerHTML = `
+  <header class="sb-top">
+    <div class="sb-top__inner">
+      <a class="sb-brand" href="#intro">${icon('ticket')}<span>지금 뭐해? 스토리북</span></a>
+      <div class="sb-theme" role="group" aria-label="테마">
+        <button type="button" data-theme-set="system">시스템</button>
+        <button type="button" data-theme-set="light">라이트</button>
+        <button type="button" data-theme-set="dark">다크</button>
+      </div>
+    </div>
+  </header>
+  <div class="sb-layout">
+    <nav class="sb-nav" aria-label="스토리 목록">
+      <a href="#intro">소개</a>
+      ${groups.map((g) => `<a href="#${g.slug}">${esc(g.title.replace('컴포넌트/', ''))}<span>${g.stories.length}</span></a>`).join('')}
+    </nav>
+    <main class="sb-main" id="sb-main"></main>
+  </div>`;
+
+  const main = app.querySelector('#sb-main');
+
+  const intro = document.createElement('section');
+  intro.className = 'sb-intro';
+  intro.id = 'intro';
+  intro.innerHTML = `
+    <p class="sb-eyebrow">디자인 시스템 v0.1 · 스토리 ${storyCount}개</p>
+    <h1>지금 뭐해? 스토리북</h1>
+    <p class="sb-lede">앱과 웹 화면을 만들기 전에 디자인을 확정하려고 만든 페이지예요. 저장소의 Storybook 과 같은 스토리 파일로 그렸어요. 고칠 곳이 보이면 그 자리에 의견을 남겨 주세요.</p>
+    <section class="sb-questions" aria-labelledby="sb-q-title">
+      <h2 id="sb-q-title">먼저 정해 주실 것</h2>
+      <ol>${QUESTIONS.map((q) => `<li id="${q.id}" data-comment-target><p>${esc(q.text)}</p>${commentButton(q.id, '답 남기기')}</li>`).join('')}</ol>
+    </section>
+    <details class="sb-principles"><summary>디자인 원칙 읽기</summary><div class="sb-prose">${mdToHtml(introMdx)}</div></details>`;
+  main.append(intro);
+
+  for (const g of groups) {
+    const section = document.createElement('section');
+    section.className = `sb-group sb-group--${g.slug}`;
+    section.id = g.slug;
+    const desc = g.meta.parameters?.docs?.description?.component;
+    section.innerHTML = `<header class="sb-group__head"><p class="sb-eyebrow">${esc(g.title.includes('/') ? '컴포넌트' : g.title === '화면' ? '화면' : '기초')}</p><h2>${esc(g.title.replace('컴포넌트/', ''))}</h2>${desc ? `<p class="sb-group__desc">${esc(desc)}</p>` : ''}</header><div class="sb-stories"></div>`;
+    const list = section.querySelector('.sb-stories');
+    for (const story of g.stories) {
+      const id = `${g.slug}-${kebab(story.exportName)}`;
+      const card = document.createElement('article');
+      card.className = 'sb-story';
+      if (g.slug === 'screens') card.classList.add(story.parameters?.layout === 'fullscreen' ? 'sb-story--wide' : 'sb-story--phone');
+      card.id = id;
+      card.setAttribute('data-comment-target', '');
+      card.innerHTML = `<header class="sb-story__head"><h3>${esc(story.name ?? story.exportName)}</h3><a class="sb-story__link" href="#${id}" aria-label="이 스토리 주소">#</a>${commentButton(id)}</header>`;
+      card.append(renderStory(g.meta, story, id));
+      list.append(card);
+    }
+    main.append(section);
+  }
+}
+
+// ------------------------------------------------------------------ 테마
+function setupTheme() {
+  const root = document.documentElement;
+  const read = () => { try { return localStorage.getItem('sb-theme'); } catch { return null; } };
+  const save = (v) => { try { localStorage.setItem('sb-theme', v); } catch { /* 저장 못 해도 동작에는 지장 없음 */ } };
+  const apply = (v) => {
+    if (v === 'light' || v === 'dark') root.dataset.theme = v;
+    else delete root.dataset.theme;
+    document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === v)));
+  };
+  apply(read() ?? root.dataset.theme ?? 'system');
+  document.querySelectorAll('[data-theme-set]').forEach((b) =>
+    b.addEventListener('click', () => {
+      apply(b.dataset.themeSet);
+      save(b.dataset.themeSet);
+    }),
+  );
+}
+
+// ------------------------------------------------------------------ 의견(댓글)
+async function setupComments() {
+  const comments = await window.claude?.use?.('comments').catch(() => null);
+  if (!comments) return; // 이 화면에서는 페이지 버튼 대신 앱의 댓글 기능을 쓰면 된다
+  document.querySelectorAll('[data-comment-for]').forEach((btn) => {
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      const target = document.getElementById(btn.dataset.commentFor);
+      if (!target) return;
+      try {
+        await comments.openComposer({ element: target });
+      } catch (e) {
+        if (e?.code === 'unavailable' || e?.code === 'not_granted' || e?.code === 'capability_disabled') {
+          document.querySelectorAll('[data-comment-for]').forEach((b) => (b.hidden = true));
+        }
+      }
+    });
+  });
+}
+
+build();
+setupTheme();
+setupComments();

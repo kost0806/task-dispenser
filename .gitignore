@@ -26,3 +26,4 @@ server/data/
 # 디자인 시스템 (Storybook)
 design/node_modules/
 design/storybook-static/
+design/showcase-dist/

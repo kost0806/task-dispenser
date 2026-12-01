@@ -10,7 +10,10 @@ npm install
 npm run storybook        # http://localhost:6006
 npm run build-storybook  # 정적 사이트: design/storybook-static/
 npm run tokens           # tokens.json → CSS·Kotlin 다시 만들기
+npm run showcase         # 한 페이지 스토리북: showcase-dist/storybook.html
 ```
+
+`npm run showcase` 는 같은 스토리 파일을 한 페이지에 모두 그린 HTML 한 장을 만듭니다(서체 포함, 외부 파일 없음). Storybook 을 띄울 수 없는 곳(Claude 아티팩트 등)에서 리뷰하고 댓글을 받을 때 씁니다.
 
 Node 20.19 이상이 필요합니다(Storybook 10).
 
