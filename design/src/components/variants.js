@@ -1,6 +1,6 @@
 // 시안: "앱 · 뽑기 전" 화면을 요즘 디자인 언어 넷으로 다시 그린 것.
 // 모두 DESIGN.md(디자인 대원칙)를 따른다:
-//  1. 콘텐츠 위에 떠 있는 탭 막대. 유리는 탭 막대에만.
+//  1. 콘텐츠 위에 떠 있는 탭 막대. 유리·블러는 쓰지 않는다.
 //  2. 색을 채운 버튼은 "돌려서 뽑기" 하나. 엄지가 닿는 아래쪽, 크게.
 //  3. 중립 바탕 + 액센트 1개. 액센트는 온도색(캡슐 중요도)과 겹치지 않는 색. 라이트·다크·고대비.
 //  4. 왼쪽 정렬, 강조는 굵기로.
@@ -93,24 +93,25 @@ export function CurrentRefinedBefore() {
   });
 }
 
-// ------------------------------------------------------------------ A. 익스프레시브 (Material 3 Expressive)
+// ------------------------------------------------------------------ A. 익스프레시브 (Material 3 Expressive) · 한 가지 색
+// 보라 한 가지 색만. 캡슐 중요도도 보라의 밝기로 (CSS 에서 .td-l1~5 를 보라 톤으로 바꾼다).
 export function ExpressiveBefore() {
   return screen({
     variant: 'expr',
     p: 'vx',
-    label: '시안 A 익스프레시브',
+    label: '시안 A 익스프레시브 한 가지 색',
     headline: '뭐 할지<br>뽑아 볼까요?',
     machine: `<div class="vx-cookie" style="clip-path:${cookieShape(9, 0.045)}"><div class="vx-pile">${pile('vx-cap')}</div></div>
       <span class="vx-knob" style="clip-path:${cookieShape(8, 0.1)}">${icon('reroll')}</span>`,
   });
 }
 
-// ------------------------------------------------------------------ B. 유리 (Liquid Glass 계열)
+// ------------------------------------------------------------------ B. 무채색 (유리 뺌)
 export function GlassBefore() {
   return screen({
     variant: 'glass',
     p: 'vg',
-    label: '시안 B 유리',
+    label: '시안 B 무채색',
     headline: esc(copy.title),
     machine: `<div class="vg-orb"><div class="vg-pile">${pile('vg-cap')}</div><span class="vg-shine"></span></div><span class="vg-floor"></span>`,
   });

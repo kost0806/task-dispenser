@@ -28,13 +28,13 @@ export const CurrentRefined = {
   render: () => frame(CurrentRefinedBefore()),
 };
 export const Expressive = {
-  name: 'A · 익스프레시브 (Material 3 Expressive)',
-  parameters: note('Material 3 Expressive. 물결 모양 큰 도형, 크고 굵은 글씨, 누르면 모양이 바뀌는 큰 버튼, 떠 있는 탭 막대. 액센트는 보라(온도색과 안 겹침), 색 채운 버튼은 "돌려서 뽑기" 하나, 캡슐 넣기는 톤 버튼. 안드로이드 기본 부품과 가장 잘 맞는다.'),
+  name: 'A · 익스프레시브 (한 가지 색)',
+  parameters: note('Material 3 Expressive를 보라 한 가지 색으로만. 바탕·물결 도형·탭 막대·버튼이 모두 보라 톤이고, 캡슐 중요도도 온도색 대신 보라의 밝기(밝음 = 언젠가, 진함 = 최우선)로 보여준다. 화면이 가장 차분하고 통일감이 있다. 대신 "온도색" 결정과 다르고, 밝기만으로는 5단계 구분이 약해서 다른 화면에서는 별·라벨이 꼭 같이 있어야 한다(원칙 3·7). 주 버튼과 최우선 캡슐이 같은 계열이라는 점도 걸린다.'),
   render: () => frame(ExpressiveBefore()),
 };
 export const Glass = {
-  name: 'B · 유리 (Liquid Glass 계열)',
-  parameters: note('Liquid Glass 계열. 유리는 떠 있는 탭 막대와 캡슐 넣기에만 쓰고(콘텐츠·주 버튼에는 안 씀), 액센트는 잉크. 투명도 줄이기·고대비면 유리가 불투명해진다. 기계는 유리 구슬 그림. 가장 차분하다.'),
+  name: 'B · 무채색 (유리 뺌)',
+  parameters: note('B에서 유리를 모두 뺐다. 블러·반투명·광택 없이 불투명한 면, 가는 선, 부드러운 그림자만 쓴 무채색. 기계도 광택 없는 둥근 통이고 액센트는 잉크 하나. 가장 조용하고 가볍지만(저가폰에서도 부담 없음), E(지금 디자인 + 대원칙)와 성격이 비슷해졌다.'),
   render: () => frame(GlassBefore()),
 };
 export const Brutal = {

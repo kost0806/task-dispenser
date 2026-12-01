@@ -4,7 +4,7 @@
  *  - 색: 중립 바탕 + 액센트 1개(색 채운 버튼은 "돌려서 뽑기" 하나). 액센트는 온도색과 겹치지 않게.
  *    캡슐 색(온도)은 콘텐츠라 그대로.
  *  - 테마: 라이트·다크(토큰과 같은 규칙) + 고대비([data-contrast="more"] 또는 prefers-contrast: more).
- *  - 유리·블러: 떠 있는 탭 막대와 캡슐 넣기 버튼에만. 투명도 줄이기·고대비면 불투명.
+ *  - 유리·블러: 쓰지 않는다(B 도 유리를 뺐다). 쓰게 되면 떠 있는 탭 막대와 오버레이에만.
  *  - 움직임: 누름 피드백만. 동작 줄이기면 끈다.
  */
 
@@ -66,38 +66,47 @@
 .vn-tab.is-active { background: var(--td-surface-sunken); color: var(--td-ink); }
 .vn-add { color: var(--td-ink); }
 
-/* ================================================================== A. 익스프레시브 (Material 3 Expressive)
- * 액센트: 보라(온도색과 겹치지 않음). 반경: 캡슐(999) 하나 + 그림용 물결 모양. */
+/* ================================================================== A. 익스프레시브 (Material 3 Expressive) · 한 가지 색
+ * 보라 한 가지 색만 쓴다. 바탕·도형·탭 막대도 보라 톤, 캡슐 중요도도 온도색 대신 보라의 밝기(밝음 = 언젠가 → 진함 = 최우선).
+ * 반경: 캡슐(999) 하나 + 그림용 물결 모양. */
 .td-v--expr {
-  --vx-surface: #FCF8FD; --vx-on: #1C1B20; --vx-muted: var(--v-hc-muted, #5B5766);
-  --vx-shape: #E8E2FA; --vx-shape-2: #CFC6F2; --vx-on-shape: #1F1940;
+  --vx-surface: #FCFAFF; --vx-on: #1D1A26; --vx-muted: var(--v-hc-muted, #5C5670);
+  --vx-shape: #F2EEFE; --vx-shape-2: #D8CFF8; --vx-on-shape: #2A2148;
   --vx-primary: #5646D6; --vx-on-primary: #FFFFFF;
   --vx-tonal: #E8E2FA; --vx-on-tonal: #1F1940;
-  --vx-bar: #2F2D36; --vx-on-bar: #E7E3EE; --vx-bar-active: #4C4858; --vx-on-bar-active: #FFFFFF;
+  --vx-bar: #2A2148; --vx-on-bar: #E9E3FF; --vx-bar-active: #4A3D86; --vx-on-bar-active: #FFFFFF;
+  --vx-t1: #E3DCFB; --vx-t2: #C2B5F5; --vx-t3: #9C8AEA; --vx-t4: #7360DE; --vx-t5: #4B36C4;
   --v-hc-c: var(--vx-on);
   background: var(--vx-surface); color: var(--vx-on);
 }
 :root[data-theme="dark"] .td-v--expr {
-  --vx-surface: #141318; --vx-on: #E6E1E9; --vx-muted: var(--v-hc-muted, #C9C4D0);
-  --vx-shape: #2E2A42; --vx-shape-2: #463F66; --vx-on-shape: #E8E2FF;
+  --vx-surface: #13111A; --vx-on: #E8E3F3; --vx-muted: var(--v-hc-muted, #C4BDD6);
+  --vx-shape: #241E38; --vx-shape-2: #3D3462; --vx-on-shape: #E8E2FF;
   --vx-primary: #C6BFFF; --vx-on-primary: #251A78;
-  --vx-tonal: #3A3456; --vx-on-tonal: #E8E2FF;
-  --vx-bar: #E6E1E9; --vx-on-bar: #2F2D36; --vx-bar-active: #CBC5D6; --vx-on-bar-active: #141318;
+  --vx-tonal: #3A3160; --vx-on-tonal: #E8E2FF;
+  --vx-bar: #E6E0FF; --vx-on-bar: #2A2148; --vx-bar-active: #C9BFFA; --vx-on-bar-active: #15111F;
+  --vx-t1: #3A3356; --vx-t2: #56498E; --vx-t3: #7868C9; --vx-t4: #A194F3; --vx-t5: #CEC5FF;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .td-v--expr {
-    --vx-surface: #141318; --vx-on: #E6E1E9; --vx-muted: var(--v-hc-muted, #C9C4D0);
-    --vx-shape: #2E2A42; --vx-shape-2: #463F66; --vx-on-shape: #E8E2FF;
+    --vx-surface: #13111A; --vx-on: #E8E3F3; --vx-muted: var(--v-hc-muted, #C4BDD6);
+    --vx-shape: #241E38; --vx-shape-2: #3D3462; --vx-on-shape: #E8E2FF;
     --vx-primary: #C6BFFF; --vx-on-primary: #251A78;
-    --vx-tonal: #3A3456; --vx-on-tonal: #E8E2FF;
-    --vx-bar: #E6E1E9; --vx-on-bar: #2F2D36; --vx-bar-active: #CBC5D6; --vx-on-bar-active: #141318;
+    --vx-tonal: #3A3160; --vx-on-tonal: #E8E2FF;
+    --vx-bar: #E6E0FF; --vx-on-bar: #2A2148; --vx-bar-active: #C9BFFA; --vx-on-bar-active: #15111F;
+    --vx-t1: #3A3356; --vx-t2: #56498E; --vx-t3: #7868C9; --vx-t4: #A194F3; --vx-t5: #CEC5FF;
   }
 }
 .vx-date, .vx-desc { color: var(--vx-muted); }
 .vx-stage { width: 260px; height: 260px; }
 .vx-cookie { position: absolute; inset: 0; background: var(--vx-shape); }
 .vx-pile { position: absolute; inset: 9%; }
-.vx-cap { --cap: 44px; background: linear-gradient(var(--prio) 0 50%, #FFFFFF 50%); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.08), 0 2px 0 rgba(0, 0, 0, 0.08); }
+.vx-cap { --cap: 44px; background: linear-gradient(var(--prio) 0 50%, #FFFFFF 50%); box-shadow: inset 0 0 0 1.5px rgba(42, 33, 72, 0.18), 0 2px 0 rgba(42, 33, 72, 0.1); }
+.td-v--expr .vx-cap.td-l1 { --prio: var(--vx-t1); }
+.td-v--expr .vx-cap.td-l2 { --prio: var(--vx-t2); }
+.td-v--expr .vx-cap.td-l3 { --prio: var(--vx-t3); }
+.td-v--expr .vx-cap.td-l4 { --prio: var(--vx-t4); }
+.td-v--expr .vx-cap.td-l5 { --prio: var(--vx-t5); }
 .vx-cap.is-should { background: repeating-linear-gradient(135deg, var(--prio) 0 5px, color-mix(in srgb, var(--prio) 50%, #FFFFFF) 5px 10px) top / 100% 50% no-repeat, #FFFFFF; }
 .vx-knob { position: absolute; right: -8px; bottom: 0; width: 84px; height: 84px; display: grid; place-items: center; background: var(--vx-shape-2); color: var(--vx-on-shape); }
 .vx-knob svg { width: 32px; height: 32px; stroke-width: 2.4; }
@@ -112,8 +121,9 @@
 .vx-tab.is-active { background: var(--vx-bar-active); color: var(--vx-on-bar-active); }
 .vx-add { border-radius: 999px; background: var(--vx-tonal); color: var(--vx-on-tonal); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16); }
 
-/* ================================================================== B. 유리 (Liquid Glass 계열)
- * 유리는 무채색이라 액센트는 잉크. 유리·블러는 탭 막대와 캡슐 넣기에만. 반경: 캡슐(999) 하나. */
+/* ================================================================== B. 무채색 (유리 뺌)
+ * 유리·블러·반투명을 모두 뺀 차분한 무채색. 탭 막대·캡슐 넣기는 불투명한 면 + 가는 선 + 그림자.
+ * 기계도 광택 없는 둥근 통. 액센트는 잉크. 반경: 캡슐(999) 하나. */
 .td-v--glass {
   --vg-base: #F2F2F5; --vg-top: #FFFFFF; --vg-ink: #15171C; --vg-muted: var(--v-hc-muted, #4A4F59);
   --vg-glass: rgba(255, 255, 255, 0.62); --vg-solid: #FFFFFF; --vg-edge: rgba(255, 255, 255, 0.9); --vg-shadow: rgba(20, 24, 40, 0.16);
@@ -143,32 +153,24 @@
 .vg-stage { width: 248px; height: 266px; }
 .vg-orb {
   position: absolute; left: 0; top: 0; width: 248px; height: 248px; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, var(--vg-orb-a), var(--vg-orb-b) 72%);
-  box-shadow: inset 0 0 0 1.5px var(--vg-orb-line), inset 0 -18px 36px rgba(0, 0, 0, 0.05);
+  background: var(--vg-solid);
+  box-shadow: inset 0 0 0 1.5px var(--vg-orb-line);
 }
 .vg-pile { position: absolute; inset: 11%; }
 .vg-cap {
   --cap: 46px;
-  background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.75) 0 7%, transparent 24%), linear-gradient(var(--prio) 0 50%, #F4F5F8 50%);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 5px 12px rgba(0, 0, 0, 0.14);
+  background: linear-gradient(var(--prio) 0 50%, #F4F5F8 50%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.1);
 }
-.vg-cap.is-should { background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.75) 0 7%, transparent 24%), repeating-linear-gradient(135deg, var(--prio) 0 5px, color-mix(in srgb, var(--prio) 45%, #FFFFFF) 5px 10px) top / 100% 50% no-repeat, #F4F5F8; }
-.vg-shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 40% 22% at 33% 18%, var(--vg-shine), transparent 70%); }
+.vg-cap.is-should { background: repeating-linear-gradient(135deg, var(--prio) 0 5px, color-mix(in srgb, var(--prio) 45%, #FFFFFF) 5px 10px) top / 100% 50% no-repeat, #F4F5F8; }
+.vg-shine { display: none; }
 .vg-floor { position: absolute; left: 50%; bottom: 0; width: 190px; height: 22px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, var(--vg-shadow), transparent); }
 .vg-headline { font: 800 30px/36px var(--td-font-sans); letter-spacing: -0.02em; }
 .vg-btn { border-radius: 999px; background: var(--vg-primary); color: var(--vg-on-primary); transition: transform 120ms ease-out; }
 .vg-btn:active { transform: scale(0.98); }
-.vg-bar, .vg-add {
-  border-radius: 999px; background: var(--vg-glass);
-  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-  box-shadow: inset 0 0 0 1px var(--vg-edge), 0 10px 30px var(--vg-shadow);
-}
+.vg-bar, .vg-add { border-radius: 999px; background: var(--vg-solid); box-shadow: 0 0 0 1px var(--vg-orb-line), 0 10px 30px var(--vg-shadow); }
 .vg-tab { border-radius: 999px; color: var(--vg-muted); }
 .vg-tab.is-active { background: var(--vg-active); color: var(--vg-ink); }
-/* 투명도 줄이기·고대비: 유리를 불투명하게 */
-:root[data-contrast="more"] .td-v--glass :is(.vg-bar, .vg-add) { background: var(--vg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
-@media (prefers-contrast: more) { :root:not([data-contrast="normal"]) .td-v--glass :is(.vg-bar, .vg-add) { background: var(--vg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@media (prefers-reduced-transparency: reduce) { .td-v--glass :is(.vg-bar, .vg-add) { background: var(--vg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* ================================================================== C. 네오 브루탈
  * 액센트: 코발트(온도색과 겹치지 않음). 나머지는 종이색·잉크. 반경: 18(바깥) · 12(안쪽 = 18 - 여백 6). */
