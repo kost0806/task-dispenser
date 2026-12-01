@@ -127,7 +127,7 @@ export function DrawResult({
     ${MetaList([...meta, ...sourceMeta])}
   </div>
   <div class="td-draw__actions">
-    ${Button({ label: isShouldDo ? '했다!' : '완료', variant: 'primary', iconName: 'check' })}
+    ${Button({ label: '완료', variant: 'primary', iconName: 'check' })}
     ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
     ${Button({ label: '다시 뽑기', variant: 'secondary', iconName: 'reroll', count: rerollsLeft, disabled: fixed || rerollsLeft <= 0, attrs: 'data-td-reroll' })}
   </div>

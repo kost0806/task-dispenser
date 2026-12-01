@@ -75,7 +75,7 @@ export function BotNow({ draw, snoozeOptions = [] } = {}) {
     <dt>다시 뽑기</dt><dd>${esc(draw.rerollsLeft)}번 남음</dd>
   </dl>
   <div class="td-bot__actions">
-    ${actionForm(`items/${id}/complete`, draw.kind === 'should_do' ? '했다' : '완료', 'primary')}
+    ${actionForm(`items/${id}/complete`, '완료', 'primary')}
     <form class="td-bot__inline" data-action="items/${id}/snooze">
       <label class="td-visually-hidden" for="snooze-preset">미룰 시간</label>
       <select class="td-input td-bot__select" id="snooze-preset" name="preset">${snoozeOptions.map((o) => `<option value="${esc(o.key)}">${esc(o.label)} (${esc(o.hint)})</option>`).join('')}</select>
@@ -115,7 +115,7 @@ export function BotTable(rows = []) {
   <thead><tr><th scope="col">제목</th><th scope="col">종류</th><th scope="col">우선순위</th><th scope="col">일정·마감</th><th scope="col"><span class="td-visually-hidden">동작</span></th></tr></thead>
   <tbody>${rows
     .map(
-      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${actionForm(`items/item-${i + 1}/complete`, r.kind === 'should_do' ? '했다' : '완료')}</td></tr>`,
+      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${actionForm(`items/item-${i + 1}/complete`, '완료')}</td></tr>`,
     )
     .join('')}</tbody>
 </table>`;
@@ -130,7 +130,7 @@ export function BotHelp() {
   <li>"~해야 하는데"처럼 기한 없는 다짐은 종류 <strong>해야하는데</strong>로 넣는다.</li>
   <li>애매하면 <a href="/">지금 할 일</a> 아래 <strong>한 줄로 넣기</strong>에 들은 말을 그대로 넣는다.</li>
   <li>우선순위는 1~5 라디오. 클수록 중요. 사용자가 "급해"라고 하면 5 최우선, 말이 없으면 3 보통.</li>
-  <li>했다고 하면 <strong>완료</strong>(해야하는데는 <strong>했다</strong>), 나중에 한다고 하면 <strong>미루기</strong>.</li>
+  <li>했다고 하면 <strong>완료</strong>(해야하는데도 같다. 완료해도 목록에 남는다), 나중에 한다고 하면 <strong>미루기</strong>.</li>
   <li>사용자가 "다른 거"라고 하면 <strong>다시 뽑기</strong>. 남은 횟수가 0이면 그렇다고 말한다.</li>
 </ol></section>
 <section aria-labelledby="help-conn"><h2 id="help-conn" class="td-bot__h2">연결이 끊기면</h2>

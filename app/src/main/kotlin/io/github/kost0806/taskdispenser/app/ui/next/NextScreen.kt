@@ -162,7 +162,7 @@ private fun DispensedCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = onComplete) {
                     Icon(Icons.Filled.Check, contentDescription = null)
-                    Text(if (isShouldDo) " 했다!" else " 완료")
+                    Text(" 완료")
                 }
                 Box {
                     OutlinedButton(onClick = { snoozeMenu = true }) { Text("미루기") }

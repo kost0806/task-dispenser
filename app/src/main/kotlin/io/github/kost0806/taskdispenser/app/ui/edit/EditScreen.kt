@@ -123,7 +123,7 @@ fun EditScreen(
 
             if (isShouldDo) {
                 Text(
-                    "기한 없이 남겨둬요. 오래 안 할수록 '지금 할 일'에 점점 자주 나와요. 했다고 체크하면 기록만 남고 목록에 계속 있어요.",
+                    "기한 없이 남겨둬요. 오래 안 할수록 '지금 할 일'에 점점 자주 나와요. 완료해도 기록만 남고 목록에 계속 있어요.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -60,14 +60,17 @@ export function PairingPanel({ state = 'code', code = '48291374', remaining = '4
   return `<section class="td-pairing" aria-label="연결 코드">
   <div class="td-pairing__head">
     <p class="td-draw__label">연결 코드</p>
-    <p class="${cx('td-code', expired && 'is-expired')}" aria-label="연결 코드 ${esc(code.split('').join(' '))}">${esc(spaced(code))}</p>
-    <p class="${cx('td-pairing__timer', expired && 'is-expired')}">${expired ? '시간이 지나서 이 코드는 못 써요.' : `${esc(remaining)} 남음 · 한 번만 쓸 수 있어요`}</p>
+    <div class="td-pairing__code-row">
+      <p class="${cx('td-code', expired && 'is-expired')}" aria-label="연결 코드 ${esc(code.split('').join(' '))}">${esc(spaced(code))}</p>
+      ${Button({ variant: 'ghost', iconName: 'reroll', attrs: 'aria-label="새 코드 만들기" title="새 코드 만들기"' })}
+    </div>
+    <p class="${cx('td-pairing__timer', expired && 'is-expired')}">${expired ? '시간이 지나서 이 코드는 못 써요.' : `${esc(remaining)} 남음`}</p>
   </div>
   <ol class="td-steps">
     <li>연결할 기기에서 <strong>${esc(connectUrl)}</strong> 을 열어요. 피클에게는 "이 주소 열어 줘"라고 하면 돼요.</li>
     <li>위 코드를 넣고 <strong>연결</strong>을 눌러요.</li>
   </ol>
-  <div class="td-draw__actions">${expired ? Button({ label: '새 코드 만들기', variant: 'primary', iconName: 'reroll' }) : `${Button({ label: '코드 복사', variant: 'secondary' })}${Button({ label: '새 코드', variant: 'ghost', iconName: 'reroll' })}`}</div>
+  ${expired ? Button({ label: '새 코드 만들기', variant: 'primary', iconName: 'reroll', block: true }) : ''}
 </section>`;
 }
 

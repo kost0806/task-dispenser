@@ -15,7 +15,7 @@ export default {
     docs: {
       description: {
         component:
-          '주 버튼(primary, 잉크 채움)은 화면에 하나만: 번호표의 "완료/했다!" 또는 폼의 "저장". 나머지는 secondary/ghost. 문구는 누르면 일어나는 일을 그대로 쓴다.',
+          '주 버튼(primary, 잉크 채움)은 화면에 하나만: 뽑은 캡슐의 "완료" 또는 폼의 "저장". 나머지는 secondary/ghost. 문구는 누르면 일어나는 일을 그대로 쓴다.',
       },
     },
   },
@@ -26,7 +26,7 @@ export const Secondary = { name: '보조', args: { label: '미루기', variant: 
 export const Ghost = { name: '고스트', args: { label: '다음 거', variant: 'ghost', iconName: 'next' } };
 export const Danger = { name: '위험', args: { label: '삭제', variant: 'danger' } };
 export const Link = { name: '링크', args: { label: '이제 안 해도 돼', variant: 'link' } };
-export const Small = { name: '작은 크기', args: { label: '했다', variant: 'secondary', size: 'sm', iconName: 'check' } };
+export const Small = { name: '작은 크기', args: { label: '완료', variant: 'secondary', size: 'sm', iconName: 'check' } };
 export const Disabled = { name: '비활성', args: { label: '저장', disabled: true } };
 export const All = {
   name: '모두',

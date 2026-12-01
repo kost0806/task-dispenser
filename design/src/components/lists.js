@@ -16,7 +16,7 @@ export function Queue(rows = []) {
 
 /**
  * 목록 한 줄.
- * state: open | done | dropped. 해야하는데는 체크 대신 "했다" 버튼(했다고 해도 목록에 남으니까).
+ * state: open | done | dropped. 해야하는데는 체크 대신 "완료" 버튼(완료해도 목록에 남으니까).
  */
 export function ItemRow({ title, kind = 'task', level = 3, meta = '', state = 'open', needsReview = false, source }) {
   const isShouldDo = kind === 'should_do';
@@ -26,7 +26,7 @@ export function ItemRow({ title, kind = 'task', level = 3, meta = '', state = 'o
   const side = [
     needsReview ? `<span class="td-pill">${icon('bot')}확인 필요</span>` : '',
     state === 'dropped' ? '<span class="td-pill">그만둠</span>' : '',
-    isShouldDo && state === 'open' ? Button({ label: '했다', variant: 'secondary', size: 'sm', iconName: 'check' }) : '',
+    isShouldDo && state === 'open' ? Button({ label: '완료', variant: 'secondary', size: 'sm', iconName: 'check' }) : '',
   ].join('');
   const metaLine = [meta, source ? `${source}에서 넣음` : ''].filter(Boolean).join(' · ');
   return `<li class="${cx('td-row', levelClass(level), !lead && 'td-row--no-check', state === 'done' && 'is-done', state === 'dropped' && 'is-dropped')}">
