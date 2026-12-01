@@ -137,6 +137,10 @@ object TdColors {
         onMachine = Color(0xFFECEEF2),
         machineGlass = Color(0xFF1B212B),
     )
+
+    /** 고대비 (설정 > 접근성 > 대비 높이기). 흐린 글자·선을 한 단계 진하게. */
+    val lightHighContrast = light.copy(inkMuted = light.ink, inkSubtle = light.inkMuted, line = light.lineStrong, lineStrong = light.ink)
+    val darkHighContrast = dark.copy(inkMuted = dark.ink, inkSubtle = dark.inkMuted, line = dark.lineStrong, lineStrong = dark.ink)
 }
 
 object TdSpacing {
@@ -158,9 +162,12 @@ object TdRadius {
 }
 
 object TdSize {
-    val controlMd = 44.dp
-    val controlSm = 36.dp
+    val controlLg = 56.dp
+    val controlMd = 48.dp
+    val controlSm = 40.dp
     val contentMax = 560.dp
+    val touchMin = 48.dp
+    val dockClear = 104.dp
 }
 
 /** 글자 스타일. family 는 Pretendard 폰트 리소스를 넣은 뒤 교체한다. */
@@ -168,9 +175,9 @@ class TdTypography(family: FontFamily = FontFamily.Default) {
     val display = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight(800),
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        letterSpacing = -0.02.em,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = -0.03.em,
     )
     val title = TextStyle(
         fontFamily = family,

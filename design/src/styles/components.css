@@ -260,11 +260,10 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 }
 .td-machine__plate { grid-column: 1 / -1; font: var(--td-text-overline); letter-spacing: var(--td-text-overline-tracking); text-align: center; }
 .td-machine__knob {
-  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 0;
   background: var(--td-on-machine); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 2px 0 rgba(0, 0, 0, 0.25);
 }
 .td-machine__knob span { width: 72%; height: 14px; border-radius: 7px; background: var(--td-machine); }
-.td-machine__knob:disabled { cursor: not-allowed; opacity: 0.7; }
 .td-machine__chute {
   display: grid; place-items: center; width: 70px; height: 46px; justify-self: end;
   border-radius: 12px 12px 16px 16px; background: color-mix(in srgb, var(--td-machine) 55%, black);
@@ -392,25 +391,8 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-appbar__title { font: var(--td-text-title); letter-spacing: var(--td-text-title-tracking); }
 .td-appbar__sub { font: var(--td-text-caption); color: var(--td-ink-muted); font-variant-numeric: tabular-nums; }
 
-.td-bottomnav {
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--td-line); background: var(--td-bg);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-.td-bottomnav__item {
-  display: grid; justify-items: center; gap: 2px; padding: var(--td-space-2) 0;
-  min-height: 56px; color: var(--td-ink-muted); text-decoration: none; font: var(--td-text-caption); font-weight: 600;
-}
-.td-bottomnav__item .td-icon { width: 24px; height: 24px; }
-.td-bottomnav__item[aria-current="page"] { color: var(--td-ink); }
-.td-bottomnav__item[aria-current="page"] .td-icon { stroke-width: 2.4; }
 
 
-.td-fab {
-  display: inline-flex; align-items: center; gap: var(--td-space-2);
-  min-height: 52px; padding: 0 var(--td-space-5); border: 0; border-radius: var(--td-radius-pill);
-  background: var(--td-ink); color: var(--td-ink-inverse); font: var(--td-text-label); box-shadow: var(--td-shadow-float); cursor: pointer;
-}
 
 .td-section { display: grid; gap: var(--td-space-1); }
 .td-section__title { font: var(--td-text-label); color: var(--td-ink-muted); }
@@ -439,7 +421,6 @@ textarea.td-input { min-height: 88px; resize: vertical; }
   position: relative;
 }
 .td-phone__body { overflow-y: auto; padding: var(--td-space-2) var(--td-space-4) var(--td-space-6); display: grid; gap: var(--td-space-6); align-content: start; }
-.td-phone__fab { position: absolute; right: var(--td-space-4); bottom: 76px; }
 /* 휴대폰 틀 안에서 다이얼로그를 열어 보여줄 때 (스토리용 가림막) */
 .td-phone__overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: var(--td-space-5); background: rgba(8, 10, 14, 0.5); }
 .td-phone__overlay .td-dialog { position: static; margin: 0; }
@@ -471,10 +452,6 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-code-input::placeholder { color: var(--td-line-strong); }
 .td-pairing { display: grid; gap: var(--td-space-3); }
 .td-pairing__head { display: grid; gap: var(--td-space-1); justify-items: center; text-align: center; padding: var(--td-space-2) 0; }
-/* 코드는 가운데, 새 코드 아이콘은 코드 바로 오른쪽 (가운데 정렬이 흔들리지 않게 양옆 1fr) */
-.td-pairing__code-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--td-space-1); width: 100%; }
-.td-pairing__code-row .td-code { grid-column: 2; }
-.td-pairing__code-row .td-btn { grid-column: 3; justify-self: start; }
 .td-code {
   font: 800 44px/52px var(--td-font-sans); letter-spacing: 0.12em; font-variant-numeric: tabular-nums;
   color: var(--td-ink);
@@ -540,3 +517,65 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-dialog__actions { display: flex; justify-content: flex-end; margin-top: var(--td-space-2); }
 /* 모달이 아니게 열린 다이얼로그(스토리에서 펼쳐 보이기)는 제자리에 그린다 */
 .td-dialog[open]:not(:modal) { position: static; margin: 0; }
+
+/* ================================================================== DESIGN.md 적용 (E: 지금 디자인 + 대원칙)
+ * 원칙 1 떠 있는 탭 막대 · 원칙 2 주 버튼 하나를 아래쪽에 크게 · 원칙 7 글자 붙은 버튼, 터치 48 이상 */
+
+/* 버튼 크기: lg = 화면의 주 버튼(캡슐 모양), sm = 보이는 높이 40 + 누르는 영역 48 */
+.td-btn--lg { min-height: var(--td-control-lg); padding: 0 var(--td-space-5); border-radius: var(--td-radius-pill); font-size: 17px; font-weight: 800; }
+.td-btn--lg .td-icon { width: 22px; height: 22px; }
+.td-btn--sm, .td-btn--link { position: relative; }
+.td-btn--sm::after, .td-btn--link::after {
+  content: ""; position: absolute; left: -4px; right: -4px;
+  top: calc((var(--td-control-sm) - var(--td-touch-min)) / 2); bottom: calc((var(--td-control-sm) - var(--td-touch-min)) / 2);
+}
+
+/* 떠 있는 탭 막대 + 캡슐 넣기 */
+.td-dock { position: absolute; z-index: 4; left: var(--td-space-4); right: var(--td-space-4); bottom: var(--td-space-4); display: flex; gap: var(--td-space-2); align-items: stretch; }
+.td-tabbar {
+  flex: 1; display: flex; gap: 4px; padding: 6px; border-radius: var(--td-radius-pill);
+  background: var(--td-bg); box-shadow: 0 0 0 1px var(--td-line), var(--td-shadow-float);
+}
+.td-tabbar__item {
+  flex: 1; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: var(--td-radius-pill);
+  color: var(--td-ink-muted); text-decoration: none; font: var(--td-text-caption); font-weight: 600;
+}
+.td-tabbar__item .td-icon { width: 22px; height: 22px; }
+.td-tabbar__item[aria-current="page"] { background: var(--td-surface-sunken); color: var(--td-ink); font-weight: 800; }
+.td-dock__add {
+  flex: none; display: inline-flex; align-items: center; gap: var(--td-space-2); min-height: 64px; padding: 0 var(--td-space-5);
+  border: 0; border-radius: var(--td-radius-pill); background: var(--td-bg); color: var(--td-ink); font: var(--td-text-label); font-weight: 800;
+  box-shadow: 0 0 0 1px var(--td-line), var(--td-shadow-float); cursor: pointer;
+}
+.td-dock__add .td-icon { width: 22px; height: 22px; }
+
+/* 휴대폰 틀: 떠 있는 것들에 가리지 않게 본문 아래 여백 */
+.td-phone--dock .td-phone__body { padding-bottom: var(--td-dock-clear); }
+.td-phone--dock.td-phone--actions .td-phone__body { padding-bottom: calc(var(--td-dock-clear) + 128px); }
+.td-phone__body--fill { display: flex; flex-direction: column; }
+.td-phone__body--fill > .td-stage { flex: 1; }
+.td-phone__actions {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(var(--td-space-4) + 64px);
+  padding: var(--td-space-4) var(--td-space-4) var(--td-space-3);
+  background: linear-gradient(to bottom, transparent, var(--td-bg) var(--td-space-4));
+}
+.td-phone__bottom { padding: var(--td-space-3) var(--td-space-4) var(--td-space-4); border-top: 1px solid var(--td-line); }
+
+/* 뽑기 전: 큰 안내(왼쪽 정렬, 굵게) + 아래쪽 주 버튼 */
+.td-stage__title { font: var(--td-text-display); letter-spacing: var(--td-text-display-tracking); }
+.td-stage__cta { width: 100%; margin-top: auto; padding-top: var(--td-space-4); }
+.td-phone__body--fill .td-stage { padding-bottom: 0; }
+
+/* 기계 손잡이는 그림 (버튼 아님) */
+.td-machine__knob { cursor: default; }
+.td-machine.is-disabled .td-machine__knob { opacity: 0.7; }
+
+/* 아래쪽 동작 묶음에서는 미루기 메뉴를 위로 연다 */
+.td-draw__actions--up .td-menu__panel { top: auto; bottom: calc(100% + 6px); }
+
+/* 기기 연결: 코드 한 줄, 그 아래 남은 시간 + 새 코드 (글자 붙은 버튼) */
+.td-code { white-space: nowrap; }
+.td-pairing__meta { display: flex; align-items: center; justify-content: center; gap: var(--td-space-2); flex-wrap: wrap; }
+/* 뽑기 전(본문을 채울 때): 안내는 위에 붙이고 주 버튼만 아래로 */
+.td-phone__body--fill .td-stage { display: flex; flex-direction: column; align-items: flex-start; }
+.td-phone__body--fill .td-stage .td-machine { align-self: center; }

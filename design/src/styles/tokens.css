@@ -40,8 +40,8 @@
   --td-shadow-float: 0 12px 32px -12px rgba(21, 23, 28, 0.3);
   --td-font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   --td-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --td-text-display: 800 30px/36px var(--td-font-sans);
-  --td-text-display-tracking: -0.02em;
+  --td-text-display: 800 34px/40px var(--td-font-sans);
+  --td-text-display-tracking: -0.03em;
   --td-text-title: 700 22px/28px var(--td-font-sans);
   --td-text-title-tracking: -0.01em;
   --td-text-heading: 700 17px/24px var(--td-font-sans);
@@ -68,9 +68,12 @@
   --td-radius-md: 10px;
   --td-radius-lg: 18px;
   --td-radius-pill: 999px;
-  --td-control-md: 44px;
-  --td-control-sm: 36px;
+  --td-control-lg: 56px;
+  --td-control-md: 48px;
+  --td-control-sm: 40px;
   --td-content-max: 560px;
+  --td-touch-min: 48px;
+  --td-dock-clear: 104px;
   --td-duration-fast: 120ms;
   --td-duration-base: 200ms;
   --td-duration-dispense: 360ms;
@@ -160,6 +163,50 @@
   --td-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5);
   --td-shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.8);
   color-scheme: dark;
+}
+
+/* 고대비: data-contrast="more" 또는 OS 의 대비 높이기. 흐린 글자·선을 한 단계 진하게 */
+:root[data-contrast="more"] {
+  --td-ink-muted: #15171C;
+  --td-ink-subtle: #565C68;
+  --td-line: #808692;
+  --td-line-strong: #15171C;
+}
+:root[data-contrast="more"][data-theme="dark"] {
+  --td-ink-muted: #ECEEF2;
+  --td-ink-subtle: #A3A9B5;
+  --td-line: #6A717E;
+  --td-line-strong: #ECEEF2;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast="more"]:not([data-theme="light"]) {
+    --td-ink-muted: #ECEEF2;
+    --td-ink-subtle: #A3A9B5;
+    --td-line: #6A717E;
+    --td-line-strong: #ECEEF2;
+  }
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) {
+    --td-ink-muted: #15171C;
+    --td-ink-subtle: #565C68;
+    --td-line: #808692;
+    --td-line-strong: #15171C;
+  }
+  :root:not([data-contrast="normal"])[data-theme="dark"] {
+    --td-ink-muted: #ECEEF2;
+    --td-ink-subtle: #A3A9B5;
+    --td-line: #6A717E;
+    --td-line-strong: #ECEEF2;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-contrast="normal"]):not([data-theme="light"]) {
+    --td-ink-muted: #ECEEF2;
+    --td-ink-subtle: #A3A9B5;
+    --td-line: #6A717E;
+    --td-line-strong: #ECEEF2;
+  }
 }
 
 /* 글자 스타일 */

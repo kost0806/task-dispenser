@@ -61,12 +61,65 @@ ${shadowVars('dark')}
   color-scheme: dark;
 }
 
+${highContrastCss()}
+
 /* 글자 스타일 */
 ${textClasses}
 `;
 }
 
+/**
+ * 고대비 버전 (DESIGN.md 원칙 3·7): color.highContrast.map 의 "이 토큰 → 저 토큰 값" 을 테마별 실제 값으로 푼다.
+ * 다른 변수를 참조하지 않고 값을 바로 쓰므로 바꿈이 연쇄되지 않는다.
+ */
+function highContrastCss() {
+  const hc = tokens.color.highContrast;
+  if (!hc) return '';
+  const byName = Object.fromEntries(tokens.color.tokens.map((t) => [t.name, t]));
+  const vars = (theme, indent = '  ') =>
+    Object.entries(hc.map)
+      .map(([target, source]) => `${indent}--${P}-${target}: ${themed(byName[source].value, theme)};`)
+      .join('\n');
+  return `/* 고대비: data-contrast="more" 또는 OS 의 대비 높이기. 흐린 글자·선을 한 단계 진하게 */
+:root[data-contrast="more"] {
+${vars('light')}
+}
+:root[data-contrast="more"][data-theme="dark"] {
+${vars('dark')}
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-contrast="more"]:not([data-theme="light"]) {
+${vars('dark', '    ')}
+  }
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) {
+${vars('light', '    ')}
+  }
+  :root:not([data-contrast="normal"])[data-theme="dark"] {
+${vars('dark', '    ')}
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-contrast="normal"]):not([data-theme="light"]) {
+${vars('dark', '    ')}
+  }
+}`;
+}
+
 // ------------------------------------------------------------------ Compose (Kotlin)
+/** 고대비 팔레트: light/dark 를 copy() 해서 map 대로 바꾼다. */
+function hcKotlin() {
+  const hc = tokens.color.highContrast;
+  if (!hc) return '';
+  const camelName = (n) => n.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+  const args = (base) => Object.entries(hc.map).map(([target, source]) => `${camelName(target)} = ${base}.${camelName(source)}`).join(', ');
+  return `
+    /** 고대비 (설정 > 접근성 > 대비 높이기). 흐린 글자·선을 한 단계 진하게. */
+    val lightHighContrast = light.copy(${args('light')})
+    val darkHighContrast = dark.copy(${args('dark')})`;
+}
+
 function hexToArgb(hex) {
   const h = hex.replace('#', '');
   const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
@@ -134,6 +187,7 @@ ${palette('light')}
     val dark = TdPalette(
 ${palette('dark')}
     )
+${hcKotlin()}
 }
 
 object TdSpacing {

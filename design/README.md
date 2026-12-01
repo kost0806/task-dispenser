@@ -21,7 +21,8 @@ Node 20.19 이상이 필요합니다(Storybook 10).
 
 손잡이를 돌리면 점수가 비슷한 할 일 중 하나가 **캡슐**로 나옵니다. 캡슐(알)의 색과 별 개수가 중요도입니다. (처음 시안인 번호표 발행기는 2026-12-01 에 접었고 git 기록에 남아 있습니다.)
 
-- **카드를 쓰지 않는다**: 화면은 흰 바탕 한 면. 상자·테두리·그림자로 면을 나누지 않고 여백, 글자 크기, 가는 선으로 묶습니다. 예외는 위에 떠야 하는 것(메뉴, 넣기 버튼)과 입력칸뿐입니다.
+- **카드를 쓰지 않는다**: 화면은 흰 바탕 한 면. 상자·테두리·그림자로 면을 나누지 않고 여백, 글자 크기, 가는 선으로 묶습니다. 예외는 위에 떠야 하는 것(탭 막대, 캡슐 넣기, 메뉴, 다이얼로그)과 입력칸뿐입니다.
+- **도구는 콘텐츠 위에 뜬다 (디자인 언어 E로 확정)**: 떠 있는 탭 막대(탭마다 글자) + 캡슐 넣기(테두리 버튼). 색을 채운 주 버튼은 화면에 하나, 탭 막대 바로 위에 크게(56). 아이콘만 있는 버튼 없음, 누르는 영역 48 이상, 라이트·다크·고대비.
 - **색 = 온도**: 채도 있는 색은 캡슐 색(중요도)에만 씁니다. 회색(언젠가) → 볏짚(낮음) → 호박(보통) → 주홍(높음) → 진홍(최우선), 뜨거울수록 급합니다. 포커스·완료·확인 필요는 잉크색입니다.
 - **확률은 물으면 보여준다**: 화면에는 뽑힌 캡슐만 간단히. "왜 이렇게 나왔나요?"를 누르면 후보·확률·점수를 다이얼로그로 보여줍니다. 뽑기 규칙 숫자(다시 뽑기 하루 2번 포함)는 `tokens.json` 의 `gacha` 에 있습니다.
 
@@ -56,7 +57,7 @@ design/
 
 | 컴포넌트 | 봇 웹 (Firebase Hosting 정적 페이지) | 앱 (Compose) |
 |---|---|---|
-| 버튼 | `button.td-btn.td-btn--{primary,secondary,ghost,danger,link}` | `Button`/`OutlinedButton`/`TextButton` 을 감싼 `TdButton(variant)` |
+| 버튼 | `button.td-btn.td-btn--{primary,secondary,ghost,danger,link}`, 크기 `--lg`(주 버튼 56)·기본 48·`--sm`(보이는 40, 누르는 영역 48) | `Button`/`OutlinedButton`/`TextButton` 을 감싼 `TdButton(variant, size)`. 아이콘만 있는 버튼 없음 |
 | 캡슐·별 | 없음. 우선순위는 "4 높음"처럼 글자로 | `Capsule(level, open)`: `Canvas` 반원 두 개 + 이음선, `Stars(level)` |
 | 우선순위 표시 | 글자 "4 높음" | `PriorityMark(level)` |
 | 우선순위 고르기 | 라디오 5개 `PriorityRadios` (`name=priority`, 1~5) | M3 `Slider(valueRange = 1f..5f, steps = 3)`, 트랙 색 = 캡슐 색, 아래 눈금 `TextButton` 5개 |
@@ -69,7 +70,7 @@ design/
 | 종류 선택 | 라디오 2개 (`name=kind`) | `SingleChoiceSegmentedButtonRow` |
 | 날짜·시간 | `datetime-local` 칸만 | `DatePickerDialog`→`TimePicker` + 빠른 선택 `AssistChip` |
 | 안내 | `.td-notice` (아이콘 + 한 줄, 상자 없음) | 인라인 `Notice` + 짧은 확인은 `Snackbar` |
-| 앱 뼈대 | — | `NavigationBar`(뽑기·목록·설정) + `ExtendedFloatingActionButton`(캡슐 넣기) |
+| 앱 뼈대 | — | 떠 있는 탭 막대: `Surface(shape = CircleShape, shadowElevation)` 안에 탭 3개(아이콘 + 글자) + 옆에 `OutlinedButton`(캡슐 넣기). 스크롤하면 줄어든다. 주 버튼은 탭 막대 바로 위 |
 | 웹 뼈대 | `.td-bot` 글자 메뉴(지금 할 일·넣기·목록·연결된 기기·사용법). 움직임 전부 끔 | — |
 | 기기 연결 | `/connect`: `.td-code-input`(한 칸, `autocomplete=one-time-code`) + 기기 이름 + "연결". 연결된 기기는 표 | 설정 → 기기 연결: 8자리 코드 만들기(5분·한 번), 연결된 기기 목록 |
 | 처음 시작 | — | `SignInPanel`: "Google 계정으로 계속하기" → Credential Manager 구글 계정 선택 창 |
@@ -84,5 +85,5 @@ design/
 
 ## 디자인에서 정할 것
 
-- **디자인 언어**: Storybook "시안"의 네 안(익스프레시브·유리·네오 브루탈·촉감 3D)과 지금 디자인 중에서 고르기.
+- **오류색과 최우선색**: 오류 빨강(`danger`)과 최우선 진홍(`heat-5`)이 비슷하다(DESIGN.md 원칙 3 "한 색에 한 의미"). 오류는 늘 아이콘·글자와 같이 쓰고 있지만, 색을 더 떨어뜨릴지 정하기.
 - **앱 아이콘**: 지금은 임시 아이콘. 뽑기 기계 모양으로 다시 그린다.

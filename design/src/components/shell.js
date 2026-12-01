@@ -1,4 +1,5 @@
-// 화면 뼈대(앱 바, 하단 탭, 웹 상단 메뉴, 넣기 버튼), 안내, 기기 줄.
+// 화면 뼈대(앱 바, 떠 있는 탭 막대, 캡슐 넣기), 안내, 기기 줄.
+// DESIGN.md: 탭 막대는 콘텐츠 위에 떠 있고, 탭마다 글자가 있다. 캡슐 넣기는 색을 채우지 않는다(주 버튼은 화면에 하나).
 import { esc, cx, icon } from './core.js';
 import { Button } from './controls.js';
 
@@ -12,15 +13,21 @@ const APP_TABS = [
   { key: 'settings', label: '설정', icon: 'settings' },
 ];
 
-/** 앱 하단 탭 3개. */
+/** 떠 있는 탭 막대: 탭 3개, 아이콘 + 글자. */
 export function BottomNav({ active = 'now' } = {}) {
-  return `<nav class="td-bottomnav" aria-label="메뉴">${APP_TABS.map(
-    (t) => `<a class="td-bottomnav__item" href="#" ${t.key === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>`,
+  return `<nav class="td-tabbar" aria-label="메뉴">${APP_TABS.map(
+    (t) => `<a class="td-tabbar__item" href="#" ${t.key === active ? 'aria-current="page"' : ''}>${icon(t.icon)}<span>${t.label}</span></a>`,
   ).join('')}</nav>`;
 }
 
+/** 캡슐 넣기: 탭 막대 옆에 뜨는 테두리 버튼. 색은 채우지 않는다. */
 export function Fab({ label = '캡슐 넣기' } = {}) {
-  return `<button class="td-fab" type="button">${icon('plus')}${esc(label)}</button>`;
+  return `<button class="td-dock__add" type="button">${icon('plus')}<span>${esc(label)}</span></button>`;
+}
+
+/** 화면 아래 떠 있는 것들: 탭 막대 + 캡슐 넣기. add=false 면 탭 막대만. */
+export function AppDock({ active = 'now', add = true } = {}) {
+  return `<div class="td-dock">${BottomNav({ active })}${add ? Fab() : ''}</div>`;
 }
 
 const NOTICE_ICON = { info: 'info', success: 'check', danger: 'alert', review: 'bot' };

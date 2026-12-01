@@ -4,10 +4,11 @@ import { esc, cx, icon, LEVELS, levelLabel, levelClass } from './core.js';
 /**
  * 버튼.
  * variant: primary(잉크 채움, 화면당 하나) | secondary | ghost | danger | link
+ * size: lg(화면의 주 버튼, 56) | md(48) | sm(보이는 높이 40, 누르는 영역 48)
  * count: 버튼 안 작은 숫자 (예: 다시 뽑기 남은 횟수). countLabel: 읽어 줄 말 (기본 "N번 남음")
  */
 export function Button({ label, variant = 'primary', size = 'md', iconName, block = false, disabled = false, type = 'button', href, count, countLabel, attrs = '' } = {}) {
-  const className = cx('td-btn', `td-btn--${variant}`, size === 'sm' && 'td-btn--sm', block && 'td-btn--block', !label && 'td-btn--icon');
+  const className = cx('td-btn', `td-btn--${variant}`, size === 'sm' && 'td-btn--sm', size === 'lg' && 'td-btn--lg', block && 'td-btn--block', !label && 'td-btn--icon');
   const badge = count != null ? `<span class="td-btn__count" aria-label="${esc(countLabel ?? `${count}번 남음`)}">${esc(count)}</span>` : '';
   const inner = `${iconName ? icon(iconName) : ''}${label ? `<span>${esc(label)}</span>` : ''}${badge}`;
   if (href) return `<a class="${className}" href="${esc(href)}" ${disabled ? 'aria-disabled="true"' : ''} ${attrs}>${inner}</a>`;
@@ -108,7 +109,7 @@ export function DateTimeField({ id, label, value = '', hint, quickPicks = [] } =
         .join('')}</div>`
     : '';
   return `<div class="td-field"><label class="td-field__label" for="${esc(id)}">${esc(label)}<span class="td-field__optional">선택</span></label>
-  <div class="td-datetime"><input class="td-input" type="datetime-local" id="${esc(id)}" name="${esc(id)}" value="${esc(value)}">${Button({ variant: 'ghost', iconName: 'x', attrs: `aria-label="${esc(label)} 지우기" data-td-clear="${esc(id)}"` })}</div>
+  <div class="td-datetime"><input class="td-input" type="datetime-local" id="${esc(id)}" name="${esc(id)}" value="${esc(value)}">${Button({ label: '지우기', variant: 'ghost', size: 'sm', attrs: `aria-label="${esc(label)} 지우기" data-td-clear="${esc(id)}"` })}</div>
   ${picks}${hint ? `<p class="td-field__hint">${esc(hint)}</p>` : ''}</div>`;
 }
 

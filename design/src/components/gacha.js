@@ -47,23 +47,24 @@ export function Machine({ capsules = [], out, turning = false, disabled = false,
       return Capsule({ level: c.level, kind: c.kind, size: 'md' }).replace('<span class="td-capsule', `<span style="--x:${x}%;--y:${y}%;--r:${r}deg" class="td-capsule`);
     })
     .join('');
-  return `<div class="${cx('td-machine', turning && 'is-turning', !capsules.length && 'is-empty')}" data-td-machine>
+  // 기계는 그림이다(aria-hidden). 뽑기는 글자가 있는 "돌려서 뽑기" 버튼으로 한다(아이콘만 있는 버튼 없음).
+  return `<div class="${cx('td-machine', turning && 'is-turning', !capsules.length && 'is-empty', disabled && 'is-disabled')}" data-td-machine aria-hidden="true">
   <div class="td-machine__dome"><span class="td-machine__pile">${pile}</span></div>
   <div class="td-machine__body">
     <span class="td-machine__plate">${esc(plate)}</span>
-    <button class="td-machine__knob" type="button" aria-label="손잡이 돌려서 뽑기" data-td-draw ${disabled ? 'disabled' : ''}><span></span></button>
+    <span class="td-machine__knob"><span></span></span>
     <span class="td-machine__chute">${out ? Capsule({ level: out.level, kind: out.kind, size: 'sm' }) : ''}</span>
   </div>
 </div>`;
 }
 
-/** 뽑기 전: 기계를 크게 보여주고 돌리라고 안내한다. */
+/** 뽑기 전: 기계 그림 + 큰 안내, 주 버튼("돌려서 뽑기")은 엄지가 닿는 아래쪽에 크게. */
 export function MachineStage({ capsules = [], poolSize = 0 } = {}) {
-  return `<section class="td-stage" aria-label="뽑기">
+  return `<section class="td-stage" aria-labelledby="stage-title">
   ${Machine({ capsules })}
-  <h2 class="td-stage__title">뭐 할지 뽑아 볼까요?</h2>
-  <p class="td-stage__desc">점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요. 손잡이를 돌리거나 아래 버튼을 누르세요.</p>
-  ${Button({ label: '돌려서 뽑기', variant: 'primary', iconName: 'gacha', block: true, attrs: 'data-td-draw' })}
+  <h2 class="td-stage__title" id="stage-title">뭐 할지<br>뽑아 볼까요?</h2>
+  <p class="td-stage__desc">점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요.</p>
+  <div class="td-stage__cta">${Button({ label: '돌려서 뽑기', variant: 'primary', size: 'lg', iconName: 'gacha', block: true, attrs: 'data-td-draw' })}</div>
 </section>`;
 }
 
@@ -74,6 +75,18 @@ export function PoolList(pool = [], chosenTitle) {
       (p) => `<li class="${cx('td-pool__item', levelClass(p.level), p.odds === 0 && 'is-out')}" ${p.title === chosenTitle ? 'aria-current="true"' : ''}>${Capsule({ level: p.level, kind: p.kind, size: 'xs' })}<span class="td-pool__title">${esc(p.title)}</span><span class="td-pool__score">${esc(p.score)}점</span><span class="td-pool__odds">${p.odds === 0 ? '나옴' : `${esc(p.odds)}%`}</span></li>`,
     )
     .join('')}</ul>`;
+}
+
+/**
+ * 뽑은 캡슐의 동작: 완료(주 버튼, 크게) · 미루기 · 다시 뽑기.
+ * 화면에서는 엄지가 닿는 아래쪽(탭 막대 바로 위)에 둔다. menuUp: 미루기 메뉴를 위로 연다.
+ */
+export function DrawActions({ snoozeOptions = [], snoozeOpen = false, rerollsLeft = GACHA.rerollsPerDay, canReroll = true, menuUp = false } = {}) {
+  return `<div class="${cx('td-draw__actions', menuUp && 'td-draw__actions--up')}">
+    ${Button({ label: '완료', variant: 'primary', size: 'lg', iconName: 'check' })}
+    ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
+    ${Button({ label: '다시 뽑기', variant: 'secondary', iconName: 'reroll', count: rerollsLeft, countLabel: `오늘 ${rerollsLeft}번 남음`, disabled: !canReroll || rerollsLeft <= 0, attrs: 'data-td-reroll' })}
+  </div>`;
 }
 
 /** 문자열로 짧은 id 만들기 (한 페이지에 결과가 여럿일 때 다이얼로그 id 가 겹치지 않게). */
@@ -130,6 +143,7 @@ export function DrawResult({
   rerollsLeft = GACHA.rerollsPerDay,
   canReroll = true,
   whyOpen = false,
+  actions = true,
   status, // 'now' | 'overdue' | 'review' | undefined
   source,
   snoozeOptions = [],
@@ -159,11 +173,7 @@ export function DrawResult({
     ${note ? `<p class="td-note">${esc(note)}</p>` : ''}
     ${MetaList([...meta, ...sourceMeta])}
   </div>
-  <div class="td-draw__actions">
-    ${Button({ label: '완료', variant: 'primary', iconName: 'check' })}
-    ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
-    ${Button({ label: '다시 뽑기', variant: 'secondary', iconName: 'reroll', count: rerollsLeft, countLabel: `오늘 ${rerollsLeft}번 남음`, disabled: fixed || !canReroll || rerollsLeft <= 0, attrs: 'data-td-reroll' })}
-  </div>
+  ${actions ? DrawActions({ snoozeOptions, snoozeOpen, rerollsLeft, canReroll: !fixed && canReroll }) : ''}
   <div class="td-draw__footer">
     ${Button({ label: '왜 이렇게 나왔나요?', variant: 'link', iconName: 'help', attrs: `data-td-dialog="${dialogId}" aria-haspopup="dialog"` })}
     ${Button({ label: '수정', variant: 'link' })}
@@ -180,9 +190,9 @@ export function MachineStrip({ capsules = [] } = {}) {
 
 /** 빈 기계. */
 export function EmptyMachine({ nextSchedule } = {}) {
-  return `<section class="td-stage" aria-label="할 일 없음">
+  return `<section class="td-stage td-stage--empty" aria-labelledby="empty-title">
   ${Machine({ capsules: [], disabled: true, plate: '비었어요' })}
-  <h2 class="td-stage__title">뽑을 캡슐이 없어요</h2>
+  <h2 class="td-stage__title" id="empty-title">뽑을 캡슐이 없어요</h2>
   <p class="td-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'} 새 할 일은 아래 캡슐 넣기로 넣어요.</p>
 </section>`;
 }

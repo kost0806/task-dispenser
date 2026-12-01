@@ -1,51 +1,67 @@
-// 화면 단위 조합. 앱(휴대폰 틀)과 웹(사람·피클) 화면을 같은 컴포넌트로 만든다.
-import { esc } from './core.js';
+// 화면 단위 조합. 앱(휴대폰 틀)과 봇 웹 화면을 같은 컴포넌트로 만든다.
+// 앱 화면은 DESIGN.md 를 따른다: 탭 막대·캡슐 넣기는 콘텐츠 위에 떠 있고, 색 채운 주 버튼은 화면에 하나,
+// 엄지가 닿는 아래쪽(탭 막대 바로 위)에 크게. 아이콘만 있는 버튼 없음.
+import { esc, cx } from './core.js';
 import { Button, KindSwitch, TextField, PrioritySlider, DateTimeField } from './controls.js';
 import { Queue, ItemList, Tabs } from './lists.js';
-import { AppBar, BottomNav, Fab, Notice, DeviceRow } from './shell.js';
+import { AppBar, AppDock, Notice, DeviceRow } from './shell.js';
 import { ConnectForm, PairingPanel, SignInPanel } from './pairing.js';
 import { BotPage, BotNow, BotCaptureForm, BotAddForm, BotTable, BotDevices, BotHelp } from './bot.js';
-import { DrawResult, MachineStage, MachineStrip, EmptyMachine, WhyDialog } from './gacha.js';
+import { DrawResult, DrawActions, MachineStage, MachineStrip, EmptyMachine, WhyDialog } from './gacha.js';
 import * as F from './fixtures.js';
 
-const phone = ({ top, body, bottom = BottomNav(), fab = Fab(), overlay = '' }) =>
-  `<div class="td-phone">${top}<main class="td-phone__body">${body}</main>${bottom}${fab ? `<div class="td-phone__fab">${fab}</div>` : ''}${overlay}</div>`;
+/**
+ * 휴대폰 틀.
+ * nav: 떠 있는 탭 막대에서 고른 탭(false 면 탭 막대 없음: 넣기·처음 시작). add: 탭 막대 옆 캡슐 넣기.
+ * actions: 이 화면의 동작(주 버튼 포함). 탭 막대 바로 위, 엄지가 닿는 곳에 고정.
+ * bottom: 탭 막대 대신 화면 아래에 붙는 영역(넣기 화면의 "기계에 넣기").
+ * fill: 본문을 세로로 채워 마지막 요소(주 버튼)를 아래로 민다.
+ */
+const phone = ({ top = '', body, nav = 'now', add = true, actions = '', bottom = '', overlay = '', fill = false }) => {
+  const dock = nav ? AppDock({ active: nav, add }) : '';
+  return `<div class="${cx('td-phone', dock && 'td-phone--dock', actions && 'td-phone--actions')}">${top}<main class="${cx('td-phone__body', fill && 'td-phone__body--fill')}">${body}</main>${bottom}${actions ? `<div class="td-phone__actions">${actions}</div>` : ''}${dock}${overlay}</div>`;
+};
 
 const section = (title, content) => `<section class="td-section"><h2 class="td-section__title">${esc(title)}</h2>${content}</section>`;
+const closeButton = () => Button({ label: '닫기', variant: 'ghost' });
 
 /** 앱 · 뽑기. state: before(뽑기 전) | drawn(뽑은 뒤) | fixed(확정) | should(해야하는데가 나옴) */
 export function NowScreen({ state = 'drawn', why = false } = {}) {
+  const top = AppBar({ title: '지금 뭐해?', sub: F.NOW_LABEL });
+  if (state === 'before') {
+    return phone({ top, body: MachineStage({ capsules: F.CANDIDATES, poolSize: F.POOL.length }), fill: true });
+  }
   const result = { drawn: F.DRAWN, fixed: F.FIXED, should: F.DRAWN_SHOULD_DO }[state];
-  const body =
-    state === 'before'
-      ? [MachineStage({ capsules: F.CANDIDATES, poolSize: F.POOL.length })]
-      : [
-          state === 'drawn' ? Notice({ tone: 'review', text: '피클이 넣은 캡슐 1개를 확인해 주세요.', linkLabel: '목록에서 보기' }) : '',
-          DrawResult({ ...result, whyOpen: false }),
-          MachineStrip({ capsules: F.REMAINING }),
-          section('다가오는 일정', Queue(F.UPCOMING)),
-          '<div style="height:48px"></div>',
-        ];
+  const body = [
+    state === 'drawn' ? Notice({ tone: 'review', text: '피클이 넣은 캡슐 1개를 확인해 주세요.', linkLabel: '목록에서 보기' }) : '',
+    DrawResult({ ...result, actions: false }),
+    MachineStrip({ capsules: F.REMAINING }),
+    section('다가오는 일정', Queue(F.UPCOMING)),
+  ];
+  const actions = DrawActions({
+    snoozeOptions: result.snoozeOptions,
+    rerollsLeft: result.rerollsLeft,
+    canReroll: (result.pool ?? []).length > 1,
+    menuUp: true,
+  });
   const overlay = why ? `<div class="td-phone__overlay">${WhyDialog({ ...result, id: 'why-open', open: true })}</div>` : '';
-  return phone({ top: AppBar({ title: '지금 뭐해?', sub: F.NOW_LABEL }), body: body.join(''), overlay });
+  return phone({ top, body: body.join(''), actions, overlay });
 }
 
-/** 앱 · 빈 기계 */
+/** 앱 · 빈 기계. 할 일은 캡슐 넣기(탭 막대 옆)로 넣는다. */
 export function EmptyScreen() {
   return phone({
     top: AppBar({ title: '지금 뭐해?', sub: F.NOW_LABEL }),
-    fab: '',
     body: EmptyMachine({ nextSchedule: '내일 14:00 치과' }),
   });
 }
 
 /** 앱 · 캡슐 넣기 / 수정 */
 export function AddScreen({ level = 4, kind = 'task' } = {}) {
-  const close = Button({ variant: 'ghost', iconName: 'x', attrs: 'aria-label="닫기"' });
   return phone({
-    top: AppBar({ title: '캡슐 넣기', action: close }),
-    bottom: `<div style="padding: 12px 16px; border-top: 1px solid var(--td-line)">${Button({ label: '기계에 넣기', variant: 'primary', block: true, type: 'submit' })}</div>`,
-    fab: '',
+    top: AppBar({ title: '캡슐 넣기', action: closeButton() }),
+    nav: false,
+    bottom: `<div class="td-phone__bottom">${Button({ label: '기계에 넣기', variant: 'primary', size: 'lg', block: true, type: 'submit' })}</div>`,
     body: `<form class="td-section" style="gap: 24px" onsubmit="return false">
       ${KindSwitch({ value: kind })}
       ${TextField({ id: 'title', label: '제목', value: '분기 보고서 제출', placeholder: '예: 분기 보고서 제출 / 운동해야 하는데' })}
@@ -80,7 +96,7 @@ export function ListScreen({ tab = 'task' } = {}) {
   const rows = { task: F.LIST_TASKS, should_do: F.LIST_SHOULD_DO, done: F.LIST_FINISHED }[tab];
   return phone({
     top: AppBar({ title: '목록' }),
-    bottom: BottomNav({ active: 'list' }),
+    nav: 'list',
     body: [
       Tabs({
         active: tab,
@@ -104,11 +120,10 @@ export function WebConnectScreen({ error, code = '' } = {}) {
 const BOT_DEVICES = F.DEVICES.filter((d) => d.kind !== 'api');
 
 export function AppPairScreen({ state = 'code' } = {}) {
-  const back = Button({ variant: 'ghost', iconName: 'x', attrs: 'aria-label="닫기"' });
   return phone({
-    top: AppBar({ title: '기기 연결', action: back }),
-    bottom: BottomNav({ active: 'settings' }),
-    fab: '',
+    top: AppBar({ title: '기기 연결', action: closeButton() }),
+    nav: 'settings',
+    add: false,
     body: [
       PairingPanel({ state }),
       // 앱(구글 계정 주인)은 기기가 아니라 주인이라 목록에 없다. 연결된 기기 = 코드로 붙인 봇 브라우저.
@@ -120,9 +135,7 @@ export function AppPairScreen({ state = 'code' } = {}) {
 /** 앱 · 처음 시작 (구글 계정으로 들어오기). */
 export function AppSignInScreen({ error } = {}) {
   return phone({
-    top: '',
-    bottom: '',
-    fab: '',
+    nav: false,
     body: `<div style="padding-top: 72px">${SignInPanel({ error })}</div>`,
   });
 }

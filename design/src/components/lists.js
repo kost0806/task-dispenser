@@ -20,13 +20,14 @@ export function Queue(rows = []) {
  */
 export function ItemRow({ title, kind = 'task', level = 3, meta = '', state = 'open', needsReview = false, source }) {
   const isShouldDo = kind === 'should_do';
-  const lead = isShouldDo && state === 'open'
-    ? ''
-    : `<button class="td-check" type="button" aria-label="${state === 'open' ? '완료' : '다시 열기'}">${icon('check')}</button>`;
+  // 아이콘만 있는 체크 원 대신 글자 버튼(DESIGN.md 원칙 7). 끝낸 것은 "다시 열기".
+  const lead = '';
   const side = [
     needsReview ? `<span class="td-pill">${icon('bot')}확인 필요</span>` : '',
     state === 'dropped' ? '<span class="td-pill">그만둠</span>' : '',
-    isShouldDo && state === 'open' ? Button({ label: '완료', variant: 'secondary', size: 'sm', iconName: 'check' }) : '',
+    state === 'open'
+      ? Button({ label: '완료', variant: 'secondary', size: 'sm', iconName: 'check' })
+      : Button({ label: '다시 열기', variant: 'ghost', size: 'sm' }),
   ].join('');
   const metaLine = [meta, source ? `${source}에서 넣음` : ''].filter(Boolean).join(' · ');
   return `<li class="${cx('td-row', levelClass(level), !lead && 'td-row--no-check', state === 'done' && 'is-done', state === 'dropped' && 'is-dropped')}">

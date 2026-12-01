@@ -60,11 +60,11 @@ export function PairingPanel({ state = 'code', code = '48291374', remaining = '4
   return `<section class="td-pairing" aria-label="연결 코드">
   <div class="td-pairing__head">
     <p class="td-draw__label">연결 코드</p>
-    <div class="td-pairing__code-row">
-      <p class="${cx('td-code', expired && 'is-expired')}" aria-label="연결 코드 ${esc(code.split('').join(' '))}">${esc(spaced(code))}</p>
-      ${Button({ variant: 'ghost', iconName: 'reroll', attrs: 'aria-label="새 코드 만들기" title="새 코드 만들기"' })}
+    <p class="${cx('td-code', expired && 'is-expired')}" aria-label="연결 코드 ${esc(code.split('').join(' '))}">${esc(spaced(code))}</p>
+    <div class="td-pairing__meta">
+      <p class="${cx('td-pairing__timer', expired && 'is-expired')}">${expired ? '시간이 지나서 이 코드는 못 써요.' : `${esc(remaining)} 남음`}</p>
+      ${expired ? '' : Button({ label: '새 코드', variant: 'ghost', size: 'sm', iconName: 'reroll', attrs: 'aria-label="새 코드 만들기"' })}
     </div>
-    <p class="${cx('td-pairing__timer', expired && 'is-expired')}">${expired ? '시간이 지나서 이 코드는 못 써요.' : `${esc(remaining)} 남음`}</p>
   </div>
   <ol class="td-steps">
     <li>연결할 기기에서 <strong>${esc(connectUrl)}</strong> 을 열어요. 피클에게는 "이 주소 열어 줘"라고 하면 돼요.</li>
