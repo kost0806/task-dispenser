@@ -129,6 +129,10 @@ function build() {
         <button type="button" data-theme-set="light">라이트</button>
         <button type="button" data-theme-set="dark">다크</button>
       </div>
+      <div class="sb-theme" role="group" aria-label="대비">
+        <button type="button" data-contrast-set="normal">기본 대비</button>
+        <button type="button" data-contrast-set="more">고대비</button>
+      </div>
     </div>
   </header>
   <div class="sb-layout">
@@ -195,6 +199,13 @@ function setupTheme() {
     document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === v)));
   };
   apply(read() ?? root.dataset.theme ?? 'system');
+  // 대비: 기본 / 고대비 (시안은 고대비 버전이 있다)
+  const applyContrast = (v) => {
+    root.dataset.contrast = v === 'more' ? 'more' : 'normal';
+    document.querySelectorAll('[data-contrast-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.contrastSet === root.dataset.contrast)));
+  };
+  applyContrast('normal');
+  document.querySelectorAll('[data-contrast-set]').forEach((b) => b.addEventListener('click', () => applyContrast(b.dataset.contrastSet)));
   document.querySelectorAll('[data-theme-set]').forEach((b) =>
     b.addEventListener('click', () => {
       apply(b.dataset.themeSet);

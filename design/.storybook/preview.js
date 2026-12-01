@@ -20,11 +20,24 @@ const preview = {
         dynamicTitle: true,
       },
     },
+    contrast: {
+      description: '대비 (DESIGN.md 원칙 3·7: 고대비 버전)',
+      toolbar: {
+        title: '대비',
+        icon: 'contrast',
+        items: [
+          { value: 'normal', title: '기본 대비' },
+          { value: 'more', title: '고대비' },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: 'light' },
+  initialGlobals: { theme: 'light', contrast: 'normal' },
   decorators: [
     (storyFn, context) => {
       document.documentElement.dataset.theme = context.globals.theme;
+      document.documentElement.dataset.contrast = context.globals.contrast ?? 'normal';
       return storyFn();
     },
   ],
