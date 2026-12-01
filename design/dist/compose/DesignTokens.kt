@@ -233,5 +233,6 @@ object TdGacha {
     const val MIN_BAND = 15.0
     const val BAND_RATIO = 0.1
     const val MAX_POOL = 5
-    const val REROLLS = 2
+    /** 다시 뽑기: 하루 몇 번 (서울 자정에 다시 채움) */
+    const val REROLLS_PER_DAY = 2
 }

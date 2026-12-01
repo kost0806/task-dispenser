@@ -1,33 +1,33 @@
 // 화면 단위 조합. 앱(휴대폰 틀)과 웹(사람·피클) 화면을 같은 컴포넌트로 만든다.
 import { esc } from './core.js';
 import { Button, KindSwitch, TextField, PrioritySlider, DateTimeField } from './controls.js';
-import { Queue, ItemList, Tabs, QuickCapture } from './lists.js';
+import { Queue, ItemList, Tabs } from './lists.js';
 import { AppBar, BottomNav, Fab, Notice, DeviceRow } from './shell.js';
 import { ConnectForm, PairingPanel, SignInPanel } from './pairing.js';
 import { BotPage, BotNow, BotCaptureForm, BotAddForm, BotTable, BotDevices, BotHelp } from './bot.js';
-import { DrawResult, MachineStage, MachineStrip, EmptyMachine } from './gacha.js';
+import { DrawResult, MachineStage, MachineStrip, EmptyMachine, WhyDialog } from './gacha.js';
 import * as F from './fixtures.js';
 
-const phone = ({ top, body, bottom = BottomNav(), fab = Fab() }) =>
-  `<div class="td-phone">${top}<main class="td-phone__body">${body}</main>${bottom}${fab ? `<div class="td-phone__fab">${fab}</div>` : ''}</div>`;
+const phone = ({ top, body, bottom = BottomNav(), fab = Fab(), overlay = '' }) =>
+  `<div class="td-phone">${top}<main class="td-phone__body">${body}</main>${bottom}${fab ? `<div class="td-phone__fab">${fab}</div>` : ''}${overlay}</div>`;
 
 const section = (title, content) => `<section class="td-section"><h2 class="td-section__title">${esc(title)}</h2>${content}</section>`;
 
 /** 앱 · 뽑기. state: before(뽑기 전) | drawn(뽑은 뒤) | fixed(확정) | should(해야하는데가 나옴) */
-export function NowScreen({ state = 'drawn' } = {}) {
+export function NowScreen({ state = 'drawn', why = false } = {}) {
   const result = { drawn: F.DRAWN, fixed: F.FIXED, should: F.DRAWN_SHOULD_DO }[state];
   const body =
     state === 'before'
-      ? [MachineStage({ capsules: F.CANDIDATES, poolSize: F.POOL.length }), QuickCapture({ hint: false })]
+      ? [MachineStage({ capsules: F.CANDIDATES, poolSize: F.POOL.length })]
       : [
           state === 'drawn' ? Notice({ tone: 'review', text: '피클이 넣은 캡슐 1개를 확인해 주세요.', linkLabel: '목록에서 보기' }) : '',
-          DrawResult(result),
+          DrawResult({ ...result, whyOpen: false }),
           MachineStrip({ capsules: F.REMAINING }),
-          QuickCapture({ hint: false }),
           section('다가오는 일정', Queue(F.UPCOMING)),
           '<div style="height:48px"></div>',
         ];
-  return phone({ top: AppBar({ title: '지금 뭐해?', sub: F.NOW_LABEL }), body: body.join('') });
+  const overlay = why ? `<div class="td-phone__overlay">${WhyDialog({ ...result, id: 'why-open', open: true })}</div>` : '';
+  return phone({ top: AppBar({ title: '지금 뭐해?', sub: F.NOW_LABEL }), body: body.join(''), overlay });
 }
 
 /** 앱 · 빈 기계 */
@@ -35,7 +35,7 @@ export function EmptyScreen() {
   return phone({
     top: AppBar({ title: '지금 뭐해?', sub: F.NOW_LABEL }),
     fab: '',
-    body: [EmptyMachine({ nextSchedule: '내일 14:00 치과' }), QuickCapture({})].join(''),
+    body: EmptyMachine({ nextSchedule: '내일 14:00 치과' }),
   });
 }
 

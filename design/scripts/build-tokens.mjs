@@ -162,7 +162,8 @@ object TdGacha {
     const val MIN_BAND = ${tokens.gacha.minBand}.0
     const val BAND_RATIO = ${tokens.gacha.bandRatio}
     const val MAX_POOL = ${tokens.gacha.maxPool}
-    const val REROLLS = ${tokens.gacha.rerolls}
+    /** 다시 뽑기: 하루 몇 번 (서울 자정에 다시 채움) */
+    const val REROLLS_PER_DAY = ${tokens.gacha.rerollsPerDay}
 }
 `;
 }

@@ -72,7 +72,7 @@ export function BotNow({ draw, snoozeOptions = [] } = {}) {
     ${draw.note ? `<dt>메모</dt><dd>${esc(draw.note)}</dd>` : ''}
     ${draw.source ? `<dt>넣은 곳</dt><dd>${esc(draw.source)}</dd>` : ''}
     <dt>뽑힌 이유</dt><dd>${esc(why)}. 점수 ${esc(draw.score)} = ${draw.reasons.map((r) => `${esc(r.label)} +${esc(r.points)}`).join(', ')}</dd>
-    <dt>다시 뽑기</dt><dd>${esc(draw.rerollsLeft)}번 남음</dd>
+    <dt>다시 뽑기</dt><dd>오늘 ${esc(draw.rerollsLeft)}번 남음 (하루 2번)</dd>
   </dl>
   <div class="td-bot__actions">
     ${actionForm(`items/${id}/complete`, '완료', 'primary')}
@@ -131,7 +131,7 @@ export function BotHelp() {
   <li>애매하면 <a href="/">지금 할 일</a> 아래 <strong>한 줄로 넣기</strong>에 들은 말을 그대로 넣는다.</li>
   <li>우선순위는 1~5 라디오. 클수록 중요. 사용자가 "급해"라고 하면 5 최우선, 말이 없으면 3 보통.</li>
   <li>했다고 하면 <strong>완료</strong>(해야하는데도 같다. 완료해도 목록에 남는다), 나중에 한다고 하면 <strong>미루기</strong>.</li>
-  <li>사용자가 "다른 거"라고 하면 <strong>다시 뽑기</strong>. 남은 횟수가 0이면 그렇다고 말한다.</li>
+  <li>사용자가 "다른 거"라고 하면 <strong>다시 뽑기</strong>. 다시 뽑기는 하루 2번이라 오늘 남은 횟수가 0이면 그렇다고 말한다.</li>
 </ol></section>
 <section aria-labelledby="help-conn"><h2 id="help-conn" class="td-bot__h2">연결이 끊기면</h2>
 <p>이 브라우저의 저장소(쿠키·사이트 데이터)를 지우거나 사용자가 앱에서 연결을 끊으면 <a href="/connect">기기 연결</a> 화면이 나온다. 사용자에게 앱에서 새 연결 코드를 만들어 달라고 한다.</p></section>`;

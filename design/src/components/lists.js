@@ -48,13 +48,3 @@ export function Tabs({ tabs = [], active } = {}) {
 }
 
 /** 한 줄로 넣기: 들은 말을 그대로. 서버가 할 일/해야하는데·급함을 대충 분류한다. */
-export function QuickCapture({ value = '', hint = true } = {}) {
-  return `<form class="td-capture" onsubmit="return false">
-  <label class="td-visually-hidden" for="capture-text">한 줄로 넣기</label>
-  <div class="td-capture__row">
-    <input class="td-input" id="capture-text" name="text" value="${esc(value)}" placeholder="한 줄로 넣기  예: 아 운동해야 하는데" autocomplete="off">
-    ${Button({ label: '넣기', variant: 'secondary', type: 'submit' })}
-  </div>
-  ${hint ? '<p class="td-field__hint">"~해야 하는데"는 해야하는데로, "급"은 최우선으로 들어가요. 나중에 목록에서 고칠 수 있어요.</p>' : ''}
-</form>`;
-}

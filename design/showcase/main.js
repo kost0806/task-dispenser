@@ -3,6 +3,7 @@
 import '../src/styles/tokens.css';
 import '../src/styles/base.css';
 import '../src/styles/components.css';
+import '../src/styles/variants.css';
 import '../src/styles/storybook.css';
 import './showcase.css';
 import { enhance, icon, esc } from '../src/components/index.js';
@@ -13,6 +14,7 @@ const sources = import.meta.glob('../src/stories/*.stories.js', { eager: true, q
 
 // 리뷰 순서: 화면 → 컴포넌트 → 파운데이션
 const SECTIONS = [
+  { name: '시안', groups: [{ title: '시안/뽑기 전', slug: 'variants', screens: true }] },
   { name: '화면', groups: [{ title: '화면', slug: 'screens', screens: true }] },
   { name: '컴포넌트', groups: [
     { title: '컴포넌트/뽑기 기계', slug: 'machine' },
@@ -30,9 +32,16 @@ const GROUPS = SECTIONS.flatMap((sec) => sec.groups.map((g) => ({ ...g, section:
 const groupName = (title) => title.split('/')[1] ?? title;
 
 const QUESTIONS = [
-  { id: 'q-reroll', text: '다시 뽑기는 한 번 뽑을 때 2번까지로 해 뒀어요. 횟수를 바꾸거나 없앨까요? 무제한이면 쉬운 것만 골라 뽑게 될 수 있어요.' },
-  { id: 'q-odds', text: '뽑은 캡슐 아래에 후보와 확률, 점수를 그대로 보여줘요. 재미있고 투명하지만 숫자가 많아요. 줄이거나 접어 둘까요?' },
-  { id: 'q-capture', text: '넣기 입구를 하나로 줄일까요? 지금은 떠 있는 "캡슐 넣기" 버튼과 화면 안 "한 줄로 넣기" 칸이 둘 다 있어요.' },
+  { id: 'q-variant', text: '"시안" 에서 마음에 드는 디자인 언어를 골라 주세요. 지금 디자인 그대로 가도 되고, 둘을 섞어도 돼요. 고른 언어로 나머지 화면과 토큰을 바꿔요.' },
+  { id: 'q-name', text: '앱 이름: 알맹이(추천), 딸깍, 오늘의 캡슐, 뭐 나올까, 할일 뽑기 중에서 골라 주세요. 지금 이름 "지금 뭐해?"를 그대로 써도 돼요.' },
+  { id: 'q-owner', text: '보안 규칙에서 주인을 내 구글 계정 하나로 못박을까요? 남이 로그인해서 무료 한도를 써 버리는 걸 막아요.' },
+];
+
+// 정한 것 (댓글이 달린 자리라 id 를 그대로 둔다)
+const DECIDED = [
+  { id: 'q-reroll', text: '다시 뽑기 횟수', answer: '하루 2번. 한 번 뽑을 때마다가 아니라 하루 기준이고, 서울 자정에 다시 채워져요.' },
+  { id: 'q-odds', text: '확률·점수 공개', answer: '화면에는 간단히. "왜 이렇게 나왔나요?"를 누르면 후보·확률·점수를 다이얼로그로 보여줘요.' },
+  { id: 'q-capture', text: '넣기 입구', answer: '"캡슐 넣기" 버튼 하나만. 앱 화면 안의 "한 줄로 넣기" 칸은 뺐어요(봇 웹에는 남아요).' },
 ];
 
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -55,8 +64,8 @@ function uniquifyIds(root, prefix) {
     el.id = map[el.id];
   });
   const remap = (v) => v.split(/\s+/).map((x) => map[x] ?? x).join(' ');
-  root.querySelectorAll('[for],[aria-labelledby],[aria-describedby],[data-td-target],[data-td-clear]').forEach((el) => {
-    for (const attr of ['for', 'aria-labelledby', 'aria-describedby', 'data-td-target', 'data-td-clear']) {
+  root.querySelectorAll('[for],[aria-labelledby],[aria-describedby],[data-td-target],[data-td-clear],[data-td-dialog]').forEach((el) => {
+    for (const attr of ['for', 'aria-labelledby', 'aria-describedby', 'data-td-target', 'data-td-clear', 'data-td-dialog']) {
       if (el.hasAttribute(attr)) el.setAttribute(attr, remap(el.getAttribute(attr)));
     }
   });
@@ -142,10 +151,12 @@ function build() {
     <p class="sb-eyebrow">디자인 시스템 v0.3 · 스토리 ${storyCount}개</p>
     <h1>지금 뭐해? 스토리북</h1>
     <p class="sb-lede">컨셉은 뽑기로 정했어요. 점수가 비슷한 할 일 중 하나가 캡슐로 나오고, 캡슐 색과 별이 중요도예요. 화면은 흰 바탕 한 면이고 카드로 나누지 않아요. 여백과 글자 크기, 가는 선으로만 묶었어요. 고칠 곳이 보이면 그 자리에 의견을 남겨 주세요.</p>
-    <p class="sb-lede"><a href="#machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요. 웹 화면(<a href="#screens-web-now">봇 웹</a>)은 AI 비서 전용이라 애니메이션·그림 없이 평범한 폼과 표만 있어요. 앱은 구글 계정으로 들어오고, 피클은 앱에서 만든 8자리 코드로 연결해요. 서버 없이 Firebase 무료 구성으로 돌아가요.</p>
+    <p class="sb-lede"><a href="#variants">시안</a>에 "뽑기 전" 화면을 요즘 디자인 언어 넷으로 그려 뒀어요. <a href="#machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요. 웹 화면(<a href="#screens-web-now">봇 웹</a>)은 AI 비서 전용이라 애니메이션·그림 없이 평범한 폼과 표만 있어요. 앱은 구글 계정으로 들어오고, 피클은 앱에서 만든 8자리 코드로 연결해요. 서버 없이 Firebase 무료 구성으로 돌아가요.</p>
     <section class="sb-questions" aria-labelledby="sb-q-title">
-      <h2 id="sb-q-title">먼저 정해 주실 것</h2>
+      <h2 id="sb-q-title">정해 주실 것</h2>
       <ol>${QUESTIONS.map((q) => `<li id="${q.id}" data-comment-target><p>${esc(q.text)}</p>${commentButton(q.id, '답 남기기')}</li>`).join('')}</ol>
+      <h2>정한 것</h2>
+      <ul class="sb-decided">${DECIDED.map((q) => `<li id="${q.id}" data-comment-target><p><strong>${esc(q.text)}</strong> ${esc(q.answer)}</p></li>`).join('')}</ul>
     </section>
     <details class="sb-principles"><summary>디자인 원칙 읽기</summary><div class="sb-prose">${mdToHtml(introMdx)}</div></details>`;
   main.append(intro);
@@ -164,7 +175,8 @@ function build() {
       if (g.screens) card.classList.add(story.parameters?.layout === 'fullscreen' ? 'sb-story--wide' : 'sb-story--phone');
       card.id = id;
       card.setAttribute('data-comment-target', '');
-      card.innerHTML = `<header class="sb-story__head"><h3>${esc(story.name ?? story.exportName)}</h3><a class="sb-story__link" href="#${id}" aria-label="이 스토리 주소">#</a>${commentButton(id)}</header>`;
+      const note = story.parameters?.docs?.description?.story;
+      card.innerHTML = `<header class="sb-story__head"><h3>${esc(story.name ?? story.exportName)}</h3><a class="sb-story__link" href="#${id}" aria-label="이 스토리 주소">#</a>${commentButton(id)}</header>${note ? `<p class="sb-story__note">${esc(note)}</p>` : ''}`;
       card.append(renderStory(g.meta, story, id));
       list.append(card);
     }

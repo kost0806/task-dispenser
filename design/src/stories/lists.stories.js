@@ -1,4 +1,4 @@
-import { Queue, ItemList, ItemRow, Tabs, QuickCapture } from '../components/index.js';
+import { Queue, ItemList, ItemRow, Tabs } from '../components/index.js';
 import * as F from '../components/fixtures.js';
 
 const narrow = (html) => `<div style="max-width: 420px">${html}</div>`;
@@ -42,4 +42,3 @@ export const ListTabs = {
       ],
     })),
 };
-export const Capture = { name: '한 줄로 넣기', render: () => narrow(QuickCapture({})) };

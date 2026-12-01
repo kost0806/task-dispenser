@@ -1,4 +1,4 @@
-import { DrawResult, PoolList } from '../components/index.js';
+import { DrawResult, PoolList, WhyDialog } from '../components/index.js';
 import * as F from '../components/fixtures.js';
 
 const narrow = (html) => `<div style="max-width: 400px">${html}</div>`;
@@ -27,6 +27,8 @@ export const Drawn = { name: '후보 중에서 뽑힘', args: F.DRAWN };
 export const Top = { name: '최우선 (피클이 넣음)', args: F.DRAWN_PICKLE };
 export const Fixed = { name: '확정 (일정 시각)', args: F.FIXED };
 export const ShouldDo = { name: '해야하는데가 나옴', args: F.DRAWN_SHOULD_DO };
-export const NoRerolls = { name: '다시 뽑기를 다 씀', args: { ...F.DRAWN, rerollsLeft: 0 } };
+export const NoRerolls = { name: '오늘 다시 뽑기를 다 씀', args: { ...F.DRAWN, rerollsLeft: 0 } };
+export const Why = { name: '왜 이렇게 나왔나요? (다이얼로그)', render: () => `<div style="max-width: 380px">${WhyDialog({ ...F.DRAWN, id: 'why-story', open: true })}</div>` };
+export const WhyFixed = { name: '왜 이렇게 나왔나요? (확정)', render: () => `<div style="max-width: 380px">${WhyDialog({ ...F.FIXED, id: 'why-story-fixed', open: true })}</div>` };
 export const SnoozeOpen = { name: '미루기 메뉴 열림', args: { ...F.DRAWN, snoozeOpen: true } };
 export const Pool = { name: '후보와 확률만', render: () => narrow(PoolList(F.POOL, F.DRAWN.title)) };

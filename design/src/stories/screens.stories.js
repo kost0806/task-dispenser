@@ -9,6 +9,7 @@ const frame = (html) => mount(`<div style="padding: 24px">${html}</div>`);
 
 export const AppBefore = { name: '앱 · 뽑기 전', render: () => frame(NowScreen({ state: 'before' })) };
 export const AppDrawn = { name: '앱 · 뽑은 뒤', render: () => frame(NowScreen({ state: 'drawn' })) };
+export const AppWhy = { name: '앱 · 왜 이렇게 나왔나요? (다이얼로그)', render: () => frame(NowScreen({ state: 'drawn', why: true })) };
 export const AppFixed = { name: '앱 · 확정 (일정 시각)', render: () => frame(NowScreen({ state: 'fixed' })) };
 export const AppShouldDo = { name: '앱 · 해야하는데가 나옴', render: () => frame(NowScreen({ state: 'should' })) };
 export const AppEmpty = { name: '앱 · 빈 기계', render: () => frame(EmptyScreen()) };

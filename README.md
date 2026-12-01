@@ -7,7 +7,7 @@
 - **AI 비서 연동**: 피클 같은 브라우저 AI 비서가 비서 전용 웹 화면으로 할 일을 넣고 "지금 할 일"을 꺼냅니다. 앱에서 만든 8자리 코드로 연결합니다.
 - **백엔드**: Firebase 무료(Spark) 구성만 씁니다. Firestore·Auth·Hosting, 결제 계정 없음, 서버 코드 없음.
 
-📄 [기획서](docs/PLANNING.md) · 🤖 [봇 연동 가이드](docs/API.md) · 🎨 [디자인 시스템](design/README.md)
+📄 [기획서](docs/PLANNING.md) · 🤖 [봇 연동 가이드](docs/API.md) · 🧭 [디자인 대원칙](DESIGN.md) · 🎨 [디자인 시스템](design/README.md)
 
 ## 구조
 

@@ -440,6 +440,9 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 }
 .td-phone__body { overflow-y: auto; padding: var(--td-space-2) var(--td-space-4) var(--td-space-6); display: grid; gap: var(--td-space-6); align-content: start; }
 .td-phone__fab { position: absolute; right: var(--td-space-4); bottom: 76px; }
+/* 휴대폰 틀 안에서 다이얼로그를 열어 보여줄 때 (스토리용 가림막) */
+.td-phone__overlay { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: var(--td-space-5); background: rgba(8, 10, 14, 0.5); }
+.td-phone__overlay .td-dialog { position: static; margin: 0; }
 .td-web { min-height: 100%; background: var(--td-bg); }
 .td-web__main { max-width: var(--td-content-max); margin: 0 auto; padding: var(--td-space-6) var(--td-space-4) var(--td-space-12); display: grid; gap: var(--td-space-6); }
 
@@ -521,3 +524,19 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-bot__table { word-break: keep-all; }
 .td-bot__table td:first-child { min-width: 10em; }
 .td-bot__table .td-pill { white-space: nowrap; }
+
+/* ------------------------------------------------------------------ 다이얼로그 ("왜 이렇게 나왔나요?")
+ * 위에 떠야 하는 것이라 "카드 없음" 원칙의 예외. 앱에서는 AlertDialog. */
+.td-dialog {
+  width: min(360px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow-y: auto;
+  padding: var(--td-space-6) var(--td-space-5) var(--td-space-4); border: 0; border-radius: 24px;
+  background: var(--td-bg); color: var(--td-ink); box-shadow: var(--td-shadow-float), 0 0 0 1px var(--td-line);
+}
+.td-dialog::backdrop { background: rgba(8, 10, 14, 0.5); }
+.td-dialog__body { display: grid; gap: var(--td-space-3); margin: 0; }
+.td-dialog__title { font: var(--td-text-heading); }
+.td-dialog__text { font: var(--td-text-body); color: var(--td-ink-muted); }
+.td-dialog__text--small { font: var(--td-text-caption); }
+.td-dialog__actions { display: flex; justify-content: flex-end; margin-top: var(--td-space-2); }
+/* 모달이 아니게 열린 다이얼로그(스토리에서 펼쳐 보이기)는 제자리에 그린다 */
+.td-dialog[open]:not(:modal) { position: static; margin: 0; }

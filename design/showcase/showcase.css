@@ -89,6 +89,7 @@ body::before {
 .sb-story__head h3 { font: var(--td-text-label); }
 .sb-story__link { font: var(--td-text-caption); color: var(--td-ink-subtle); text-decoration: none; padding: 0 var(--td-space-1); }
 .sb-story__link:hover { color: var(--td-ink); }
+.sb-story__note { font: var(--td-text-caption); color: var(--td-ink-muted); max-width: 430px; margin-bottom: var(--td-space-2); }
 .sb-comment {
   margin-left: auto; display: inline-flex; align-items: center; gap: var(--td-space-1);
   min-height: 32px; padding: 0 var(--td-space-3); border-radius: var(--td-radius-pill);
@@ -117,3 +118,8 @@ body::before {
   .sb-questions li .sb-comment { grid-column: 2; justify-self: start; }
   .sb-heat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.sb-decided { display: grid; gap: var(--td-space-2); padding-left: 1.2em; list-style: disc; color: var(--td-ink-muted); }
+.sb-decided strong { color: var(--td-ink); }
+.sb-questions .sb-decided li { display: list-item; padding: 0; background: none; border: 0; counter-increment: none; }
+.sb-questions .sb-decided li::before { content: none; }

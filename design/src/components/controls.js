@@ -4,11 +4,11 @@ import { esc, cx, icon, LEVELS, levelLabel, levelClass } from './core.js';
 /**
  * 버튼.
  * variant: primary(잉크 채움, 화면당 하나) | secondary | ghost | danger | link
- * count: 버튼 안 작은 숫자 (예: 다시 뽑기 남은 횟수)
+ * count: 버튼 안 작은 숫자 (예: 다시 뽑기 남은 횟수). countLabel: 읽어 줄 말 (기본 "N번 남음")
  */
-export function Button({ label, variant = 'primary', size = 'md', iconName, block = false, disabled = false, type = 'button', href, count, attrs = '' } = {}) {
+export function Button({ label, variant = 'primary', size = 'md', iconName, block = false, disabled = false, type = 'button', href, count, countLabel, attrs = '' } = {}) {
   const className = cx('td-btn', `td-btn--${variant}`, size === 'sm' && 'td-btn--sm', block && 'td-btn--block', !label && 'td-btn--icon');
-  const badge = count != null ? `<span class="td-btn__count" aria-label="${esc(count)}번 남음">${esc(count)}</span>` : '';
+  const badge = count != null ? `<span class="td-btn__count" aria-label="${esc(countLabel ?? `${count}번 남음`)}">${esc(count)}</span>` : '';
   const inner = `${iconName ? icon(iconName) : ''}${label ? `<span>${esc(label)}</span>` : ''}${badge}`;
   if (href) return `<a class="${className}" href="${esc(href)}" ${disabled ? 'aria-disabled="true"' : ''} ${attrs}>${inner}</a>`;
   return `<button class="${className}" type="${type}" ${disabled ? 'disabled' : ''} ${attrs}>${inner}</button>`;

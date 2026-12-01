@@ -5,7 +5,7 @@ import { Button, Capsule, Stars } from './controls.js';
 import { MetaList, ReasonLine, SnoozeMenu } from './parts.js';
 
 /** 뽑기 규칙 (tokens.json 의 gacha 와 같다). */
-export const GACHA = { minBand: 15, bandRatio: 0.1, maxPool: 5, rerolls: 2 };
+export const GACHA = { minBand: 15, bandRatio: 0.1, maxPool: 5, rerollsPerDay: 2 };
 
 /**
  * 후보 고르기: 1등 점수에서 max(15점, 1등의 10%) 안에 드는 할 일, 최대 5개.
@@ -76,9 +76,46 @@ export function PoolList(pool = [], chosenTitle) {
     .join('')}</ul>`;
 }
 
+/** 문자열로 짧은 id 만들기 (한 페이지에 결과가 여럿일 때 다이얼로그 id 가 겹치지 않게). */
+const shortId = (text) => {
+  let h = 0;
+  for (const ch of String(text)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h.toString(36);
+};
+
+const whyText = (fixed, status, poolSize) =>
+  fixed
+    ? status === 'now'
+      ? '일정 시각이 돼서 이번엔 확정이에요.'
+      : status === 'overdue'
+        ? '마감이 지나서 이번엔 확정이에요.'
+        : '점수가 비슷한 다른 할 일이 없어서 확정이에요.'
+    : `점수가 비슷한 후보 ${poolSize}개 중에서 점수에 비례한 확률로 뽑았어요.`;
+
+/**
+ * "왜 이렇게 나왔나요?" 다이얼로그: 후보·확률·점수 내역·오늘 남은 다시 뽑기.
+ * 화면에는 간단히 두고, 궁금할 때만 여기서 자세히 본다.
+ * open: 열린 채로 그리기(스토리용). 앱에서는 AlertDialog.
+ */
+export function WhyDialog({ id, title, pool = [], score, reasons = [], rerollsLeft = GACHA.rerollsPerDay, status, open = false } = {}) {
+  const fixed = pool.length <= 1;
+  return `<dialog class="td-dialog" id="${esc(id)}" aria-labelledby="${esc(id)}-title" ${open ? 'open' : ''}>
+  <form method="dialog" class="td-dialog__body">
+    <h2 class="td-dialog__title" id="${esc(id)}-title">왜 이렇게 나왔나요?</h2>
+    <p class="td-dialog__text">${esc(whyText(fixed, status, pool.length))}</p>
+    ${fixed ? '' : `<p class="td-draw__label">이번 후보</p>${PoolList(pool, title)}`}
+    <p class="td-draw__label">"${esc(title)}" 점수 ${esc(score)}</p>
+    ${ReasonLine(reasons)}
+    <p class="td-dialog__text td-dialog__text--small">다시 뽑기는 하루 ${GACHA.rerollsPerDay}번까지예요. 오늘 ${esc(rerollsLeft)}번 남았어요. 다시 뽑으면 이미 나온 건 빼고 뽑아요.</p>
+    <div class="td-dialog__actions">${Button({ label: '닫기', variant: 'secondary', type: 'submit' })}</div>
+  </form>
+</dialog>`;
+}
+
 /**
  * 뽑은 캡슐 = 지금 할 일. 상자 없이 바탕 위에:
- * 머리(열린 캡슐 + 별·중요도) → 제목·메타 → 동작 → 가는 선 → 왜 이게 나왔어?(후보·확률·점수)
+ * 머리(열린 캡슐 + 별·중요도) → 제목·메타 → 동작 → "왜 이렇게 나왔나요?" (누르면 다이얼로그)
+ * rerollsLeft: 오늘 남은 다시 뽑기. canReroll=false 면 더 뽑을 후보가 없음.
  */
 export function DrawResult({
   kind = 'task',
@@ -90,7 +127,9 @@ export function DrawResult({
   score,
   pool = [],
   drawnAt,
-  rerollsLeft = GACHA.rerolls,
+  rerollsLeft = GACHA.rerollsPerDay,
+  canReroll = true,
+  whyOpen = false,
   status, // 'now' | 'overdue' | 'review' | undefined
   source,
   snoozeOptions = [],
@@ -104,13 +143,7 @@ export function DrawResult({
     overdue: '<span class="td-pill td-pill--danger">마감 지남</span>',
     review: `<span class="td-pill">${icon('bot')}확인 필요</span>`,
   }[status] ?? '';
-  const why = fixed
-    ? status === 'now'
-      ? '일정 시각이 돼서 이번엔 확정이에요.'
-      : status === 'overdue'
-        ? '마감이 지나서 이번엔 확정이에요.'
-        : '점수가 비슷한 다른 할 일이 없어서 확정이에요.'
-    : `점수가 비슷한 후보 ${pool.length}개 중에서 뽑았어요.`;
+  const dialogId = `why-${shortId(title)}`;
   const sourceMeta = source ? [{ icon: 'bot', text: `${source}에서 넣음` }] : [];
   return `<article class="${cx('td-draw', levelClass(level), enter && 'td-draw--enter')}" aria-labelledby="draw-title">
   <header class="td-draw__head">
@@ -129,19 +162,14 @@ export function DrawResult({
   <div class="td-draw__actions">
     ${Button({ label: '완료', variant: 'primary', iconName: 'check' })}
     ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
-    ${Button({ label: '다시 뽑기', variant: 'secondary', iconName: 'reroll', count: rerollsLeft, disabled: fixed || rerollsLeft <= 0, attrs: 'data-td-reroll' })}
+    ${Button({ label: '다시 뽑기', variant: 'secondary', iconName: 'reroll', count: rerollsLeft, countLabel: `오늘 ${rerollsLeft}번 남음`, disabled: fixed || !canReroll || rerollsLeft <= 0, attrs: 'data-td-reroll' })}
   </div>
-  <section class="td-draw__why">
-    <p class="td-draw__label">왜 이게 나왔어?</p>
-    <p class="td-draw__note">${why}</p>
-    ${fixed ? '' : PoolList(pool, title)}
-    <p class="td-draw__label">점수 ${esc(score)}</p>
-    ${ReasonLine(reasons)}
-  </section>
   <div class="td-draw__footer">
+    ${Button({ label: '왜 이렇게 나왔나요?', variant: 'link', iconName: 'help', attrs: `data-td-dialog="${dialogId}" aria-haspopup="dialog"` })}
     ${Button({ label: '수정', variant: 'link' })}
     ${isShouldDo ? Button({ label: '이제 안 해도 돼', variant: 'link' }) : ''}
   </div>
+  ${WhyDialog({ id: dialogId, title, pool, score, reasons, rerollsLeft, status, open: whyOpen })}
 </article>`;
 }
 
@@ -155,8 +183,7 @@ export function EmptyMachine({ nextSchedule } = {}) {
   return `<section class="td-stage" aria-label="할 일 없음">
   ${Machine({ capsules: [], disabled: true, plate: '비었어요' })}
   <h2 class="td-stage__title">뽑을 캡슐이 없어요</h2>
-  <p class="td-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'}</p>
-  ${Button({ label: '캡슐 넣기', variant: 'secondary', iconName: 'plus' })}
+  <p class="td-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'} 새 할 일은 아래 캡슐 넣기로 넣어요.</p>
 </section>`;
 }
 
@@ -173,6 +200,18 @@ export function GachaDemo({ candidates = [], drawnAt = '14:32' } = {}) {
 </div>`;
 }
 
+/** [data-td-dialog="id"] 버튼을 누르면 그 다이얼로그를 연다. */
+export function enhanceDialogs(root) {
+  root.querySelectorAll('[data-td-dialog]').forEach((btn) => {
+    if (btn.dataset.tdReady) return;
+    btn.dataset.tdReady = '1';
+    btn.addEventListener('click', () => {
+      const dlg = document.getElementById(btn.dataset.tdDialog);
+      if (dlg && !dlg.open) dlg.showModal();
+    });
+  });
+}
+
 export function enhanceGacha(root) {
   root.querySelectorAll('[data-td-gacha]').forEach((demo) => {
     if (demo.dataset.tdReady) return;
@@ -181,12 +220,14 @@ export function enhanceGacha(root) {
     const machine = demo.querySelector('[data-td-machine]');
     const result = demo.querySelector('.td-gacha-demo__result');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fresh = () => ({ current: null, rerollsLeft: GACHA.rerolls, pool: [], excluded: [] });
+    // 다시 뽑기 횟수는 하루 기준이라 새로 뽑아도 채워지지 않는다. "처음부터" = 다음 날.
+    const fresh = () => ({ current: null, rerollsLeft: GACHA.rerollsPerDay, pool: [], excluded: [], canReroll: true });
     let state = fresh();
 
     const show = (pick, pool) => {
-      result.innerHTML = DrawResult({ ...pick, pool, drawnAt, rerollsLeft: state.rerollsLeft, enter: true });
+      result.innerHTML = DrawResult({ ...pick, pool, drawnAt, rerollsLeft: state.rerollsLeft, canReroll: state.canReroll, enter: true });
       result.querySelector('[data-td-reroll]')?.addEventListener('click', () => draw());
+      enhanceDialogs(result);
     };
 
     const draw = () => {
@@ -198,8 +239,7 @@ export function enhanceGacha(root) {
       const remaining = gachaPool(basePool.filter((p) => !excluded.includes(p.title)));
       if (!remaining.length) return;
       const pick = weightedPick(remaining);
-      state = { current: pick, pool: basePool, excluded, rerollsLeft: state.rerollsLeft - (reroll ? 1 : 0) };
-      if (!remaining.some((p) => p.title !== pick.title)) state.rerollsLeft = 0; // 더 뽑을 후보가 없음
+      state = { current: pick, pool: basePool, excluded, rerollsLeft: state.rerollsLeft - (reroll ? 1 : 0), canReroll: remaining.some((p) => p.title !== pick.title) };
       machine.classList.remove('is-turning');
       void machine.offsetWidth; // 애니메이션 다시 시작
       machine.classList.add('is-turning');
