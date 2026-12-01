@@ -467,6 +467,7 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 }
 .td-code-input::placeholder { color: var(--td-line-strong); }
 .td-pairing { display: grid; gap: var(--td-space-3); }
+.td-pairing__head { display: grid; gap: var(--td-space-1); justify-items: center; text-align: center; padding: var(--td-space-2) 0; }
 .td-code {
   font: 800 44px/52px var(--td-font-sans); letter-spacing: 0.12em; font-variant-numeric: tabular-nums;
   color: var(--td-ink);
