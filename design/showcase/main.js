@@ -21,6 +21,7 @@ const SECTIONS = [
     { title: '컴포넌트/목록', slug: 'lists' },
     { title: '컴포넌트/버튼', slug: 'buttons' },
     { title: '컴포넌트/입력', slug: 'fields' },
+    { title: '컴포넌트/기기 연결', slug: 'pairing' },
     { title: '컴포넌트/뼈대와 안내', slug: 'shell' },
   ] },
   { name: '파운데이션', groups: [{ title: '파운데이션', slug: 'foundations' }] },
@@ -138,10 +139,10 @@ function build() {
   intro.className = 'sb-intro';
   intro.id = 'intro';
   intro.innerHTML = `
-    <p class="sb-eyebrow">디자인 시스템 v0.2 · 스토리 ${storyCount}개</p>
+    <p class="sb-eyebrow">디자인 시스템 v0.3 · 스토리 ${storyCount}개</p>
     <h1>지금 뭐해? 스토리북</h1>
     <p class="sb-lede">컨셉은 뽑기로 정했어요. 점수가 비슷한 할 일 중 하나가 캡슐로 나오고, 캡슐 색과 별이 중요도예요. 화면은 흰 바탕 한 면이고 카드로 나누지 않아요. 여백과 글자 크기, 가는 선으로만 묶었어요. 고칠 곳이 보이면 그 자리에 의견을 남겨 주세요.</p>
-    <p class="sb-lede"><a href="#machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요.</p>
+    <p class="sb-lede"><a href="#machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요. 웹 화면(<a href="#screens-web-now">봇 웹</a>)은 AI 비서 전용이라 애니메이션·그림 없이 평범한 폼과 표만 있어요. 기기는 비밀번호 대신 앱에서 만든 6자리 코드로 연결해요.</p>
     <section class="sb-questions" aria-labelledby="sb-q-title">
       <h2 id="sb-q-title">먼저 정해 주실 것</h2>
       <ol>${QUESTIONS.map((q) => `<li id="${q.id}" data-comment-target><p>${esc(q.text)}</p>${commentButton(q.id, '답 남기기')}</li>`).join('')}</ol>

@@ -1,0 +1,147 @@
+// 웹 = AI 비서(피클 등) 전용. 사람은 앱을 쓴다.
+// 규칙: 애니메이션 없음, 그림 없음, 슬라이더 없음. 평범한 폼(라디오·글자 칸·날짜 칸)과 정의 목록·표만.
+// 모든 칸에 보이는 라벨과 고정 id/name, 버튼 문구는 동작 그대로. JS 없이 동작한다.
+import { esc, LEVELS, levelLabel } from './core.js';
+import { Button, TextField } from './controls.js';
+import { Notice } from './shell.js';
+
+const LINKS = [
+  { key: 'now', label: '지금 할 일', href: '/' },
+  { key: 'add', label: '넣기', href: '/add' },
+  { key: 'list', label: '목록', href: '/items' },
+  { key: 'devices', label: '연결된 기기', href: '/settings' },
+  { key: 'help', label: '사용법', href: '/help' },
+];
+
+/** 봇 웹 한 페이지: 글자 메뉴 + 제목 + 내용. */
+export function BotPage({ title, active, notice, body, nav = true }) {
+  return `<div class="td-bot">
+  ${nav ? `<nav class="td-bot__nav" aria-label="메뉴">${LINKS.map((l) => `<a href="${l.href}" ${l.key === active ? 'aria-current="page"' : ''}>${l.label}</a>`).join('')}</nav>` : ''}
+  <main class="td-bot__main">
+    <h1 class="td-bot__title">${esc(title)}</h1>
+    ${notice ? Notice(notice) : ''}
+    ${body}
+  </main>
+</div>`;
+}
+
+/** 우선순위: 라디오 5개 (슬라이더 대신). 값은 1~5, 클수록 중요. */
+export function PriorityRadios({ level = 3, name = 'priority' } = {}) {
+  return `<fieldset class="td-bot__fieldset"><legend class="td-field__label">우선순위 (클수록 중요)</legend>
+  <div class="td-bot__radios">${LEVELS.map(
+    (l) => `<label><input type="radio" name="${esc(name)}" id="${esc(name)}-${l.level}" value="${l.level}" ${l.level === level ? 'checked' : ''}> ${l.level} ${esc(l.label)}</label>`,
+  ).join('')}</div></fieldset>`;
+}
+
+function KindRadios({ value = 'task' } = {}) {
+  return `<fieldset class="td-bot__fieldset"><legend class="td-field__label">종류</legend>
+  <div class="td-bot__radios">
+    <label><input type="radio" name="kind" id="kind-task" value="task" ${value === 'task' ? 'checked' : ''}> 할 일 (일정·마감이 있는 일)</label>
+    <label><input type="radio" name="kind" id="kind-should_do" value="should_do" ${value === 'should_do' ? 'checked' : ''}> 해야하는데 (기한 없는 다짐)</label>
+  </div></fieldset>`;
+}
+
+/** 버튼 하나짜리 폼. 봇이 누르기만 하면 된다. */
+const actionForm = (action, label, variant = 'secondary', fields = '') =>
+  `<form class="td-bot__inline" method="post" action="${esc(action)}">${fields}${Button({ label, variant, type: 'submit' })}</form>`;
+
+/**
+ * 지금 할 일 (뽑힌 캡슐을 글로). 정의 목록이라 봇이 읽기 쉽다.
+ * draw 가 없으면 "뽑기" 버튼만.
+ */
+export function BotNow({ draw, snoozeOptions = [] } = {}) {
+  if (!draw) {
+    return `<section id="now" aria-labelledby="now-title">
+  <h2 id="now-title" class="td-bot__h2">아직 뽑지 않았어요</h2>
+  <p>점수가 비슷한 할 일 중 하나를 무작위로 뽑아요.</p>
+  ${actionForm('/draw', '뽑기', 'primary')}
+</section>`;
+  }
+  const chosen = draw.pool.find((p) => p.title === draw.title);
+  const why = draw.pool.length <= 1
+    ? '후보가 하나라 확정'
+    : `비슷한 점수의 후보 ${draw.pool.length}개 중 무작위 (뽑힐 확률 ${chosen?.odds ?? '-'}%)`;
+  const id = encodeURIComponent(draw.id ?? 'current');
+  return `<section id="now" aria-labelledby="now-title">
+  <h2 id="now-title" class="td-bot__h2">지금 할 일: ${esc(draw.title)}</h2>
+  <dl class="td-bot__dl">
+    <dt>종류</dt><dd>${draw.kind === 'should_do' ? '해야하는데' : '할 일'}</dd>
+    <dt>우선순위</dt><dd>${draw.level} ${esc(levelLabel(draw.level))}</dd>
+    ${draw.meta.map((m) => `<dt>${esc(m.text.split(' ')[0])}</dt><dd>${esc(m.text.split(' ').slice(1).join(' '))}</dd>`).join('')}
+    ${draw.note ? `<dt>메모</dt><dd>${esc(draw.note)}</dd>` : ''}
+    ${draw.source ? `<dt>넣은 곳</dt><dd>${esc(draw.source)}</dd>` : ''}
+    <dt>뽑힌 이유</dt><dd>${esc(why)}. 점수 ${esc(draw.score)} = ${draw.reasons.map((r) => `${esc(r.label)} +${esc(r.points)}`).join(', ')}</dd>
+    <dt>다시 뽑기</dt><dd>${esc(draw.rerollsLeft)}번 남음</dd>
+  </dl>
+  <div class="td-bot__actions">
+    ${actionForm(`/items/${id}/complete`, draw.kind === 'should_do' ? '했다' : '완료', 'primary')}
+    <form class="td-bot__inline" method="post" action="/items/${id}/snooze">
+      <label class="td-visually-hidden" for="snooze-preset">미룰 시간</label>
+      <select class="td-input td-bot__select" id="snooze-preset" name="preset">${snoozeOptions.map((o) => `<option value="${esc(o.key)}">${esc(o.label)} (${esc(o.hint)})</option>`).join('')}</select>
+      ${Button({ label: '미루기', variant: 'secondary', type: 'submit' })}
+    </form>
+    ${draw.rerollsLeft > 0 && draw.pool.length > 1 ? actionForm('/draw', '다시 뽑기') : ''}
+  </div>
+</section>`;
+}
+
+/** 한 줄로 넣기 (들은 말 그대로). */
+export function BotCaptureForm() {
+  return `<form class="td-bot__form" method="post" action="/capture" aria-labelledby="capture-title">
+  <h2 id="capture-title" class="td-bot__h2">한 줄로 넣기</h2>
+  ${TextField({ id: 'text', label: '들은 말 그대로', placeholder: '예: 아 운동해야 하는데', hint: '"~해야 하는데"는 해야하는데로, "급"은 최우선으로 들어가요.' })}
+  ${Button({ label: '넣기', variant: 'secondary', type: 'submit' })}
+</form>`;
+}
+
+/** 자세히 넣기. 날짜·시간은 YYYY-MM-DDTHH:MM (서울 시간). */
+export function BotAddForm({ kind = 'task', level = 3 } = {}) {
+  return `<form class="td-bot__form" method="post" action="/add">
+  ${KindRadios({ value: kind })}
+  ${TextField({ id: 'title', label: '제목', placeholder: '예: 분기 보고서 제출' })}
+  ${PriorityRadios({ level })}
+  ${TextField({ id: 'scheduled_at', label: '일정: 이 시각에 시작 (비워도 됨)', type: 'datetime-local', optional: true })}
+  ${TextField({ id: 'due_at', label: '마감 (비워도 됨)', type: 'datetime-local', optional: true })}
+  ${TextField({ id: 'estimated_minutes', label: '예상 소요 시간(분)', type: 'number', optional: true })}
+  ${TextField({ id: 'note', label: '메모', multiline: true, optional: true })}
+  ${Button({ label: '넣기', variant: 'primary', type: 'submit' })}
+</form>`;
+}
+
+/** 목록: 표. 행마다 완료 버튼. */
+export function BotTable(rows = []) {
+  return `<table class="td-bot__table">
+  <thead><tr><th scope="col">제목</th><th scope="col">종류</th><th scope="col">우선순위</th><th scope="col">일정·마감</th><th scope="col"><span class="td-visually-hidden">동작</span></th></tr></thead>
+  <tbody>${rows
+    .map(
+      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${actionForm(`/items/item-${i + 1}/complete`, r.kind === 'should_do' ? '했다' : '완료')}</td></tr>`,
+    )
+    .join('')}</tbody>
+</table>`;
+}
+
+/** 사용법: 봇이 처음 읽는 글. 규칙만 짧게. */
+export function BotHelp() {
+  return `<section aria-labelledby="help-rules"><h2 id="help-rules" class="td-bot__h2">규칙</h2>
+<ol class="td-bot__ol">
+  <li>"뭐 해야 돼?"라고 물으면 <a href="/">지금 할 일</a>의 제목과 마감을 읽어 준다. "아직 뽑지 않았어요"면 <strong>뽑기</strong>를 누른다.</li>
+  <li>마감이나 시각이 있는 일은 <a href="/add">넣기</a>에서 종류 <strong>할 일</strong>로 넣고 일정·마감 칸을 채운다. 시각은 서울 시간.</li>
+  <li>"~해야 하는데"처럼 기한 없는 다짐은 종류 <strong>해야하는데</strong>로 넣는다.</li>
+  <li>애매하면 <a href="/">지금 할 일</a> 아래 <strong>한 줄로 넣기</strong>에 들은 말을 그대로 넣는다.</li>
+  <li>우선순위는 1~5 라디오. 클수록 중요. 사용자가 "급해"라고 하면 5 최우선, 말이 없으면 3 보통.</li>
+  <li>했다고 하면 <strong>완료</strong>(해야하는데는 <strong>했다</strong>), 나중에 한다고 하면 <strong>미루기</strong>.</li>
+  <li>사용자가 "다른 거"라고 하면 <strong>다시 뽑기</strong>. 남은 횟수가 0이면 그렇다고 말한다.</li>
+</ol></section>
+<section aria-labelledby="help-api"><h2 id="help-api" class="td-bot__h2">HTTP·MCP로 붙는 봇</h2>
+<p>화면 대신 API를 쓸 수 있으면 <code>/openapi.yaml</code> 이나 MCP(<code>/mcp</code>)를 쓴다.</p></section>`;
+}
+
+/** 연결된 기기: 표. */
+export function BotDevices(devices = []) {
+  return `<table class="td-bot__table">
+  <thead><tr><th scope="col">기기</th><th scope="col">종류</th><th scope="col">마지막 사용</th><th scope="col"><span class="td-visually-hidden">동작</span></th></tr></thead>
+  <tbody>${devices
+    .map((d) => `<tr><td>${esc(d.name)}${d.current ? ' (지금 이 기기)' : ''}</td><td>${d.kind === 'api' ? '앱' : '웹'}</td><td>${esc(d.lastUsed)}</td><td>${actionForm(`/settings/sessions/${encodeURIComponent(d.name)}/revoke`, '연결 끊기')}</td></tr>`)
+    .join('')}</tbody>
+</table>`;
+}

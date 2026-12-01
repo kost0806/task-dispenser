@@ -2,7 +2,9 @@
 import { esc } from './core.js';
 import { Button, KindSwitch, TextField, PrioritySlider, DateTimeField } from './controls.js';
 import { Queue, ItemList, Tabs, QuickCapture } from './lists.js';
-import { AppBar, BottomNav, TopNav, Fab, Notice, LoginForm, DeviceRow } from './shell.js';
+import { AppBar, BottomNav, Fab, Notice, DeviceRow } from './shell.js';
+import { ConnectForm, PairingPanel, FirstConnectForm } from './pairing.js';
+import { BotPage, BotNow, BotCaptureForm, BotAddForm, BotTable, BotDevices, BotHelp } from './bot.js';
 import { DrawResult, MachineStage, MachineStrip, EmptyMachine } from './gacha.js';
 import * as F from './fixtures.js';
 
@@ -93,28 +95,64 @@ export function ListScreen({ tab = 'task' } = {}) {
   });
 }
 
-/** 웹 · 로그인 (피클이 /login?device=pickle 로 띄우는 화면) */
-export function WebLoginScreen({ error } = {}) {
-  return `<div class="td-web" style="display:grid; place-items:center; min-height: 720px; padding: 24px 16px">
-  <div style="width: 100%; max-width: 380px">${LoginForm({ device: 'pickle', error })}</div>
-</div>`;
+/** 봇 웹 · 기기 연결 (피클이 /connect?device=pickle 로 여는 화면). 비밀번호 대신 앱에서 만든 코드. */
+export function WebConnectScreen({ error, code = '' } = {}) {
+  return BotPage({ title: '기기 연결', nav: false, body: `<div style="max-width: 420px">${ConnectForm({ device: 'pickle', error, code })}</div>` });
 }
 
-/** 웹 · 뽑기 (사람·피클 공용) */
-export function WebNowScreen() {
-  return `<div class="td-web">${TopNav({ active: 'now' })}<main class="td-web__main">
-  ${Notice({ tone: 'success', text: '로그인했어요. 이 브라우저는 계속 로그인돼 있어요.' })}
-  ${DrawResult(F.DRAWN_PICKLE)}
-  ${MachineStrip({ capsules: F.REMAINING })}
-  ${QuickCapture({})}
-</main></div>`;
+/** 앱 · 설정 → 기기 연결. 코드를 만들고, 연결된 기기를 관리한다. */
+export function AppPairScreen({ state = 'code' } = {}) {
+  const back = Button({ variant: 'ghost', iconName: 'x', attrs: 'aria-label="닫기"' });
+  return phone({
+    top: AppBar({ title: '기기 연결', action: back }),
+    bottom: BottomNav({ active: 'settings' }),
+    fab: '',
+    body: [
+      PairingPanel({ state }),
+      section('연결된 기기', `<ul class="td-list">${F.DEVICES.map((d) => DeviceRow({ ...d, current: d.kind === 'api' })).join('')}</ul>`),
+    ].join(''),
+  });
 }
 
-/** 웹 · 로그인된 기기 */
+/** 앱 · 서버에 처음 연결 (첫 기기, 제안). */
+export function AppFirstConnectScreen({ error } = {}) {
+  return phone({
+    top: AppBar({ title: '지금 뭐해?' }),
+    bottom: '',
+    fab: '',
+    body: FirstConnectForm({ server: 'https://내-pc.tailnet.ts.net', error }),
+  });
+}
+
+/** 봇 웹 · 지금 할 일. state: drawn | before */
+export function WebNowScreen({ state = 'drawn' } = {}) {
+  return BotPage({
+    title: '지금 할 일',
+    active: 'now',
+    body: [BotNow({ draw: state === 'before' ? null : { ...F.DRAWN_PICKLE, id: 'ktx' }, snoozeOptions: F.SNOOZE_OPTIONS }), BotCaptureForm()].join(''),
+  });
+}
+
+/** 봇 웹 · 넣기 */
+export function WebAddScreen() {
+  return BotPage({ title: '넣기', active: 'add', body: BotAddForm() });
+}
+
+/** 봇 웹 · 목록 */
+export function WebListScreen() {
+  return BotPage({ title: '목록', active: 'list', body: `<div class="td-bot__scroll">${BotTable([...F.LIST_TASKS, ...F.LIST_SHOULD_DO])}</div>` });
+}
+
+/** 봇 웹 · 사용법 (봇이 처음 읽는 화면) */
+export function WebHelpScreen() {
+  return BotPage({ title: '사용법 (AI 비서용)', active: 'help', body: BotHelp() });
+}
+
+/** 봇 웹 · 연결된 기기 */
 export function WebDevicesScreen() {
-  return `<div class="td-web">${TopNav({ active: 'settings' })}<main class="td-web__main">
-  <div class="td-section"><h1 class="td-text-title">로그인된 기기</h1><p class="td-field__hint">한 번 로그인한 기기는 계속 쓸 수 있어요. 90일 동안 안 쓰면 자동으로 로그아웃돼요.</p></div>
-  <ul class="td-list">${F.DEVICES.map(DeviceRow).join('')}</ul>
-  ${Button({ label: '이 기기에서 로그아웃', variant: 'danger', iconName: 'logout' })}
-</main></div>`;
+  return BotPage({
+    title: '연결된 기기',
+    active: 'devices',
+    body: `<p>한 번 연결한 기기는 90일 동안 안 쓸 때까지 연결돼 있어요. 새 기기는 휴대폰 앱의 설정 → 기기 연결에서 코드를 만들어 붙여요.</p><div class="td-bot__scroll">${BotDevices(F.DEVICES)}</div>`,
+  });
 }

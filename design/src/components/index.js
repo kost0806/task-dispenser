@@ -4,6 +4,8 @@ export * from './parts.js';
 export * from './lists.js';
 export * from './shell.js';
 export * from './gacha.js';
+export * from './pairing.js';
+export * from './bot.js';
 export * from './screens.js';
 
 import { enhancePrioritySlider, enhanceDateTime } from './controls.js';
