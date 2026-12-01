@@ -38,3 +38,4 @@ app/google-services.json
 web/firebase-config.json
 web/node_modules/
 web/dist/
+web/src/td-core/

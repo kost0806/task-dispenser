@@ -1,0 +1,8 @@
+{
+  "apiKey": "Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹) 에서 복사",
+  "authDomain": "내-프로젝트.firebaseapp.com",
+  "projectId": "내-프로젝트",
+  "storageBucket": "내-프로젝트.firebasestorage.app",
+  "messagingSenderId": "000000000000",
+  "appId": "1:000000000000:web:0000000000000000000000"
+}

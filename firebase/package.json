@@ -5,7 +5,8 @@
   "description": "보안 규칙 테스트(에뮬레이터)와 배포 도구",
   "scripts": {
     "test": "firebase emulators:exec --only firestore --project demo-td \"node --test test/rules.test.mjs\"",
-    "firebase": "firebase"
+    "firebase": "firebase",
+    "test:web": "firebase emulators:exec --only auth,firestore --project demo-td \"node --test --test-concurrency=1 test/web.e2e.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "4.0.1",

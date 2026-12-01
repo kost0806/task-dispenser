@@ -1,0 +1,22 @@
+{
+  "name": "td-bot-web",
+  "private": true,
+  "type": "module",
+  "description": "지금 뭐해? 봇 웹 (AI 비서 전용, Firebase Hosting)",
+  "scripts": {
+    "core": "node scripts/sync-core.mjs",
+    "dev": "npm run core && vite",
+    "dev:emulator": "npm run core && vite --mode emulator",
+    "build": "npm run core && vite build",
+    "build:emulator": "npm run core && vite build --mode emulator",
+    "preview": "vite preview --host 127.0.0.1 --port 5173"
+  },
+  "dependencies": {
+    "@js-joda/core": "3.2.0",
+    "firebase": "11.1.0",
+    "format-util": "1.0.5"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}

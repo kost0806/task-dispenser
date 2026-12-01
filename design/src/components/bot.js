@@ -50,29 +50,34 @@ const actionForm = (action, label, variant = 'secondary', fields = '') =>
 
 /**
  * 지금 할 일 (뽑힌 캡슐을 글로). 정의 목록이라 봇이 읽기 쉽다.
- * draw 가 없으면 "뽑기" 버튼만.
+ * draw 는 core 의 DrawView(facts·why·odds 포함) 또는 스토리용 예시(meta). 없으면 "뽑기" 버튼만.
+ * empty: 뽑을 할 일이 하나도 없을 때.
  */
-export function BotNow({ draw, snoozeOptions = [] } = {}) {
+export function BotNow({ draw, snoozeOptions = [], empty = false } = {}) {
   if (!draw) {
     return `<section id="now" aria-labelledby="now-title">
-  <h2 id="now-title" class="td-bot__h2">아직 뽑지 않았어요</h2>
-  <p>점수가 비슷한 할 일 중 하나를 무작위로 뽑아요.</p>
-  ${actionForm('draw', '뽑기', 'primary')}
+  <h2 id="now-title" class="td-bot__h2">${empty ? '뽑을 할 일이 없어요' : '아직 뽑지 않았어요'}</h2>
+  <p>${empty ? '들어온 할 일을 다 끝냈거나 미뤄 뒀어요. 아래 한 줄로 넣기나 넣기에서 새로 넣을 수 있어요.' : '점수가 비슷한 할 일 중 하나를 무작위로 뽑아요.'}</p>
+  ${empty ? '' : actionForm('draw', '뽑기', 'primary')}
 </section>`;
   }
-  const chosen = draw.pool.find((p) => p.title === draw.title);
+  const odds = draw.odds ?? draw.pool.find((p) => p.title === draw.title)?.odds ?? '-';
   const why = draw.pool.length <= 1
-    ? '후보가 하나라 확정'
-    : `비슷한 점수의 후보 ${draw.pool.length}개 중 무작위 (뽑힐 확률 ${chosen?.odds ?? '-'}%)`;
-  const id = encodeURIComponent(draw.id ?? 'current');
+    ? (draw.why ?? '후보가 하나라 확정')
+    : `비슷한 점수의 후보 ${draw.pool.length}개 중 무작위 (뽑힐 확률 ${odds}%)`;
+  const facts = draw.facts ?? (draw.meta ?? []).map((m) => {
+    const [label, ...rest] = m.text.split(' ');
+    return { label, value: rest.join(' ') };
+  });
+  const id = encodeURIComponent(draw.itemId ?? draw.id ?? 'current');
   return `<section id="now" aria-labelledby="now-title">
   <h2 id="now-title" class="td-bot__h2">지금 할 일: ${esc(draw.title)}</h2>
   <dl class="td-bot__dl">
     <dt>종류</dt><dd>${draw.kind === 'should_do' ? '해야하는데' : '할 일'}</dd>
     <dt>우선순위</dt><dd>${draw.level} ${esc(levelLabel(draw.level))}</dd>
-    ${draw.meta.map((m) => `<dt>${esc(m.text.split(' ')[0])}</dt><dd>${esc(m.text.split(' ').slice(1).join(' '))}</dd>`).join('')}
+    ${facts.map((f) => `<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}
     ${draw.note ? `<dt>메모</dt><dd>${esc(draw.note)}</dd>` : ''}
-    ${draw.source ? `<dt>넣은 곳</dt><dd>${esc(draw.source)}</dd>` : ''}
+    ${draw.source ? `<dt>넣은 곳</dt><dd>${esc(draw.source)}${draw.needsReview ? ' (확인 필요)' : ''}</dd>` : ''}
     <dt>뽑힌 이유</dt><dd>${esc(why)}. 점수 ${esc(draw.score)} = ${draw.reasons.map((r) => `${esc(r.label)} +${esc(r.points)}`).join(', ')}</dd>
     <dt>다시 뽑기</dt><dd>오늘 ${esc(draw.rerollsLeft)}번 남음 (하루 2번)</dd>
   </dl>
@@ -111,13 +116,14 @@ export function BotAddForm({ kind = 'task', level = 3 } = {}) {
 </form>`;
 }
 
-/** 목록: 표. 행마다 완료 버튼. */
+/** 목록: 표. 열린 항목마다 완료 버튼. rows 는 core 의 RowView(id·status 포함) 또는 스토리용 예시. */
 export function BotTable(rows = []) {
+  if (!rows.length) return '<p>아직 넣은 할 일이 없어요. <a href="/add">넣기</a>에서 넣을 수 있어요.</p>';
   return `<table class="td-bot__table">
   <thead><tr><th scope="col">제목</th><th scope="col">종류</th><th scope="col">우선순위</th><th scope="col">일정·마감</th><th scope="col"><span class="td-visually-hidden">동작</span></th></tr></thead>
   <tbody>${rows
     .map(
-      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${actionForm(`items/item-${i + 1}/complete`, '완료')}</td></tr>`,
+      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${(r.status ?? 'open') === 'open' ? actionForm(`items/${encodeURIComponent(r.id ?? `item-${i + 1}`)}/complete`, '완료') : (r.status === 'done' ? '끝냄' : '그만둠')}</td></tr>`,
     )
     .join('')}</tbody>
 </table>`;
