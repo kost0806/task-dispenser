@@ -3,7 +3,7 @@ import { esc } from './core.js';
 import { Button, KindSwitch, TextField, PrioritySlider, DateTimeField } from './controls.js';
 import { Queue, ItemList, Tabs, QuickCapture } from './lists.js';
 import { AppBar, BottomNav, Fab, Notice, DeviceRow } from './shell.js';
-import { ConnectForm, PairingPanel, FirstConnectForm } from './pairing.js';
+import { ConnectForm, PairingPanel, SignInPanel } from './pairing.js';
 import { BotPage, BotNow, BotCaptureForm, BotAddForm, BotTable, BotDevices, BotHelp } from './bot.js';
 import { DrawResult, MachineStage, MachineStrip, EmptyMachine } from './gacha.js';
 import * as F from './fixtures.js';
@@ -101,6 +101,8 @@ export function WebConnectScreen({ error, code = '' } = {}) {
 }
 
 /** 앱 · 설정 → 기기 연결. 코드를 만들고, 연결된 기기를 관리한다. */
+const BOT_DEVICES = F.DEVICES.filter((d) => d.kind !== 'api');
+
 export function AppPairScreen({ state = 'code' } = {}) {
   const back = Button({ variant: 'ghost', iconName: 'x', attrs: 'aria-label="닫기"' });
   return phone({
@@ -109,18 +111,19 @@ export function AppPairScreen({ state = 'code' } = {}) {
     fab: '',
     body: [
       PairingPanel({ state }),
-      section('연결된 기기', `<ul class="td-list">${F.DEVICES.map((d) => DeviceRow({ ...d, current: d.kind === 'api' })).join('')}</ul>`),
+      // 앱(구글 계정 주인)은 기기가 아니라 주인이라 목록에 없다. 연결된 기기 = 코드로 붙인 봇 브라우저.
+      section('연결된 기기', `<ul class="td-list">${BOT_DEVICES.map((d) => DeviceRow({ ...d, current: false })).join('')}</ul>`),
     ].join(''),
   });
 }
 
-/** 앱 · 서버에 처음 연결 (첫 기기, 제안). */
-export function AppFirstConnectScreen({ error } = {}) {
+/** 앱 · 처음 시작 (구글 계정으로 들어오기). */
+export function AppSignInScreen({ error } = {}) {
   return phone({
-    top: AppBar({ title: '지금 뭐해?' }),
+    top: '',
     bottom: '',
     fab: '',
-    body: FirstConnectForm({ server: 'https://내-pc.tailnet.ts.net', error }),
+    body: `<div style="padding-top: 72px">${SignInPanel({ error })}</div>`,
   });
 }
 
@@ -153,6 +156,6 @@ export function WebDevicesScreen() {
   return BotPage({
     title: '연결된 기기',
     active: 'devices',
-    body: `<p>한 번 연결한 기기는 90일 동안 안 쓸 때까지 연결돼 있어요. 새 기기는 휴대폰 앱의 설정 → 기기 연결에서 코드를 만들어 붙여요.</p><div class="td-bot__scroll">${BotDevices(F.DEVICES)}</div>`,
+    body: `<p>이 브라우저의 저장소를 지우거나 앱에서 끊을 때까지 연결돼 있어요. 다른 기기를 끊거나 새 기기를 붙이는 건 휴대폰 앱의 설정 → 기기 연결에서 해요.</p><div class="td-bot__scroll">${BotDevices(BOT_DEVICES)}</div>`,
   });
 }

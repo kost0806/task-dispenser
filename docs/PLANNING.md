@@ -1,6 +1,6 @@
-# 지금 뭐해? (task-dispenser) 기획서 v0.1
+# 지금 뭐해? (task-dispenser) 기획서 v0.2
 
-> 작성일 2026-12-01 · 상태: 초안. 맨 아래 "결정이 필요한 것"부터 같이 정하면 됩니다.
+> 작성일 2026-12-01 · 상태: 초안. 백엔드는 **Firebase 무료(Spark) 구성**으로 정했다(9.3). 맨 아래 "남은 것"부터 같이 정하면 됩니다.
 
 ## 1. 한 줄 요약
 
@@ -13,7 +13,7 @@
 |---|---|
 | 목록이 길어지면 뭐부터 할지 고르는 데 힘을 다 쓴다 | 일정·마감·우선순위로 점수를 매겨 **한 개만** 보여준다. 고민은 앱이 한다 |
 | "아 운동해야 하는데" 같은 건 기한도 없고 끝나지도 않아서 투두 앱에 넣기 애매하다. 그래서 그냥 잊힌다 | **해야하는데**라는 종류를 따로 둔다. 했다고 체크해도 남아 있고, 오래 안 하면 점점 앞으로 나온다 |
-| 앱을 열어서 입력하는 게 귀찮다 | 평소 쓰는 **AI 봇에게 말하면** 들어가게 API를 연다. 폰에서는 "공유하기"로도 넣을 수 있다 |
+| 앱을 열어서 입력하는 게 귀찮다 | 평소 쓰는 **AI 비서(피클)에게 말하면** 들어가게 비서 전용 웹 화면을 연다. 폰에서는 "공유하기"로도 넣을 수 있다 |
 
 ## 3. 용어
 
@@ -36,29 +36,31 @@
    하기 싫으면 `미루기`, 지금은 다른 걸 하고 싶으면 `다음 거`.
 2. **퇴근길에 피클에게** "아 운동해야 하는데" → 해야하는데로 저장된다. 사흘, 닷새 안 하면 점점 앞으로 나와서 결국 "지금 할 일"이 된다. 운동하고 `했다!`를 누르면 16시간 동안은 안 나온다.
 3. **피클에게** "다음 주 화요일 2시에 치과 예약했어" → 일정 항목으로 저장. 화요일 1시 50분부터 최우선으로 나온다.
-4. **피클에게** "나 지금 뭐 해야 돼?" → 서버가 정한 순서의 1순위를 답해준다. 앱에서 보는 것과 같은 순서다(같은 알고리즘 코드를 공유).
+4. **피클에게** "나 지금 뭐 해야 돼?" → 지금 뽑힌 캡슐을 답해준다. 앱에서 보는 것과 같은 캡슐이다(뽑기 상태를 Firestore에 같이 둔다).
 5. **카톡으로 받은 링크를 공유하기 → 이거 할래!** → 할 일로 들어가고 "확인 필요" 표시가 붙는다.
 
 ## 5. 기능 범위
 
-### 5.1 MVP (이번 초안에 들어 있음)
+### 5.1 MVP
 
-| 기능 | 앱 | 서버(봇) |
+| 기능 | 앱 | 봇 웹 (피클) |
 |---|---|---|
-| 할 일 / 해야하는데 추가·수정·삭제 | ✅ 편집 화면 | ✅ REST, MCP |
+| 할 일 / 해야하는데 넣기 | ✅ 캡슐 넣기 | ✅ `/add`, 한 줄로 넣기 |
+| 고치기·지우기 | ✅ | |
 | 일정·마감·우선순위·예상 시간·메모 | ✅ | ✅ |
-| 지금 할 일 꺼내기 + "왜 지금?" 설명 | ✅ 메인 화면 | ✅ `GET /v1/next`, `get_next` |
-| 완료 / 했다! / 미루기 / 다음 거 / 그만두기 | ✅ | ✅ (다음 거 제외) |
-| 자연어 한 줄 자동 분류 ("~해야 하는데" → 해야하는데, "급" → 최우선) | ✅ 공유하기 | ✅ `POST /v1/inbox`, `capture` |
-| 봇별 토큰 · 누가 넣었는지(`source`) 표시 | ✅ 🤖 표시 | ✅ |
-| 비밀번호 로그인 · 세션 유지(90일, 쓸 때마다 연장) | ✅ 앱 로그인 | ✅ 웹 쿠키, 앱 Bearer |
-| 웹 화면 (AI 비서 전용) | | ✅ `/`, `/add`, `/items`, `/settings`, `/help`, `/connect` |
-| 오프라인 우선 + 서버 동기화 | ✅ Room + 15분 주기 | ✅ `/v1/sync` |
+| 뽑기 + 뽑힌 이유(후보·확률·점수) | ✅ 뽑기 기계 | ✅ `/` 정의 목록 |
+| 완료 / 했다! / 미루기 / 다시 뽑기 | ✅ | ✅ |
+| 그만두기 | ✅ | |
+| 자연어 한 줄 자동 분류 ("~해야 하는데" → 해야하는데, "급" → 최우선) | ✅ 공유하기 | ✅ 한 줄로 넣기 |
+| 누가 넣었는지(`source`) 표시 | ✅ | ✅ 기기 이름 |
+| 들어오기 | ✅ 구글 계정 | ✅ 연결 코드(8자리, 5분, 한 번) |
+| 연결된 기기 보기·끊기 | ✅ | ✅ 자기 연결만 끊기 |
+| 오프라인 | ✅ Firestore 캐시 | |
 | 폰 안의 다른 앱/자동화에서 넣기 | ✅ 공유하기, 인텐트 액션 | |
 
 ### 5.2 다음 단계 후보
 
-- **알림**: 일정 10분 전 알림, 아침 브리핑("오늘 첫 할 일은 ○○"), 마감 임박 알림
+- **알림**: 일정 10분 전 알림, 아침 브리핑("오늘 첫 할 일은 ○○"), 마감 임박 알림. 서버가 없으니 앱의 로컬 알림으로
 - **홈 화면 위젯**: 지금 할 일 + 완료 버튼
 - **반복 할 일**: 매주 월요일 9시 주간보고 같은 것
 - **"30분 남았어" 모드**: 예상 소요 시간 안에 끝나는 것만 꺼내기
@@ -66,11 +68,11 @@
 - **맥락 태그**: 집 / 회사 / 이동 중. 지금 맥락에 맞는 것만 꺼내기
 - **하위 작업**: 큰 일을 쪼개서 첫 조각만 꺼내기
 - **기록 보기**: 완료 내역, 해야하는데 실천 달력
-- 서버 저장소를 SQLite로, 토큰 대신 OAuth
+- **로컬 MCP 서버**: Claude 같은 MCP 에이전트용. 내 PC에서 돌면서 Firestore에 붙는다
 
 ## 6. 순서 정하기 (점수)
 
-"지금 할 일"은 점수가 가장 높은 항목입니다. 숫자는 전부 [`DispenserConfig`](../core/src/main/kotlin/io/github/kost0806/taskdispenser/core/dispense/Dispenser.kt)에 모여 있어서 써보면서 조정하면 됩니다. 앱과 서버가 같은 코드(`core` 모듈)를 쓰니 결과도 같습니다.
+"지금 할 일"은 점수가 가장 높은 항목입니다. 숫자는 전부 [`DispenserConfig`](../core/src/main/kotlin/io/github/kost0806/taskdispenser/core/dispense/Dispenser.kt)에 모여 있어서 써보면서 조정하면 됩니다. 앱과 봇 웹이 같은 코드(`core` 모듈, 멀티플랫폼)를 쓰니 결과도 같습니다.
 
 ### 6.1 후보에서 빠지는 것
 
@@ -105,7 +107,7 @@
 
 운동을 열흘째 안 하면 25 + 80 = 105점이 돼서 기한 없는 최우선 할 일보다 앞에 나옵니다.
 
-### 6.4 뽑기 (컨셉 확정, 앱·서버 구현은 디자인 확정 후)
+### 6.4 뽑기 (컨셉 확정, 구현은 디자인 확정 후)
 
 1등만 내보내는 대신, 점수가 비슷한 상위 할 일 중 하나를 무작위로 뽑는다. 매번 같은 것만 나와서 질리는 걸 막고, 고르는 재미를 준다.
 
@@ -117,14 +119,14 @@
 | 유지 | 뽑힌 캡슐은 끝내기·미루기·다시 뽑기 전까지 그대로. 30초마다 바뀌지 않는다 |
 | 밀려남 | 더 급한 일(일정 도래 등)이 생겨 뽑힌 캡슐이 후보 밖으로 밀려나면 새로 뽑고 알려준다 |
 | 다시 뽑기 | 같은 후보에서 이미 나온 것을 빼고 뽑는다. 한 번 뽑을 때 2번까지 |
-| 공유 | 지금 뽑힌 캡슐은 앱과 서버(피클)가 같이 본다. 피클이 "뭐 해야 돼?"에 답할 때도 같은 캡슐 |
+| 공유 | 지금 뽑힌 캡슐은 Firestore(`state/draw`)에 두고 앱과 피클이 같이 본다. 피클이 "뭐 해야 돼?"에 답할 때도 같은 캡슐 |
 
 예: 14:32 에 건강보험료(마감 지남, 200) · KTX 예매(최우선, 192) · 분기 보고서(184)가 후보(180점 이상). 확률은 35% · 33% · 32%. 견적서 회신(175)은 아깝게 빠진다.
 
 ### 6.5 원칙
 
 - **설명할 수 있어야 한다.** 카드마다 "왜 지금? 우선순위 높음 (+75) · 마감까지 3시간 (+110)"처럼 점수 내역을 보여준다. 납득이 안 되면 숫자를 고치면 된다.
-- **시간이 흐르면 순서가 바뀐다.** 앱은 30초마다, 서버는 요청마다 다시 계산한다.
+- **시간이 흐르면 순서가 바뀐다.** 앱은 30초마다, 봇 웹은 화면을 열 때마다 다시 계산한다.
 - **AI가 순서를 정하지 않는다.** 순서는 규칙으로 정하고, AI는 입력을 돕는 데만 쓴다. 그래야 예측할 수 있다.
 
 ## 7. 화면 구성
@@ -157,119 +159,178 @@
 - **지금**: 카드 하나가 화면의 주인공. 해야하는데면 버튼이 `했다!`로 바뀌고 `그만두기`가 생긴다.
 - **목록**: 전체를 보고 싶을 때만. 확인 필요(🆕) 항목이 위로 온다.
 - **편집**: 해야하는데는 일정·마감 대신 안내 문구와 "날 잡아서 할 일로 만들기" 버튼이 나온다.
-- **설정**: 서버 주소·토큰, 동기화 상태, 봇 연동 안내.
+- **설정**: 구글 계정, 기기 연결(연결 코드 만들기·연결된 기기), 봇 연동 안내.
 
 ## 8. AI 봇 인터페이스
 
 ### 8.1 설계 방향
 
-- **봇은 클라우드에 있고 폰은 꺼져 있을 수도 있다.** 그래서 봇은 폰이 아니라 **서버**에 넣고, 앱이 서버와 동기화한다.
-- **봇마다 연동 방식이 다르다.** 그래서 통로를 셋 연다.
+- **봇은 클라우드에 있고 폰은 꺼져 있을 수도 있다.** 그래서 봇은 폰이 아니라 **Firestore**(클라우드 저장소)에 넣고, 앱은 Firestore를 실시간으로 받는다.
+- **무료 구성(Spark)에서는 서버 코드를 돌릴 수 없다**(Cloud Functions·Cloud Run은 유료 요금제 전용). 그래서 봇 통로는 **AI 비서 전용 웹 화면 하나**다. Firebase Hosting에 올린 정적 페이지의 스크립트가 Firestore에 직접 읽고 쓴다.
 
-| 통로 | 대상 | 엔드포인트 |
+| 통로 | 대상 | 방법 |
 |---|---|---|
-| **REST + OpenAPI** | HTTP 호출을 할 수 있는 봇, 자동화 도구 | `/v1/items`, `/v1/next` 등. 명세는 `/openapi.yaml` |
-| **MCP** (Model Context Protocol) | Claude, ChatGPT 등 MCP를 지원하는 에이전트 | `POST /mcp` — 도구 9개 (`add_task`, `add_should_do`, `capture`, `get_next` …) |
-| **자연어 inbox** | 구조화가 어려운 봇, 단순 웹훅 | `POST /v1/inbox {"text": "아 운동해야 하는데"}` |
+| **봇 웹** | 피클처럼 브라우저를 다루는 AI 비서 | `/connect`로 한 번 연결 → `/`(지금 할 일), `/add`, `/items`, `/settings`, `/help` |
 | (폰 안) 공유하기 · 인텐트 | 폰에 있는 앱, Tasker, 온디바이스 에이전트 | `ACTION_SEND`, `…action.ADD_ITEM` |
+| ~~REST · MCP~~ | HTTP 호출 봇, MCP 에이전트 | 무료 구성에서는 없다. 필요해지면 내 PC에서 도는 로컬 MCP 서버로 붙인다(13. 남은 것) |
 
 ### 8.2 규칙
 
-- **인증**: 봇마다 토큰을 따로 발급한다(`pickle:토큰`, `app:토큰`). 토큰 이름이 항목의 `source`로 기록돼서 누가 넣었는지 보인다. 하나가 새면 그것만 바꾸면 된다.
-- **시간**: "내일 오후 3시" 같은 자연어 해석은 **봇(LLM)의 몫**이다. 서버는 시간대가 붙은 ISO-8601(`2026-12-05T15:00:00+09:00`)이나 날짜(`2026-12-05`)만 받는다. 형식이 틀리면 한국어 오류 메시지를 돌려줘서 봇이 고쳐 보낼 수 있게 한다.
-- **중복 방지**: 봇이 같은 요청을 재시도해도 `id`를 같이 보내면 한 번만 만들어진다.
-- **응답**: MCP 도구 결과의 첫 줄은 사람에게 그대로 읽어줘도 되는 한국어 문장이다. 예: `추가했어요 ✅ [할 일·높음] 보고서 제출 · 마감 12/5 18:00`.
+- **누가 넣었는지**: 연결된 기기마다 이름(`pickle`)이 있고, 그 기기가 넣은 항목의 `source`가 된다. 기기 하나를 지우면 그 기기만 끊긴다.
+- **시간**: "내일 오후 3시" 같은 자연어 해석은 **봇(LLM)의 몫**이다. 웹의 일정·마감 칸은 서울 시간 `YYYY-MM-DDTHH:MM`(`datetime-local`)만 받는다. 형식이 틀리면 한국어 안내를 띄워 봇이 고쳐 넣게 한다.
+- **중복 방지**: 폼이 열릴 때 항목 id를 미리 만들어 두고 그 id로 쓴다. 같은 폼을 두 번 보내도 하나만 남는다.
+- **화면 글**: "지금 할 일"의 정의 목록은 사람에게 그대로 읽어 줘도 되는 한국어로 쓴다. 사용법은 `/help`에 봇이 읽을 수 있게 적어 둔다.
 
 ### 8.3 피클 연동 — 연결 코드 방식 (OTP 처럼)
 
-피클은 브라우저를 다루는 에이전트다. 처음엔 네이버처럼 비밀번호 로그인 화면을 띄우는 방식으로 정했다가, **비밀번호 대신 앱에서 만든 연결 코드를 넣는 방식**으로 바꿨다(디자인 확정 후 구현). 비밀번호를 피클 화면에 칠 필요가 없고, 코드는 짧게 살다 사라져서 더 안전하다.
+피클은 브라우저를 다루는 에이전트다. 처음엔 비밀번호 로그인으로 정했다가 **앱에서 만든 연결 코드를 넣는 방식**으로 바꿨다. 서버가 없으므로 코드 확인은 **Firestore 보안 규칙**이 한다.
 
-1. 휴대폰 앱(이미 연결된 기기)에서 **설정 → 기기 연결 → 연결 코드 만들기**. 6자리 숫자, 5분 동안 한 번만 쓸 수 있다.
-2. 피클에게 `https://<서버>/connect?device=pickle` 을 열어 달라고 하고, 그 화면에 코드를 넣는다(사람이 넣어도, 피클에게 코드를 불러 줘도 된다).
-3. 서버가 그 브라우저에 연결 쿠키를 굽는다(HttpOnly, SameSite=Lax). 쓸 때마다 만료가 90일 뒤로 밀리고, 서버를 재시작해도 유지된다.
-4. 이후 피클은 같은 브라우저로 웹 화면(`/`, `/add`, `/items`)을 쓰거나, 같은 쿠키로 JSON API(`/v1/next` 등)를 읽는다. 사용법은 `/help` 에 피클이 읽을 수 있게 적어 둔다.
-5. 피클이 넣은 항목은 `source=pickle` 로 표시된다. 앱이나 웹의 "연결된 기기"에서 피클만 따로 연결을 끊을 수 있다.
+1. 앱(구글 계정으로 들어온 주인)에서 **설정 → 기기 연결 → 연결 코드 만들기**. 8자리 숫자, 5분, 한 번만. 앱이 `pairCodes/{코드}` 문서를 만든다(`owner`, `device`, `expiresAt`).
+2. 피클에게 `https://<프로젝트>.web.app/connect?device=pickle` 을 열어 달라고 한다. 페이지가 열리면 그 브라우저에 **익명 계정**(Firebase Auth)이 하나 생긴다.
+3. 코드를 넣으면 페이지가 한 번에(batch) 두 가지를 쓴다: 코드 문서에 `claimedBy = 내 익명 uid`, 주인 아래 `devices/{내 익명 uid}` 문서. 규칙은 코드가 있고, 시간이 안 지났고, 아직 안 쓰였고, 같은 batch에서 내가 차지했을 때만 둘 다 허락한다.
+4. 이후 피클의 익명 계정은 주인의 할 일과 뽑기 상태를 읽고 쓸 수 있다. 로그인 상태는 그 브라우저의 저장소(IndexedDB)에 남아 계속 유지된다.
+5. 주인이 앱의 "연결된 기기"에서 피클을 지우면(피클도 자기 연결은 끊을 수 있다) `devices/{uid}` 문서가 사라지고 규칙이 바로 막는다.
 
-**첫 기기**는 아직 코드를 만들 앱이 없으니, 서버가 처음 켜질 때 로그에 "처음 연결 코드"를 한 번 찍어 주고 앱에서 그 코드로 연결한다(제안). 그러면 비밀번호를 아예 두지 않아도 된다.
+**왜 8자리인가**: 서버가 없어서 "5번 틀리면 잠금" 같은 시도 횟수 제한을 걸 수 없다. 6자리(100만 가지)는 5분 동안 기계로 계속 찔러 보면 맞을 수도 있어서 8자리(1억 가지)로 늘렸다. 코드는 5분만 살고 한 번 쓰면 끝이다.
 
-API 로 붙는 봇은 같은 코드를 `POST /v1/auth/pair {code, device}` 로 보내 Bearer 토큰을 받는다(구현 예정). MCP 와 고정 토큰은 다른 자동화용으로 그대로 둔다.
+**첫 기기**: 앱 주인은 구글 계정으로 들어온다. 그래서 "처음 연결 코드"나 비밀번호가 필요 없다.
 
-웹 화면은 **AI 비서(피클 같은 브라우저 에이전트) 전용**이다. 사람은 앱을 쓴다. 그래서 애니메이션·뽑기 기계 그림·슬라이더 없이 평범한 폼만 쓴다: 우선순위는 라디오 5개(1~5), 시각은 `datetime-local` 칸, 지금 할 일은 정의 목록(`<dl>`), 목록은 표. JS 없이 폼만으로 동작하고, 모든 입력에 label과 id를 달고, 코드 칸은 한 칸(`autocomplete=one-time-code`)으로 둔다. 화면 디자인은 [디자인 시스템](../design/README.md)과 Storybook에 있다.
+웹 화면은 **AI 비서 전용**이다. 사람은 앱을 쓴다. 애니메이션·뽑기 기계 그림·슬라이더 없이 평범한 폼만 쓴다: 우선순위는 라디오 5개(1~5), 시각은 `datetime-local` 칸, 지금 할 일은 정의 목록(`<dl>`), 목록은 표. 모든 입력에 label과 id를 달고, 코드 칸은 한 칸(`autocomplete=one-time-code`)으로 둔다. 화면 디자인은 [디자인 시스템](../design/README.md)과 Storybook에 있다.
+
+보안 규칙 초안 (구현할 때 Firestore 에뮬레이터 테스트로 확인한다):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(owner) { return signedIn() && request.auth.uid == owner; }
+    function isDevice(owner) {
+      return signedIn() && exists(/databases/$(db)/documents/users/$(owner)/devices/$(request.auth.uid));
+    }
+    function code(c) { return getAfter(/databases/$(db)/documents/pairCodes/$(c)).data; }
+
+    // 할 일과 뽑기 상태: 주인과 연결된 기기
+    match /users/{owner}/items/{id} { allow read, write: if isOwner(owner) || isDevice(owner); }
+    match /users/{owner}/state/{doc} { allow read, write: if isOwner(owner) || isDevice(owner); }
+
+    // 연결된 기기: 만들기는 연결 코드로만, 지우기는 주인이나 자기 자신
+    match /users/{owner}/devices/{uid} {
+      allow read: if isOwner(owner) || isDevice(owner);
+      allow create: if signedIn() && request.auth.uid == uid
+        && code(request.resource.data.code).claimedBy == uid
+        && code(request.resource.data.code).owner == owner;
+      allow delete: if isOwner(owner) || (signedIn() && request.auth.uid == uid);
+    }
+
+    // 연결 코드: 목록 보기 금지. 맞는 코드를 알 때만 열린다
+    match /pairCodes/{c} {
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+        && c.matches('[0-9]{8}')
+        && !('claimedBy' in request.resource.data)
+        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm');
+      allow get: if signedIn() && resource.data.expiresAt > request.time
+        && !('claimedBy' in resource.data);
+      allow update: if signedIn() && resource.data.expiresAt > request.time
+        && !('claimedBy' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy'])
+        && request.resource.data.claimedBy == request.auth.uid;
+      allow delete: if isOwner(resource.data.owner);
+    }
+  }
+}
+```
 
 ## 9. 아키텍처
 
 ```mermaid
 flowchart LR
     subgraph Phone["안드로이드 앱"]
-        UI["Compose UI<br/>지금 · 목록 · 편집 · 설정"] --> Repo["ItemRepository"]
+        UI["Compose UI<br/>뽑기 · 목록 · 설정"] --> Repo["ItemRepository"]
         Share["공유하기 / 인텐트"] --> Repo
-        Repo --> Room[("Room DB<br/>(원본)")]
-        Worker["SyncWorker<br/>15분 + 변경 직후"] --> Repo
+        Repo --> SDK["Firestore SDK<br/>오프라인 캐시"]
     end
-    subgraph Server["task-dispenser 서버 (Ktor)"]
-        REST["REST /v1"] --> Svc["DispenserService"]
-        MCP["MCP /mcp"] --> Svc
-        Svc --> Store[("items.json")]
+    subgraph Firebase["Firebase 무료 (Spark)"]
+        Auth["Authentication<br/>구글: 주인 · 익명: 봇 기기"]
+        FS[("Cloud Firestore<br/>items · state · devices · pairCodes")]
+        Host["Hosting<br/>봇 웹 정적 페이지"]
     end
-    Core[["core 모듈<br/>모델 · 순서 알고리즘 · DTO"]]
-    Pickle["피클 등 AI 봇"] --> REST
-    Agent["MCP 에이전트"] --> MCP
-    Worker <-->|"/v1/sync"| REST
-    Core -. 공유 .- Repo
-    Core -. 공유 .- Svc
+    Pickle["피클<br/>브라우저 AI 비서"] --> Host
+    Host -. 페이지 스크립트 .-> FS
+    SDK <--> FS
+    Core[["core · Kotlin Multiplatform<br/>점수 · 뽑기 · 한 줄 분류"]]
+    Core -. Android .- Repo
+    Core -. JS .- Host
 ```
 
 ### 9.1 모듈
 
 | 모듈 | 내용 | 기술 |
 |---|---|---|
-| `core` | 데이터 모델, 순서 정하기 알고리즘, 자연어 분류, API DTO. 순수 Kotlin이라 앱·서버가 같이 쓴다 | Kotlin/JVM, kotlinx.serialization |
-| `server` | 봇용 REST + MCP + 앱 동기화 | Ktor 3, JSON 파일 저장(1인용 초안) |
-| `app` | 안드로이드 앱 | Jetpack Compose, Material 3, Room, WorkManager, minSdk 26 |
+| `core` | 데이터 모델, 점수, 뽑기, 한 줄 분류. **Kotlin Multiplatform**(Android·JS)으로 바꿔서 앱과 봇 웹이 같은 규칙 코드를 쓴다 | Kotlin 2.1 KMP, kotlinx-datetime, kotlinx.serialization |
+| `app` | 안드로이드 앱 | Jetpack Compose, Material 3, Firebase Auth(구글 로그인, Credential Manager), Firestore, minSdk 26 |
+| `web` (새로) | 봇 웹 정적 페이지 | Firebase JS SDK, core의 JS 빌드, `design/`의 CSS·마크업. Firebase Hosting에 올린다 |
+| `server` | 지금의 Ktor 서버(REST·MCP·동기화). 무료 구성에서는 쓸 곳이 없어 구현 단계에서 정리한다. MCP 도구 정의는 로컬 MCP를 만들 때 참고한다 | Ktor 3 |
+| `design` | 디자인 시스템과 Storybook | |
+
+core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹에서도(피클이 "뽑기"를 누를 때) 일어난다. 점수 규칙을 Kotlin과 JS로 따로 짜면 언젠가 어긋난다. `java.time`은 `kotlinx-datetime`(Asia/Seoul)으로 바꾼다.
 
 ### 9.2 동기화
 
-- **앱이 오프라인에서도 동작해야 한다.** 그래서 앱의 Room DB가 원본이고, 바뀐 항목에 `dirty` 표시를 해 둔다.
-- 동기화 한 번은 이렇게 돈다: ① dirty 항목 올리기(`POST /v1/sync`) → ② 서버 revision 커서 이후 변경분 받기(`GET /v1/sync?since=`) → ③ `updated_at`이 더 최신인 쪽이 이긴다(Last-Write-Wins).
-- 삭제는 지우지 않고 `deleted` 표시(tombstone)로 남겨서 다른 쪽에도 전달한다.
-- 한계: 같은 항목을 폰과 봇이 거의 동시에 고치면 한쪽 수정이 묻힌다. 1인용에서는 드물어서 초안에서는 받아들인다. 기기 시계가 크게 틀리면 순서가 꼬일 수 있다.
+- Firestore SDK가 오프라인 캐시와 실시간 동기화를 해 준다. 직접 만들었던 동기화(`/v1/sync`, revision 커서, Room의 dirty 표시, 15분 WorkManager)는 지운다.
+- 충돌은 문서 필드 단위로 나중에 쓴 쪽이 이긴다. 같은 항목을 폰과 피클이 거의 동시에 고치는 일은 드물어서 받아들인다.
+- 뽑기 상태(`state/draw`)는 **트랜잭션**으로 바꾼다. 앱과 피클이 동시에 "뽑기"를 눌러도 하나만 남는다. 트랜잭션은 온라인에서만 되므로, 앱이 오프라인이면 캐시로 뽑아 보여주고 연결되면 저장한다(그사이 피클이 먼저 뽑았으면 피클 것이 남는다).
 
-### 9.3 서버 배포 — 집 PC + Tailscale (PoC로 결정)
+### 9.3 Firebase 무료(Spark) 구성 — 결제 계정 없이
 
-- **폰 앱**: 폰에서 Tailscale을 켜고, 집 PC에서 `tailscale serve --bg 8080`으로 연 tailnet 안의 HTTPS 주소(`https://<PC이름>.<tailnet>.ts.net`)에 붙는다. 인터넷에는 안 열린다.
-- **피클**: 피클은 클라우드에서 돌기 때문에 tailnet 안의 주소에는 들어올 수 없다. 피클을 쓰려면 **Tailscale Funnel**(`tailscale funnel --bg 8080`)로 같은 서버를 인터넷에 HTTPS로 열어야 한다. 그래서 비밀번호 로그인과 대입 방지가 필수다.
-- 자세한 설치 절차는 구현 단계에서 `docs/HOME_SERVER.md`로 정리한다.
+- **결제 계정을 연결하지 않는다.** Spark는 무료 한도를 넘으면 돈이 나가는 대신 그 제품이 멈춘다. 그래서 요금이 나올 일이 없다. (Blaze 요금제도 무료 한도 안이면 0원이지만, 예산 알림이 사용을 막아 주지 않아서 쓰지 않는다.)
+- **쓰는 것**: Authentication(구글·익명), Cloud Firestore, Hosting(정적 파일만).
+- **못 쓰는 것**: Cloud Functions, Cloud Run, Hosting에서 함수로 넘기기, 예약 작업. 그래서 서버가 하던 일은 앱이 한다:
+  - 지난 연결 코드 지우기 → 앱이 열릴 때 지운다(지운 적 없어도 시간이 지나면 규칙이 막는다).
+  - 일정·마감 알림 → 앱의 로컬 알림(AlarmManager). 서버 푸시(FCM)는 보낼 곳이 없어 안 쓴다.
+- **무료 한도**: Firestore는 하루 읽기 5만·쓰기 2만 건이다. 혼자 쓰면 하루 수백 건이라 넉넉하다. 실시간 구독은 바뀐 문서 수만큼 읽기로 센다.
+- **한도를 넘으면**: 그날 Firestore가 멈춘다. 앱은 오프라인 캐시로 계속 보이지만 피클은 그날 쓸 수 없다.
+- 프로젝트 위치는 처음 만들 때 서울(`asia-northeast3`)로 고른다. 나중에 못 바꾼다.
 
 ## 10. 데이터 모델
 
-할 일과 해야하는데를 **한 테이블**로 다룹니다(`kind`로 구분). 순서 정하기·동기화·API가 단순해집니다.
+할 일과 해야하는데를 **한 컬렉션**으로 다룹니다(`kind`로 구분). 점수·뽑기 코드가 단순해집니다.
+
+| 경로 | 내용 |
+|---|---|
+| `users/{주인 uid}/items/{id}` | 할 일·해야하는데 (아래 필드) |
+| `users/{주인 uid}/state/draw` | 지금 뽑힌 캡슐: `itemId`, 후보와 확률, `drawnAt`, `rerollsLeft`, 이미 나온 것 |
+| `users/{주인 uid}/devices/{기기 uid}` | 연결된 기기: `name`, `code`, `createdAt`, `lastUsedAt` |
+| `pairCodes/{8자리}` | 연결 코드: `owner`, `device`, `expiresAt`, `claimedBy` |
+
+항목 필드:
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `id` | string (UUID) | 클라이언트가 만들어도 됨(멱등 키) |
+| `id` | string (UUID) | 문서 id. 넣는 쪽이 미리 만든다(중복 방지) |
 | `kind` | `task` \| `should_do` | |
 | `title` | string ≤ 200 | |
 | `note` | string? | 자연어로 들어오면 원문을 여기 보관 |
 | `priority` | 1~5 | 숫자가 클수록 중요. 기본 3 |
-| `scheduled_at` | 시각? | 일정(시작) |
-| `due_at` | 시각? | 마감 |
+| `scheduled_at` | Timestamp? | 일정(시작) |
+| `due_at` | Timestamp? | 마감 |
 | `estimated_minutes` | int? | 예상 소요 시간 |
 | `status` | `open` \| `done` \| `dropped` | |
-| `snoozed_until` | 시각? | 미루기 |
-| `last_done_at`, `done_count` | 시각?, int | 해야하는데 실천 기록 |
-| `source` | string | `app`, `pickle`, `share`, `intent` … |
+| `snoozed_until` | Timestamp? | 미루기 |
+| `last_done_at`, `done_count` | Timestamp?, int | 해야하는데 실천 기록 |
+| `source` | string | `app`, `pickle`(기기 이름), `share`, `intent` … |
 | `needs_review` | bool | 봇/공유로 대충 들어옴 |
-| `created_at`, `updated_at`, `completed_at` | 시각 | `updated_at`은 동기화 기준 |
-| `deleted` | bool | tombstone |
+| `created_at`, `updated_at`, `completed_at` | Timestamp | |
+
+삭제는 문서를 그냥 지운다. Firestore가 다른 기기에 전해 주므로 예전의 `deleted` 표시는 필요 없다.
 
 ## 11. 보안·개인정보
 
-- 토큰은 봇마다 따로. HTTPS 필수(릴리스 앱은 평문 HTTP 차단, 디버그만 허용).
-- 연결 코드: 6자리, 5분, 한 번만. 서버에는 해시만 저장한다. 같은 출처에서 15분 안에 5번 틀리면 15분 잠근다(전체 30번) — 6자리를 5분 안에 맞힐 확률은 사실상 0. 세션 토큰도 원문 대신 SHA-256 해시만 저장하고, 웹 폼에는 세션별 CSRF 토큰을 넣는다. (지금 서버 코드는 비밀번호 로그인으로 구현돼 있고, 디자인 확정 후 연결 코드로 바꾼다.)
-- Funnel로 인터넷에 열면 누구나 연결 화면까지는 올 수 있다. 코드는 앱을 가진 사람만 만들 수 있다.
-- 서버 로그에는 경로만 남기고 쿼리스트링(토큰이 들어갈 수 있음)은 남기지 않는다.
-- 할 일에는 개인 정보가 많다. 서버 데이터 파일 백업과 디스크 암호화를 고려한다.
-- 앱의 토큰 저장소는 지금 일반 SharedPreferences다. EncryptedSharedPreferences/Keystore로 옮겨야 한다.
+- 주인은 구글 계정, 피클은 익명 계정 + 연결 코드. 모든 접근은 보안 규칙이 막는다(8.3). 규칙은 Firestore 에뮬레이터 테스트를 통과한 뒤 배포한다.
+- 연결 코드: 8자리, 5분, 한 번. 서버가 없어서 시도 횟수 제한은 없고, 대신 자리 수를 늘렸다. 코드 문서는 목록으로 볼 수 없고 맞는 코드를 알 때만 열린다.
+- 웹 페이지의 Firebase 설정값(API 키 등)은 누구나 볼 수 있다. 원래 공개해도 되는 값이고, 막는 일은 보안 규칙이 한다.
+- 남이 이 프로젝트에 구글 로그인하거나 익명 계정을 만들어 무료 한도를 써 버릴 수는 있다(내 데이터는 못 본다). 걱정되면 규칙에서 주인을 내 uid 하나로 못박는다(13. 남은 것).
+- 할 일 데이터는 구글 클라우드(Firestore, 서울 리전)에 저장된다.
 - 인텐트 액션은 폰의 아무 앱이나 호출할 수 있다(추가만 가능, 읽기는 불가). 원치 않으면 설정에서 끌 수 있게 한다(로드맵).
 
 ## 12. 로드맵
@@ -277,7 +338,7 @@ flowchart LR
 | 단계 | 목표 | 주요 작업 |
 |---|---|---|
 | **M0 — 초안** (지금) | 구조와 핵심 로직 확정 | 기획서, core·server·app 초안, 테스트 |
-| **M1 — 혼자 실사용** | 매일 써볼 수 있는 상태 | 서버 배포, 피클 연동 확정, 알림, 위젯, 토큰 암호화 저장, 앱 빌드·실기기 테스트 |
+| **M1 — 혼자 실사용** | 매일 써볼 수 있는 상태 | Firebase 프로젝트(Spark)와 보안 규칙·에뮬레이터 테스트, core 멀티플랫폼, 봇 웹, 피클 연동 확정, 로컬 알림, 위젯, 앱 빌드·실기기 테스트 |
 | **M2 — 똑똑하게** | 순서 품질 개선 | 반복 할 일, 시간 맞춤 꺼내기, 해야하는데 목표 빈도, 점수 튜닝 |
 | **M3 — 돌아보기** | 동기 부여 | 기록·통계, 주간 회고를 봇이 요약 |
 
@@ -287,8 +348,9 @@ flowchart LR
 
 | 항목 | 결정 |
 |---|---|
-| 피클 연동 | **앱에서 만든 연결 코드(6자리, 5분, 한 번)** 를 웹 /connect 에 넣기 (8.3). 처음엔 비밀번호 로그인으로 정했다가 바꿈 |
-| 서버 위치 | 집 PC + Tailscale로 PoC (9.3) |
+| 피클 연동 | **앱에서 만든 연결 코드(8자리, 5분, 한 번)** 를 봇 웹 /connect 에 넣기 (8.3). 비밀번호 로그인 → 6자리 코드 → 서버가 없어 시도 횟수를 못 막으니 8자리 |
+| 백엔드 | **Firebase 무료(Spark)만**: Firestore·Auth·Hosting. 결제 계정 없음, 서버 코드 없음 (9.3). 집 PC + Tailscale 안은 접음 |
+| 앱 로그인 | 구글 계정 (Firebase Auth) |
 | 우선순위 | 5단계, 숫자가 클수록 중요, 슬라이더로 고름 (3, 6.2) |
 | 진행 순서 | 디자인 시스템과 Storybook으로 화면을 먼저 확정한 뒤 구현 |
 | 앱 이름 | **지금 뭐해?** ("할일 배출기"는 어감 때문에 버림) |
@@ -299,18 +361,18 @@ flowchart LR
 
 ### 남은 것
 
-1. **Funnel 공개 여부**: 피클을 쓰려면 Funnel로 인터넷에 열어야 합니다. 괜찮은지 확인이 필요합니다.
-2. **해야하는데 감각**: "했다!" 후 16시간 쉬기, 하루 +8점이 적당한지. 써보면서 조정합니다.
-3. **일정이 지난 할 일**: 지금은 "지난 일정 +60점"으로 계속 남깁니다. 자동으로 내일로 미룰지, 물어볼지?
-4. **웹 대시보드나 다른 기기**도 필요한지 (필요하면 서버를 원본으로 바꾸는 게 낫습니다).
+1. **해야하는데 감각**: "했다!" 후 16시간 쉬기, 하루 +8점이 적당한지. 써보면서 조정합니다.
+2. **일정이 지난 할 일**: 지금은 "지난 일정 +60점"으로 계속 남깁니다. 자동으로 내일로 미룰지, 물어볼지?
+3. **MCP·REST**: 무료 구성에서는 없습니다. Claude 같은 MCP 에이전트도 쓰고 싶으면 내 PC에서 도는 로컬 MCP 서버를 따로 만듭니다.
+4. **주인 고정**: 보안 규칙에서 주인을 내 구글 계정 하나로 못박을지(남이 로그인해 무료 한도를 쓰는 걸 막음).
 
 ## 14. 이번 초안에 들어 있는 것
 
 | 구성 | 위치 | 검증 |
 |---|---|---|
 | 기획서 | `docs/PLANNING.md` (이 문서) | |
-| 봇 연동 가이드 | `docs/API.md`, `server/src/main/resources/openapi.yaml` | |
+| 봇 연동 가이드 | `docs/API.md` | |
 | 순서 알고리즘·모델 | `core/` | 단위 테스트 15개 통과 |
-| 서버 (REST + MCP + 동기화 + 로그인·세션) | `server/` | 통합 테스트 17개 통과, 실제 실행 후 curl 확인 |
-| 웹 화면 초안 | `server/.../web/` | 동작·테스트만. 디자인 시스템 확정 후 다시 입힌다 |
+| 예전 서버 (REST + MCP + 동기화 + 로그인·세션) | `server/` | 통합 테스트 17개 통과. **Firebase 무료 구성으로 바꾸면서 쓰지 않는다**(구현 단계에서 정리) |
+| 웹 화면 초안 | `server/.../web/` | 쓰지 않는다. 봇 웹은 Firebase Hosting 정적 페이지로 새로 만든다 |
 | 안드로이드 앱 | `app/` | **빌드 미검증** (작업 환경에 Android SDK가 없었음). Android Studio에서 첫 빌드 필요 |

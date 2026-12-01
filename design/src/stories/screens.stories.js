@@ -1,4 +1,4 @@
-import { NowScreen, EmptyScreen, AddScreen, ListScreen, WebConnectScreen, WebNowScreen, WebAddScreen, WebListScreen, WebDevicesScreen, WebHelpScreen, AppPairScreen, AppFirstConnectScreen, mount } from '../components/index.js';
+import { NowScreen, EmptyScreen, AddScreen, ListScreen, WebConnectScreen, WebNowScreen, WebAddScreen, WebListScreen, WebDevicesScreen, WebHelpScreen, AppPairScreen, AppSignInScreen, mount } from '../components/index.js';
 
 export default {
   title: '화면',
@@ -17,10 +17,10 @@ export const AppList = { name: '앱 · 목록', render: () => frame(ListScreen({
 export const AppListShouldDo = { name: '앱 · 목록 (해야하는데)', render: () => frame(ListScreen({ tab: 'should_do' })) };
 export const AppPair = { name: '앱 · 기기 연결 (코드 만듦)', render: () => frame(AppPairScreen({ state: 'code' })) };
 export const AppPairDone = { name: '앱 · 기기 연결 (연결됨)', render: () => frame(AppPairScreen({ state: 'done' })) };
-export const AppFirstConnect = { name: '앱 · 서버 처음 연결 (제안)', render: () => frame(AppFirstConnectScreen()) };
+export const AppSignIn = { name: '앱 · 처음 시작 (구글 계정)', render: () => frame(AppSignInScreen()) };
 // 이름은 바뀌었지만 export 이름(WebLogin)은 그대로 둔다: 스토리 주소와 달린 댓글 위치를 지키려고.
 export const WebLogin = { name: '봇 웹 · 기기 연결', parameters: { layout: 'fullscreen' }, render: () => WebConnectScreen() };
-export const WebConnectError = { name: '봇 웹 · 기기 연결 (틀린 코드)', parameters: { layout: 'fullscreen' }, render: () => WebConnectScreen({ code: '482 931', error: '코드가 맞지 않거나 시간이 지났어요. 앱에서 새 코드를 만들어 주세요.' }) };
+export const WebConnectError = { name: '봇 웹 · 기기 연결 (틀린 코드)', parameters: { layout: 'fullscreen' }, render: () => WebConnectScreen({ code: '4829 1347', error: '코드가 맞지 않거나 시간이 지났어요. 앱에서 새 코드를 만들어 주세요.' }) };
 export const WebNow = { name: '봇 웹 · 지금 할 일', parameters: { layout: 'fullscreen' }, render: () => WebNowScreen() };
 export const WebNowBefore = { name: '봇 웹 · 뽑기 전', parameters: { layout: 'fullscreen' }, render: () => WebNowScreen({ state: 'before' }) };
 export const WebAdd = { name: '봇 웹 · 넣기', parameters: { layout: 'fullscreen' }, render: () => WebAddScreen() };

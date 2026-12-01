@@ -1,6 +1,6 @@
 # 지금 뭐해? 디자인 시스템
 
-화면 디자인의 기준입니다. 토큰(색·글자·간격) → 컴포넌트 → 화면 순서로 정의하고, Storybook으로 확인합니다. 안드로이드 앱(Compose)과 서버 웹 화면(AI 비서 전용)은 **이걸 확정한 뒤에** 그대로 따라 구현합니다.
+화면 디자인의 기준입니다. 토큰(색·글자·간격) → 컴포넌트 → 화면 순서로 정의하고, Storybook으로 확인합니다. 안드로이드 앱(Compose)과 봇 웹 화면(AI 비서 전용, Firebase Hosting)은 **이걸 확정한 뒤에** 그대로 따라 구현합니다.
 
 ## 실행
 
@@ -31,7 +31,7 @@ Node 20.19 이상이 필요합니다(Storybook 10).
 2. **카드를 쓰지 않는다.** 위 컨셉 참고.
 3. **색만으로 말하지 않는다.** 우선순위는 별 개수 + 라벨을 늘 같이. 글자 대비 4.5:1, 컨트롤 테두리 3:1 이상(`npm run tokens` 가 84쌍을 두 테마에서 검사).
 4. **왜 이게 나왔는지 보여준다.** 후보·확률·점수 내역.
-5. **웹은 AI 비서 전용.** 사람은 앱을 쓴다. 웹(`.td-bot`)은 애니메이션·그림·슬라이더 없이 평범한 폼과 정의 목록·표만. 보이는 라벨과 고정 id, 동작이 드러나는 버튼 문구, JS 없이 동작하는 폼.
+5. **웹은 AI 비서 전용.** 사람은 앱을 쓴다. 웹(`.td-bot`)은 애니메이션·그림·슬라이더 없이 평범한 폼과 정의 목록·표만. 보이는 라벨과 고정 id, 동작이 드러나는 버튼 문구. 서버가 없어서 정적 페이지의 스크립트가 폼(`data-action`)을 받아 Firestore 에 쓴다.
 
 ## 구조
 
@@ -40,7 +40,7 @@ design/
   tokens/tokens.json          단일 원천 (색·글자·간격·모서리·그림자·움직임·우선순위)
   scripts/build-tokens.mjs    → src/styles/tokens.css, dist/compose/DesignTokens.kt
   src/styles/                 tokens.css(생성), base.css, components.css, storybook.css(문서 전용)
-  src/components/             HTML 마크업 함수 + 동작(enhance). 서버 웹이 같은 마크업·클래스를 쓴다
+  src/components/             HTML 마크업 함수 + 동작(enhance). 봇 웹이 같은 마크업·클래스를 쓴다
   src/stories/                Storybook 스토리
   src/docs/Introduction.mdx   원칙·글쓰기 규칙
   dist/compose/               앱으로 복사할 Compose 토큰
@@ -52,13 +52,13 @@ design/
 
 웹 열은 AI 비서 전용 화면(`.td-bot`)입니다. 사람이 쓰는 뽑기 기계·캡슐·슬라이더는 앱에만 있습니다.
 
-| 컴포넌트 | 봇 웹 (서버, kotlinx.html) | 앱 (Compose) |
+| 컴포넌트 | 봇 웹 (Firebase Hosting 정적 페이지) | 앱 (Compose) |
 |---|---|---|
 | 버튼 | `button.td-btn.td-btn--{primary,secondary,ghost,danger,link}` | `Button`/`OutlinedButton`/`TextButton` 을 감싼 `TdButton(variant)` |
 | 캡슐·별 | 없음. 우선순위는 "4 높음"처럼 글자로 | `Capsule(level, open)`: `Canvas` 반원 두 개 + 이음선, `Stars(level)` |
 | 우선순위 표시 | 글자 "4 높음" | `PriorityMark(level)` |
 | 우선순위 고르기 | 라디오 5개 `PriorityRadios` (`name=priority`, 1~5) | M3 `Slider(valueRange = 1f..5f, steps = 3)`, 트랙 색 = 캡슐 색, 아래 눈금 `TextButton` 5개 |
-| 뽑기 기계 | 없음. "뽑기" 버튼 하나 (`POST /draw`) | `Machine`: `Canvas` 돔 + 캡슐 더미, 손잡이 회전 애니메이션 |
+| 뽑기 기계 | 없음. "뽑기" 버튼 하나 (`data-action=draw`) | `Machine`: `Canvas` 돔 + 캡슐 더미, 손잡이 회전 애니메이션 |
 | 뽑은 캡슐 | `section#now` + 정의 목록 `dl.td-bot__dl` (종류·우선순위·마감·뽑힌 이유·다시 뽑기 남은 횟수) | `DrawResult`: `Column`, 카드 없이. 캡슐 뒤 `Brush.radialGradient` 빛 |
 | 후보·확률 | 정의 목록 "뽑힌 이유" 한 줄 | `PoolList` |
 | 미루기 | `<select name=preset>` + "미루기" 버튼 | `DropdownMenu` (또는 `ModalBottomSheet`) |
@@ -69,13 +69,14 @@ design/
 | 안내 | `.td-notice` (아이콘 + 한 줄, 상자 없음) | 인라인 `Notice` + 짧은 확인은 `Snackbar` |
 | 앱 뼈대 | — | `NavigationBar`(뽑기·목록·설정) + `ExtendedFloatingActionButton`(캡슐 넣기) |
 | 웹 뼈대 | `.td-bot` 글자 메뉴(지금 할 일·넣기·목록·연결된 기기·사용법). 움직임 전부 끔 | — |
-| 기기 연결 | `/connect`: `.td-code-input`(한 칸, `autocomplete=one-time-code`) + 기기 이름 + "연결". 연결된 기기는 표 | 설정 → 기기 연결: 6자리 코드 만들기(5분·한 번), 연결된 기기 목록 |
+| 기기 연결 | `/connect`: `.td-code-input`(한 칸, `autocomplete=one-time-code`) + 기기 이름 + "연결". 연결된 기기는 표 | 설정 → 기기 연결: 8자리 코드 만들기(5분·한 번), 연결된 기기 목록 |
+| 처음 시작 | — | `SignInPanel`: "Google 계정으로 계속하기" → Credential Manager 구글 계정 선택 창 |
 
-서체는 [Pretendard](https://github.com/orioncactus/pretendard)(OFL-1.1). 웹은 서버가 woff2 를 직접 내려주고, 앱은 `res/font` 에 넣습니다.
+서체는 [Pretendard](https://github.com/orioncactus/pretendard)(OFL-1.1). 봇 웹은 Hosting 에 woff2 를 같이 올리고, 앱은 `res/font` 에 넣습니다.
 
 ## 확정 뒤 구현 순서
 
-1. 서버 웹 화면: `server/.../web/` 의 임시 CSS를 `tokens.css` + `components.css` 로 바꾸고, 마크업을 이 컴포넌트의 클래스 구조에 맞춘다.
+1. 봇 웹: `web/` 정적 페이지(Firebase Hosting)를 만들고 `tokens.css` + `components.css` 와 `bot.js` 마크업을 그대로 쓴다. 폼은 `data-action` 으로 받아 Firestore 에 쓴다.
 2. 앱: `dist/compose/DesignTokens.kt` 를 `app/.../ui/theme/` 로 옮기고, Pretendard 를 넣고, 위 표대로 컴포넌트를 만든다.
 3. 화면 스토리와 실제 화면을 나란히 놓고 비교한다.
 
@@ -85,4 +86,3 @@ design/
 - **다시 뽑기 횟수**: 지금은 한 번 뽑을 때 2번.
 - **넣기 입구**: 떠 있는 "캡슐 넣기" 버튼 + 화면 안 "한 줄로 넣기" 칸 둘 다 있다. 하나만 남길지.
 - **앱 아이콘**: 지금은 임시 아이콘. 뽑기 기계 모양으로 다시 그린다.
-- **첫 기기 연결**: 서버가 처음 켜질 때 로그에 "처음 연결 코드"를 찍어 주는 방식(제안)으로 갈지.

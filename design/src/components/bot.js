@@ -1,6 +1,7 @@
 // 웹 = AI 비서(피클 등) 전용. 사람은 앱을 쓴다.
 // 규칙: 애니메이션 없음, 그림 없음, 슬라이더 없음. 평범한 폼(라디오·글자 칸·날짜 칸)과 정의 목록·표만.
-// 모든 칸에 보이는 라벨과 고정 id/name, 버튼 문구는 동작 그대로. JS 없이 동작한다.
+// 모든 칸에 보이는 라벨과 고정 id/name, 버튼 문구는 동작 그대로.
+// 서버가 없다(Firebase 무료 구성): 정적 페이지의 스크립트가 폼(data-action)을 받아 Firestore 에 쓴다. 피클은 진짜 브라우저라 스크립트가 돈다.
 import { esc, LEVELS, levelLabel } from './core.js';
 import { Button, TextField } from './controls.js';
 import { Notice } from './shell.js';
@@ -43,7 +44,7 @@ function KindRadios({ value = 'task' } = {}) {
 
 /** 버튼 하나짜리 폼. 봇이 누르기만 하면 된다. */
 const actionForm = (action, label, variant = 'secondary', fields = '') =>
-  `<form class="td-bot__inline" method="post" action="${esc(action)}">${fields}${Button({ label, variant, type: 'submit' })}</form>`;
+  `<form class="td-bot__inline" data-action="${esc(action)}">${fields}${Button({ label, variant, type: 'submit' })}</form>`;
 
 /**
  * 지금 할 일 (뽑힌 캡슐을 글로). 정의 목록이라 봇이 읽기 쉽다.
@@ -54,7 +55,7 @@ export function BotNow({ draw, snoozeOptions = [] } = {}) {
     return `<section id="now" aria-labelledby="now-title">
   <h2 id="now-title" class="td-bot__h2">아직 뽑지 않았어요</h2>
   <p>점수가 비슷한 할 일 중 하나를 무작위로 뽑아요.</p>
-  ${actionForm('/draw', '뽑기', 'primary')}
+  ${actionForm('draw', '뽑기', 'primary')}
 </section>`;
   }
   const chosen = draw.pool.find((p) => p.title === draw.title);
@@ -74,20 +75,20 @@ export function BotNow({ draw, snoozeOptions = [] } = {}) {
     <dt>다시 뽑기</dt><dd>${esc(draw.rerollsLeft)}번 남음</dd>
   </dl>
   <div class="td-bot__actions">
-    ${actionForm(`/items/${id}/complete`, draw.kind === 'should_do' ? '했다' : '완료', 'primary')}
-    <form class="td-bot__inline" method="post" action="/items/${id}/snooze">
+    ${actionForm(`items/${id}/complete`, draw.kind === 'should_do' ? '했다' : '완료', 'primary')}
+    <form class="td-bot__inline" data-action="items/${id}/snooze">
       <label class="td-visually-hidden" for="snooze-preset">미룰 시간</label>
       <select class="td-input td-bot__select" id="snooze-preset" name="preset">${snoozeOptions.map((o) => `<option value="${esc(o.key)}">${esc(o.label)} (${esc(o.hint)})</option>`).join('')}</select>
       ${Button({ label: '미루기', variant: 'secondary', type: 'submit' })}
     </form>
-    ${draw.rerollsLeft > 0 && draw.pool.length > 1 ? actionForm('/draw', '다시 뽑기') : ''}
+    ${draw.rerollsLeft > 0 && draw.pool.length > 1 ? actionForm('reroll', '다시 뽑기') : ''}
   </div>
 </section>`;
 }
 
 /** 한 줄로 넣기 (들은 말 그대로). */
 export function BotCaptureForm() {
-  return `<form class="td-bot__form" method="post" action="/capture" aria-labelledby="capture-title">
+  return `<form class="td-bot__form" data-action="capture" aria-labelledby="capture-title">
   <h2 id="capture-title" class="td-bot__h2">한 줄로 넣기</h2>
   ${TextField({ id: 'text', label: '들은 말 그대로', placeholder: '예: 아 운동해야 하는데', hint: '"~해야 하는데"는 해야하는데로, "급"은 최우선으로 들어가요.' })}
   ${Button({ label: '넣기', variant: 'secondary', type: 'submit' })}
@@ -96,7 +97,7 @@ export function BotCaptureForm() {
 
 /** 자세히 넣기. 날짜·시간은 YYYY-MM-DDTHH:MM (서울 시간). */
 export function BotAddForm({ kind = 'task', level = 3 } = {}) {
-  return `<form class="td-bot__form" method="post" action="/add">
+  return `<form class="td-bot__form" data-action="add">
   ${KindRadios({ value: kind })}
   ${TextField({ id: 'title', label: '제목', placeholder: '예: 분기 보고서 제출' })}
   ${PriorityRadios({ level })}
@@ -114,7 +115,7 @@ export function BotTable(rows = []) {
   <thead><tr><th scope="col">제목</th><th scope="col">종류</th><th scope="col">우선순위</th><th scope="col">일정·마감</th><th scope="col"><span class="td-visually-hidden">동작</span></th></tr></thead>
   <tbody>${rows
     .map(
-      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${actionForm(`/items/item-${i + 1}/complete`, r.kind === 'should_do' ? '했다' : '완료')}</td></tr>`,
+      (r, i) => `<tr><td>${esc(r.title)}${r.needsReview ? ' <span class="td-pill">확인 필요</span>' : ''}</td><td>${r.kind === 'should_do' ? '해야하는데' : '할 일'}</td><td>${r.level} ${esc(levelLabel(r.level))}</td><td>${esc(r.meta)}</td><td>${actionForm(`items/item-${i + 1}/complete`, r.kind === 'should_do' ? '했다' : '완료')}</td></tr>`,
     )
     .join('')}</tbody>
 </table>`;
@@ -132,16 +133,16 @@ export function BotHelp() {
   <li>했다고 하면 <strong>완료</strong>(해야하는데는 <strong>했다</strong>), 나중에 한다고 하면 <strong>미루기</strong>.</li>
   <li>사용자가 "다른 거"라고 하면 <strong>다시 뽑기</strong>. 남은 횟수가 0이면 그렇다고 말한다.</li>
 </ol></section>
-<section aria-labelledby="help-api"><h2 id="help-api" class="td-bot__h2">HTTP·MCP로 붙는 봇</h2>
-<p>화면 대신 API를 쓸 수 있으면 <code>/openapi.yaml</code> 이나 MCP(<code>/mcp</code>)를 쓴다.</p></section>`;
+<section aria-labelledby="help-conn"><h2 id="help-conn" class="td-bot__h2">연결이 끊기면</h2>
+<p>이 브라우저의 저장소(쿠키·사이트 데이터)를 지우거나 사용자가 앱에서 연결을 끊으면 <a href="/connect">기기 연결</a> 화면이 나온다. 사용자에게 앱에서 새 연결 코드를 만들어 달라고 한다.</p></section>`;
 }
 
-/** 연결된 기기: 표. */
+/** 연결된 기기: 표. 봇은 자기 연결만 끊을 수 있다(다른 기기는 앱에서). */
 export function BotDevices(devices = []) {
   return `<table class="td-bot__table">
   <thead><tr><th scope="col">기기</th><th scope="col">종류</th><th scope="col">마지막 사용</th><th scope="col"><span class="td-visually-hidden">동작</span></th></tr></thead>
   <tbody>${devices
-    .map((d) => `<tr><td>${esc(d.name)}${d.current ? ' (지금 이 기기)' : ''}</td><td>${d.kind === 'api' ? '앱' : '웹'}</td><td>${esc(d.lastUsed)}</td><td>${actionForm(`/settings/sessions/${encodeURIComponent(d.name)}/revoke`, '연결 끊기')}</td></tr>`)
+    .map((d) => `<tr><td>${esc(d.name)}${d.current ? ' (지금 이 기기)' : ''}</td><td>${d.kind === 'api' ? '앱' : '웹'}</td><td>${esc(d.lastUsed)}</td><td>${d.current ? actionForm('devices/self/remove', '이 기기 연결 끊기') : ''}</td></tr>`)
     .join('')}</tbody>
 </table>`;
 }
