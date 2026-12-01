@@ -78,11 +78,14 @@ export function PairingPanel({ state = 'code', code = '48291374', remaining = '4
  * 앱 · 처음 시작. 앱 주인은 구글 계정으로 들어온다(Firebase Auth). 서버가 없으니 서버 주소·처음 연결 코드도 없다.
  * 실제 앱에서는 버튼을 누르면 안드로이드 기본 구글 계정 선택 창(Credential Manager)이 뜬다.
  */
-export function SignInPanel({ error } = {}) {
-  return `<section class="td-login" aria-labelledby="signin-title">
+export function SignInPanel({ error, screen = false } = {}) {
+  // screen: 휴대폰 화면 전체. 이름은 위, 주 버튼은 엄지가 닿는 아래쪽에 크게(DESIGN.md 원칙 2).
+  return `<section class="${cx('td-login', screen && 'td-login--screen')}" aria-labelledby="signin-title">
   <div class="td-login__brand"><span class="td-login__mark">${icon('gacha')}</span><div><h1 class="td-login__title" id="signin-title">지금 뭐해?</h1><p class="td-login__sub">할 일을 넣으면 지금 할 일 하나를 뽑아 줘요</p></div></div>
-  ${error ? Notice({ tone: 'danger', text: error }) : ''}
-  ${Button({ label: 'Google 계정으로 계속하기', variant: 'primary', type: 'button', block: true, attrs: 'id="signin-google"' })}
-  <p class="td-field__hint">할 일은 이 구글 계정의 Firebase 저장소에 들어가요. 피클 같은 다른 기기는 들어온 뒤 설정 → 기기 연결에서 코드로 붙여요.</p>
+  <div class="td-login__cta">
+    ${error ? Notice({ tone: 'danger', text: error }) : ''}
+    ${Button({ label: 'Google 계정으로 계속하기', variant: 'primary', size: 'lg', type: 'button', block: true, attrs: 'id="signin-google"' })}
+    <p class="td-field__hint">할 일은 이 구글 계정의 Firebase 저장소에 들어가요. 피클 같은 다른 기기는 들어온 뒤 설정 → 기기 연결에서 코드로 붙여요.</p>
+  </div>
 </section>`;
 }

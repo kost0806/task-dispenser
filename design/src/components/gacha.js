@@ -234,10 +234,17 @@ export function enhanceGacha(root) {
     const fresh = () => ({ current: null, rerollsLeft: GACHA.rerollsPerDay, pool: [], excluded: [], canReroll: true });
     let state = fresh();
 
+    const setDrawPrimary = (on) =>
+      demo.querySelectorAll('.td-gacha-demo__controls [data-td-draw]').forEach((b) => {
+        b.classList.toggle('td-btn--primary', on);
+        b.classList.toggle('td-btn--secondary', !on);
+      });
     const show = (pick, pool) => {
       result.innerHTML = DrawResult({ ...pick, pool, drawnAt, rerollsLeft: state.rerollsLeft, canReroll: state.canReroll, enter: true });
       result.querySelector('[data-td-reroll]')?.addEventListener('click', () => draw());
       enhanceDialogs(result);
+      // 결과의 "완료"가 주 버튼이 되므로 체험의 "돌려서 뽑기"는 테두리 버튼으로 (색 채운 버튼은 하나)
+      setDrawPrimary(false);
     };
 
     const draw = () => {
@@ -262,6 +269,7 @@ export function enhanceGacha(root) {
     demo.querySelector('[data-td-reset]')?.addEventListener('click', () => {
       state = fresh();
       result.innerHTML = '';
+      setDrawPrimary(true);
       machine.querySelector('.td-machine__chute').innerHTML = '';
     });
   });

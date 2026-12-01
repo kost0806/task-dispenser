@@ -579,3 +579,19 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 /* 뽑기 전(본문을 채울 때): 안내는 위에 붙이고 주 버튼만 아래로 */
 .td-phone__body--fill .td-stage { display: flex; flex-direction: column; align-items: flex-start; }
 .td-phone__body--fill .td-stage .td-machine { align-self: center; }
+
+/* 작은 컨트롤도 누르는 영역 48 (DESIGN.md 원칙 7) */
+.td-quickpick { position: relative; min-height: 36px; }
+.td-quickpick::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.td-slider__tick { min-height: var(--td-touch-min); }
+.td-segment__option { min-height: var(--td-touch-min); align-content: center; }
+.td-bot__radios label { min-height: var(--td-touch-min); }
+.td-bot__nav a { display: inline-flex; align-items: center; min-height: var(--td-touch-min); }
+
+/* 처음 시작: 이름은 위, 주 버튼(구글로 계속하기)은 엄지가 닿는 아래쪽 */
+.td-phone__body--fill > .td-login--screen { flex: 1; }
+.td-login--screen { display: flex; flex-direction: column; gap: var(--td-space-5); padding-top: var(--td-space-12); }
+.td-login__cta { margin-top: auto; display: grid; gap: var(--td-space-3); }
+/* 휴대폰 틀 줄 고정: 앱 바가 없는 화면(처음 시작)에서도 본문이 남은 높이를 다 쓰게 */
+.td-phone > .td-phone__body { grid-row: 2; }
+.td-phone > .td-phone__bottom { grid-row: 3; }

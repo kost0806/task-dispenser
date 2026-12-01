@@ -74,7 +74,7 @@ export const SpacingRadius = {
 export const Icons = {
   name: '아이콘',
   render: () => `<div class="sb-stack">
-    <p class="sb-note">24px 격자, 선 굵기 2, 둥근 끝. 글자 옆에서는 1.25em. 아이콘만 있는 버튼에는 aria-label을 꼭 단다.</p>
+    <p class="sb-note">24px 격자, 선 굵기 2, 둥근 끝. 글자 옆에서는 1.25em. 아이콘은 늘 글자와 같이 쓴다. 아이콘만 있는 버튼은 만들지 않는다(DESIGN.md 원칙 7).</p>
     <div class="sb-icons">${ICON_NAMES.map((n) => `<div class="sb-icons__cell">${icon(n)}<span>${n}</span></div>`).join('')}</div>
   </div>`,
 };

@@ -71,7 +71,7 @@ design/
 | 날짜·시간 | `datetime-local` 칸만 | `DatePickerDialog`→`TimePicker` + 빠른 선택 `AssistChip` |
 | 안내 | `.td-notice` (아이콘 + 한 줄, 상자 없음) | 인라인 `Notice` + 짧은 확인은 `Snackbar` |
 | 앱 뼈대 | — | 떠 있는 탭 막대: `Surface(shape = CircleShape, shadowElevation)` 안에 탭 3개(아이콘 + 글자) + 옆에 `OutlinedButton`(캡슐 넣기). 스크롤하면 줄어든다. 주 버튼은 탭 막대 바로 위 |
-| 웹 뼈대 | `.td-bot` 글자 메뉴(지금 할 일·넣기·목록·연결된 기기·사용법). 움직임 전부 끔 | — |
+| 웹 뼈대 | `.td-bot` 글자 메뉴(지금 할 일·넣기·목록·연결된 기기·사용법). 움직임 전부 끔. DESIGN.md 중 주 버튼 하나·글자 붙은 버튼·48·토큰·고대비는 따르고, 떠 있는 탭 막대·움직임은 봇에게 필요 없어 뺀다 | — |
 | 기기 연결 | `/connect`: `.td-code-input`(한 칸, `autocomplete=one-time-code`) + 기기 이름 + "연결". 연결된 기기는 표 | 설정 → 기기 연결: 8자리 코드 만들기(5분·한 번), 연결된 기기 목록 |
 | 처음 시작 | — | `SignInPanel`: "Google 계정으로 계속하기" → Credential Manager 구글 계정 선택 창 |
 

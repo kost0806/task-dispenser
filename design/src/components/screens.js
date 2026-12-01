@@ -136,7 +136,8 @@ export function AppPairScreen({ state = 'code' } = {}) {
 export function AppSignInScreen({ error } = {}) {
   return phone({
     nav: false,
-    body: `<div style="padding-top: 72px">${SignInPanel({ error })}</div>`,
+    fill: true,
+    body: SignInPanel({ error, screen: true }),
   });
 }
 
