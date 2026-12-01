@@ -85,7 +85,7 @@ object ItemCommands {
     /** 사람이 읽을 한 줄 요약. 봇 응답에 그대로 써도 되게. */
     fun summarize(item: Item, zone: ZoneId): String {
         val kindLabel = if (item.kind == ItemKind.SHOULD_DO) "해야하는데" else "할 일"
-        val parts = mutableListOf("[$kindLabel·P${item.priority.level}] ${item.title}")
+        val parts = mutableListOf("[$kindLabel·${item.priority.label}] ${item.title}")
         item.scheduledAt?.let { parts += "일정 ${shortTime(it, zone)}" }
         item.dueAt?.let { parts += "마감 ${shortTime(it, zone)}" }
         item.estimatedMinutes?.let { parts += "${it}분 예상" }
@@ -105,7 +105,11 @@ object ItemCommands {
     }
 
     private fun validPriority(p: Int): Priority =
-        if (p in 1..4) Priority.fromLevel(p) else throw ValidationException("priority는 1(최우선)~4(낮음) 사이여야 합니다")
+        if (p in Priority.MIN_LEVEL..Priority.MAX_LEVEL) {
+            Priority.fromLevel(p)
+        } else {
+            throw ValidationException("priority는 1(언젠가)~5(최우선) 사이여야 합니다. 숫자가 클수록 중요합니다")
+        }
 
     private fun validEstimate(m: Int): Int =
         if (m in 1..(60 * 24)) m else throw ValidationException("estimated_minutes는 1~1440 사이여야 합니다")

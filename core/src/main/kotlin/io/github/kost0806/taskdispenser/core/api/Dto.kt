@@ -154,6 +154,23 @@ data class SyncPushResponse(val accepted: Int, val ignored: Int, val cursor: Lon
 @Serializable
 data class ErrorResponse(val error: String, val message: String)
 
+/** 앱 등 API 클라이언트의 비밀번호 로그인. 받은 token 을 Bearer 로 쓴다. */
+@Serializable
+data class LoginRequest(
+    val password: String,
+    /** 기기 이름. 이 기기로 만든 항목의 source 가 된다. */
+    val device: String? = null,
+)
+
+@Serializable
+data class LoginResponse(
+    val token: String,
+    val device: String,
+    @SerialName("session_id") val sessionId: String,
+    /** 마지막 사용 후 이 기간 동안 유지되며, 쓸 때마다 연장된다. */
+    @SerialName("expires_at") val expiresAt: String,
+)
+
 /** 서버·앱이 같은 설정으로 JSON을 다루도록 공유. */
 val ApiJson: Json = Json {
     ignoreUnknownKeys = true

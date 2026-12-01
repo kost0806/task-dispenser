@@ -5,11 +5,12 @@ AI 봇이나 자동화 도구가 할일 배출기에 할 일을 넣고 꺼내는
 ## 1. 서버 띄우기
 
 ```bash
-# 토큰 만들기 (봇마다 하나씩)
+# 고정 토큰 만들기 (로그인 화면을 못 쓰는 봇·자동화용, 선택)
 openssl rand -base64 24
 
 # 실행 (JDK 17+)
-DISPENSER_TOKENS="app:<앱용토큰>,pickle:<피클용토큰>" \
+DISPENSER_PASSWORD='<12자 이상 비밀번호>' \
+DISPENSER_TOKENS="tasker:<자동화용토큰>" \
 DISPENSER_DATA_FILE=./data/items.json \
 DISPENSER_TIMEZONE=Asia/Seoul \
 PORT=8080 \
@@ -18,7 +19,10 @@ PORT=8080 \
 
 | 환경변수 | 기본값 | 설명 |
 |---|---|---|
-| `DISPENSER_TOKENS` | 없으면 임시 토큰을 만들어 콘솔에 출력 | `이름:토큰`을 쉼표로 구분. 이름이 항목의 `source`가 된다. 토큰은 16자 이상 |
+| `DISPENSER_PASSWORD` | 없음(로그인 꺼짐) | 웹·앱 로그인 비밀번호. 8자 이상, 인터넷에 열면 12자 이상 권장 |
+| `DISPENSER_PUBLIC_URL` | 없음 | 외부 주소(`https://…ts.net`). https면 로그인 쿠키에 Secure를 붙인다 |
+| `DISPENSER_SESSION_DAYS` | `90` | 마지막 사용 후 로그인을 유지할 일수 |
+| `DISPENSER_TOKENS` | 없음 | 고정 API 토큰. `이름:토큰`을 쉼표로 구분. 이름이 항목의 `source`가 된다. 토큰은 16자 이상 |
 | `DISPENSER_DATA_FILE` | `./data/items.json` | `:memory:`면 저장하지 않음 |
 | `DISPENSER_TIMEZONE` | `Asia/Seoul` | 시간대 없는 시각을 해석할 기준 |
 | `DISPENSER_ALLOW_QUERY_TOKEN` | `false` | 헤더를 못 넣는 클라이언트용 `?token=` 허용 |
@@ -29,11 +33,11 @@ PORT=8080 \
 
 ## 2. 공통 규칙
 
-- 인증: `Authorization: Bearer <토큰>`
+- 인증: `Authorization: Bearer <토큰>` (고정 토큰 또는 `POST /v1/auth/login`으로 받은 토큰), 또는 브라우저 로그인 쿠키
 - 필드명은 `snake_case`, 본문은 JSON(UTF-8)
 - 시각: **시간대 포함 ISO-8601** (`2026-12-05T18:00:00+09:00`). 날짜만(`2026-12-05`) 보내면 마감은 그날 23:59, 일정은 09:00으로 본다. "내일 오후 3시" 같은 자연어는 받지 않는다(봇이 계산해서 보낼 것).
 - 종류: `task`(마감·일정이 있는 일) / `should_do`(기한 없는 다짐)
-- 우선순위: `1` 최우선 · `2` 높음 · `3` 보통(기본) · `4` 낮음
+- 우선순위: `1` 언젠가 · `2` 낮음 · `3` 보통(기본) · `4` 높음 · `5` 최우선. **숫자가 클수록 중요**
 - 오류: `400 {"error":"validation_error","message":"due_at: 시각 형식을 이해하지 못했어요 …"}` — `message`는 사람이 읽을 수 있는 한국어
 - 중복 방지: 생성할 때 `id`를 같이 보내면 같은 요청을 재시도해도 한 번만 만들어진다(이미 있으면 `200`)
 
@@ -45,7 +49,7 @@ AUTH="Authorization: Bearer $PICKLE_TOKEN"
 
 # 할 일 추가 (마감)
 curl -X POST $BASE/v1/items -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"title":"분기 보고서 제출","priority":2,"due_at":"2026-12-05T18:00:00+09:00"}'
+  -d '{"title":"분기 보고서 제출","priority":4,"due_at":"2026-12-05T18:00:00+09:00"}'
 
 # 일정 추가 (이 시각에 할 일)
 curl -X POST $BASE/v1/items -H "$AUTH" -H 'Content-Type: application/json' \
@@ -73,7 +77,7 @@ curl -X POST $BASE/v1/items/<id>/snooze -H "$AUTH" -H 'Content-Type: application
 
 # 수정 (마감 지우고 우선순위 올리기)
 curl -X PATCH $BASE/v1/items/<id> -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"priority":1,"clear":["due_at"]}'
+  -d '{"priority":5,"clear":["due_at"]}'
 ```
 
 `GET /v1/next` 응답:
@@ -82,15 +86,15 @@ curl -X PATCH $BASE/v1/items/<id> -H "$AUTH" -H 'Content-Type: application/json'
 {
   "items": [
     {
-      "item": { "id": "…", "kind": "task", "title": "분기 보고서 제출", "priority": 2, "due_at": "2026-12-05T18:00:00+09:00", "…": "…" },
-      "score": 180,
-      "reasons": ["우선순위 P2 (+70)", "마감까지 3시간 (+110)"],
-      "explanation": "우선순위 P2 (+70) · 마감까지 3시간 (+110)"
+      "item": { "id": "…", "kind": "task", "title": "분기 보고서 제출", "priority": 4, "due_at": "2026-12-05T18:00:00+09:00", "…": "…" },
+      "score": 185,
+      "reasons": ["우선순위 높음 (+75)", "마감까지 3시간 (+110)"],
+      "explanation": "우선순위 높음 (+75) · 마감까지 3시간 (+110)"
     }
   ],
   "upcoming": [],
   "generated_at": "2026-12-05T15:00:00+09:00",
-  "message": "지금 할 일: [할 일·P2] 분기 보고서 제출 · 마감 12/5 18:00"
+  "message": "지금 할 일: [할 일·높음] 분기 보고서 제출 · 마감 12/5 18:00"
 }
 ```
 
@@ -130,30 +134,31 @@ curl -X POST $BASE/mcp -H "$AUTH" -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_next","arguments":{"count":2}}}'
 ```
 
-## 5. 피클에 붙이기
+## 5. 피클에 붙이기 (로그인 세션)
 
-피클의 외부 연동 방식(MCP 등록, 커스텀 API, 웹훅)은 아직 확인하지 못했습니다. 피클에서 되는 방식에 맞춰 고르세요.
+피클은 브라우저를 다루는 에이전트라서, 네이버 로그인과 같은 방식으로 붙입니다.
 
-1. **MCP 서버 등록이 되면**: 위 4절의 URL과 토큰(`pickle:…`)을 등록합니다.
-2. **HTTP 호출/커스텀 액션이 되면**: `openapi.yaml`을 주고 아래 지시문을 함께 넣습니다.
-3. **둘 다 안 되면**: 피클의 답변을 폰에서 "공유하기 → 할일 배출기에 넣기"로 보내거나, 피클이 보낼 수 있는 채널(메일·메신저 봇)을 받아서 `/v1/inbox`로 넘겨주는 작은 중계를 둡니다.
-
-봇에게 줄 지시문 예시:
+1. 서버를 Tailscale Funnel로 인터넷에 엽니다(기획서 9.3). 피클은 tailnet 안 주소에는 못 들어옵니다.
+2. 피클에게 이렇게 말합니다: "`https://<서버>/login?device=pickle` 열어줘. 내가 로그인할게."
+3. 비밀번호를 넣으면 피클의 브라우저에 로그인이 남습니다. 90일 동안 안 쓸 때까지 유지되고, 쓸 때마다 연장됩니다.
+4. 이후 피클에게 줄 지시문 예시:
 
 ```text
-너는 내 할 일 관리를 돕는다. 할일 배출기 API(Bearer 토큰 인증)를 쓴다.
-- 마감이나 시각이 있는 일은 POST /v1/items (kind=task, due_at 또는 scheduled_at)
-- "~해야 하는데"처럼 기한 없는 다짐은 POST /v1/items (kind=should_do)
-- 애매하면 POST /v1/inbox 에 내가 한 말을 그대로 넣는다
-- 시각은 Asia/Seoul 기준으로 계산해서 2026-12-05T15:00:00+09:00 형식으로 보낸다
-- 우선순위는 내가 "급해/중요해"라고 하면 1~2, 아니면 생략(기본 3)
-- "뭐 해야 돼?"라고 물으면 GET /v1/next 의 message 를 알려준다
-- 오류가 오면 message 를 읽고 고쳐서 한 번 더 보낸다
+할 일 관리는 https://<서버> 를 쓴다(이미 로그인돼 있음). 처음이면 /help 를 읽어라.
+- 마감이나 시각이 있는 일은 /add 에서 종류 '할 일'로 넣고, 일정·마감 칸을 채운다
+- "~해야 하는데"처럼 기한 없는 다짐은 /add 에서 종류 '해야하는데'로 넣는다
+- 애매하면 첫 화면의 '한 줄로 넣기'에 내가 한 말을 그대로 넣는다
+- 우선순위는 슬라이더 아래 버튼(언젠가·낮음·보통·높음·최우선)으로 고른다. 내가 "급해"라고 하면 최우선
+- "뭐 해야 돼?"라고 물으면 첫 화면 맨 위 카드(지금 할 일)를 읽어준다
 ```
+
+피클이 넣은 항목에는 `pickle` 표시가 붙고, `/settings`에서 피클만 로그아웃시킬 수 있습니다.
+
+MCP나 HTTP 호출을 지원하는 다른 봇은 4절(MCP)이나 고정 토큰으로 3절(REST)을 쓰면 됩니다.
 
 ## 6. 폰 안에서 넣기 (서버 없이도 동작)
 
-**공유하기**: 아무 앱에서 텍스트를 공유 → "할일 배출기에 넣기". `~해야 하는데`가 들어 있으면 해야하는데로, `급`/`긴급`/`!!`가 있으면 P1로 들어갑니다.
+**공유하기**: 아무 앱에서 텍스트를 공유 → "할일 배출기에 넣기". `~해야 하는데`가 들어 있으면 해야하는데로, `급`/`긴급`/`!!`가 있으면 최우선(5), `언젠가`/`나중에`가 있으면 언젠가(1)로 들어갑니다.
 
 **인텐트 액션** (Tasker, 단축어, 온디바이스 에이전트):
 
@@ -168,7 +173,7 @@ adb shell am start -a io.github.kost0806.taskdispenser.action.ADD_ITEM \
 | `title` | String | 없으면 `text`를 자동 분류 |
 | `text` | String | 말 그대로 |
 | `kind` | String | `task` / `should_do` |
-| `priority` | Int | 1~4 |
+| `priority` | Int | 1~5 (클수록 중요) |
 | `due_at`, `scheduled_at` | String | ISO-8601 또는 YYYY-MM-DD |
 | `note` | String | |
 | `estimated_minutes` | Int | |

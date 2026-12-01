@@ -29,7 +29,7 @@ object Fmt {
 
     fun kind(kind: ItemKind): String = if (kind == ItemKind.SHOULD_DO) "해야하는데" else "할 일"
 
-    fun priority(p: Priority): String = "P${p.level} ${p.label}"
+    fun priority(p: Priority): String = "${p.label}(${p.level})"
 
     /** "일정 오늘 14:00 · 마감 12/5(금) 18:00 · 30분" */
     fun meta(item: Item, zone: ZoneId, now: Instant = Instant.now()): String {
@@ -50,9 +50,11 @@ object Fmt {
 
     @Composable
     fun priorityColor(p: Priority): Color = when (p) {
-        Priority.P1 -> MaterialTheme.colorScheme.error
-        Priority.P2 -> MaterialTheme.colorScheme.tertiary
-        Priority.P3 -> MaterialTheme.colorScheme.primary
-        Priority.P4 -> MaterialTheme.colorScheme.outline
+        // 임시 색. 디자인 시스템의 heat 토큰으로 교체 예정.
+        Priority.TOP -> MaterialTheme.colorScheme.error
+        Priority.HIGH -> MaterialTheme.colorScheme.tertiary
+        Priority.NORMAL -> MaterialTheme.colorScheme.primary
+        Priority.LOW -> MaterialTheme.colorScheme.secondary
+        Priority.SOMEDAY -> MaterialTheme.colorScheme.outline
     }
 }

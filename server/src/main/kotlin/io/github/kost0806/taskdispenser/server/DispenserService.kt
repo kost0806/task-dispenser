@@ -14,6 +14,7 @@ import io.github.kost0806.taskdispenser.core.api.toDto
 import io.github.kost0806.taskdispenser.core.api.toItem
 import io.github.kost0806.taskdispenser.core.capture.QuickCapture
 import io.github.kost0806.taskdispenser.core.dispense.Dispenser
+import io.github.kost0806.taskdispenser.core.dispense.ScoredItem
 import io.github.kost0806.taskdispenser.core.model.Item
 import io.github.kost0806.taskdispenser.core.model.ItemKind
 import io.github.kost0806.taskdispenser.core.model.ItemStatus
@@ -72,7 +73,7 @@ class DispenserService(
             .filter { status == null || it.status == status }
             .sortedWith(
                 compareBy<Item, Instant?>(nullsLast<Instant>()) { it.scheduledAt ?: it.dueAt }
-                    .thenBy { it.priority.level }
+                    .thenByDescending { it.priority.level } // 숫자가 클수록 중요
                     .thenByDescending { it.createdAt },
             )
             .take(limit.coerceIn(1, 500))
@@ -86,11 +87,41 @@ class DispenserService(
 
     fun delete(id: String): Item = mutate(id) { it.markDeleted(now()) }
 
-    fun next(count: Int = 1): NextResponse {
+    fun drop(id: String): Item = mutate(id) { it.drop(now()) }
+
+    fun reopen(id: String): Item = mutate(id) { it.reopen(now()) }
+
+    /** 끝낸 것(완료 + 그만둔 것), 최근 순. */
+    fun listFinished(limit: Int = 100): List<Item> =
+        store.all()
+            .filter { !it.deleted && it.status != ItemStatus.OPEN }
+            .sortedByDescending { it.completedAt ?: it.updatedAt }
+            .take(limit.coerceIn(1, 500))
+
+    /** 화면(웹)용 배출 결과. */
+    data class Snapshot(
+        val now: Instant,
+        val ranked: List<ScoredItem>,
+        val upcoming: List<Item>,
+        val reviewCount: Int,
+    )
+
+    fun snapshot(count: Int = 6): Snapshot {
         val now = now()
         val all = store.all()
-        val ranked = dispenser.rank(all, now).take(count.coerceIn(1, 20))
-        val upcoming = dispenser.upcoming(all, now, Duration.ofHours(24)).take(5)
+        return Snapshot(
+            now = now,
+            ranked = dispenser.rank(all, now).take(count.coerceIn(1, 50)),
+            upcoming = dispenser.upcoming(all, now, Duration.ofHours(24)).take(5),
+            reviewCount = all.count { it.isActive && it.needsReview },
+        )
+    }
+
+    fun next(count: Int = 1): NextResponse {
+        val snap = snapshot(count.coerceIn(1, 20))
+        val now = snap.now
+        val ranked = snap.ranked
+        val upcoming = snap.upcoming
         val message = when {
             ranked.isNotEmpty() -> "지금 할 일: ${ItemCommands.summarize(ranked.first().item, zone)}"
             upcoming.isNotEmpty() -> "지금 당장 할 일은 없어요. 다음 일정: ${ItemCommands.summarize(upcoming.first(), zone)}"

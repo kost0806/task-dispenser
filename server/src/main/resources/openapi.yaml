@@ -5,7 +5,8 @@ info:
   description: |
     개인 할 일 배출기의 봇용 API입니다. 피클 같은 AI 봇이 할 일을 넣고 "다음 할 일"을 꺼낼 수 있습니다.
 
-    - 인증: `Authorization: Bearer <토큰>` (서버의 DISPENSER_TOKENS 에 등록된 토큰. 토큰 이름이 항목의 `source`가 됩니다)
+    - 인증: `Authorization: Bearer <토큰>` — 고정 토큰(DISPENSER_TOKENS) 또는 `POST /v1/auth/login` 으로 받은 토큰.
+      브라우저로 /login 에 로그인했다면 같은 쿠키로도 호출할 수 있습니다. 토큰/기기 이름이 항목의 `source`가 됩니다.
     - 시각: 시간대 포함 ISO-8601 (`2026-12-05T18:00:00+09:00`). 날짜만(`2026-12-05`) 주면 마감은 그날 23:59, 일정은 09:00.
       "내일 오후 3시" 같은 자연어는 봇이 직접 계산해서 보내야 합니다.
     - 종류(kind): `task`(마감·일정이 있는 일) / `should_do`(“운동해야 하는데” 같은 기한 없는 다짐)
@@ -21,6 +22,39 @@ paths:
       security: []
       responses:
         "200": { description: OK }
+  /v1/auth/login:
+    post:
+      summary: 비밀번호 로그인 → Bearer 토큰 발급 (앱용)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+                device: { type: string, description: "기기 이름. 이 토큰으로 만든 항목의 source", example: "내 폰" }
+      responses:
+        "200":
+          description: 로그인 성공. 90일 동안 안 쓰면 만료되고, 쓸 때마다 연장
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  device: { type: string }
+                  session_id: { type: string }
+                  expires_at: { type: string, format: date-time }
+        "401": { description: 비밀번호 틀림 }
+        "429": { description: 여러 번 틀려서 잠김 (Retry-After 헤더) }
+  /v1/auth/logout:
+    post:
+      summary: 지금 토큰/세션 로그아웃
+      responses:
+        "204": { description: OK }
   /v1/next:
     get:
       summary: 다음 할 일 배출
@@ -77,7 +111,7 @@ paths:
             schema: { $ref: "#/components/schemas/CreateItem" }
             examples:
               task:
-                value: { title: "분기 보고서 제출", priority: 2, due_at: "2026-12-05T18:00:00+09:00" }
+                value: { title: "분기 보고서 제출", priority: 4, due_at: "2026-12-05T18:00:00+09:00" }
               schedule:
                 value: { title: "치과", scheduled_at: "2026-12-02T14:00:00+09:00", estimated_minutes: 60 }
               shouldDo:
@@ -205,7 +239,7 @@ components:
         kind: { $ref: "#/components/schemas/Kind" }
         title: { type: string }
         note: { type: string }
-        priority: { type: integer, minimum: 1, maximum: 4, description: "1=최우선 2=높음 3=보통 4=낮음" }
+        priority: { type: integer, minimum: 1, maximum: 5, description: "숫자가 클수록 중요. 1=언젠가 2=낮음 3=보통 4=높음 5=최우선" }
         due_at: { type: string, format: date-time, description: 마감 }
         scheduled_at: { type: string, format: date-time, description: 일정(시작) 시각. 이 시각 전에는 배출 안 됨 }
         estimated_minutes: { type: integer }
@@ -226,7 +260,7 @@ components:
         title: { type: string, maxLength: 200 }
         kind: { $ref: "#/components/schemas/Kind" }
         note: { type: string }
-        priority: { type: integer, minimum: 1, maximum: 4, default: 3 }
+        priority: { type: integer, minimum: 1, maximum: 5, default: 3, description: "숫자가 클수록 중요" }
         due_at: { type: string, description: "ISO-8601 또는 YYYY-MM-DD" }
         scheduled_at: { type: string, description: "ISO-8601 또는 YYYY-MM-DD" }
         estimated_minutes: { type: integer, minimum: 1, maximum: 1440 }
@@ -237,7 +271,7 @@ components:
         title: { type: string }
         kind: { $ref: "#/components/schemas/Kind" }
         note: { type: string }
-        priority: { type: integer, minimum: 1, maximum: 4 }
+        priority: { type: integer, minimum: 1, maximum: 5 }
         due_at: { type: string }
         scheduled_at: { type: string }
         estimated_minutes: { type: integer }
@@ -256,10 +290,10 @@ components:
               item: { $ref: "#/components/schemas/Item" }
               score: { type: integer }
               reasons: { type: array, items: { type: string } }
-              explanation: { type: string, example: "우선순위 P2 (+70) · 마감까지 3시간 (+110)" }
+              explanation: { type: string, example: "우선순위 높음 (+75) · 마감까지 3시간 (+110)" }
         upcoming: { type: array, items: { $ref: "#/components/schemas/Item" } }
         generated_at: { type: string, format: date-time }
-        message: { type: string, example: "지금 할 일: [할 일·P2] 분기 보고서 제출 · 마감 12/5 18:00" }
+        message: { type: string, example: "지금 할 일: [할 일·높음] 분기 보고서 제출 · 마감 12/5 18:00" }
     Error:
       type: object
       properties:

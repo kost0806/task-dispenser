@@ -9,6 +9,8 @@ import io.github.kost0806.taskdispenser.core.api.SyncPushRequest
 import io.github.kost0806.taskdispenser.core.api.SyncPushResponse
 import io.github.kost0806.taskdispenser.core.model.ItemKind
 import io.github.kost0806.taskdispenser.core.model.ItemStatus
+import io.github.kost0806.taskdispenser.server.auth.AuthService
+import io.github.kost0806.taskdispenser.server.auth.SessionStore
 import io.github.kost0806.taskdispenser.server.store.FileItemStore
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
@@ -43,14 +45,23 @@ class ServerTest {
     private val zone = ZoneId.of("Asia/Seoul")
     private val fixedNow = Instant.parse("2026-12-01T03:00:00Z") // 서울 12:00
 
+    private val password = "correct horse battery"
+
     private fun withServer(
         clock: Clock = Clock.fixed(fixedNow, ZoneOffset.UTC),
         block: suspend ApplicationTestBuilder.(HttpClient) -> Unit,
     ) = testApplication {
-        val config = ServerConfig(tokens = mapOf(pickleToken to "pickle", appToken to "app"), dataFile = null, zone = zone)
+        val config = ServerConfig(
+            tokens = mapOf(pickleToken to "pickle", appToken to "app"),
+            password = password,
+            dataFile = null,
+            zone = zone,
+        )
         val service = DispenserService(FileItemStore(null), zone, clock)
-        application { dispenserModule(config, service) }
-        block(client)
+        val auth = AuthService(config, SessionStore(null, clock), clock)
+        application { dispenserModule(config, service, auth) }
+        // 리다이렉트/쿠키를 직접 확인하려고 자동 따라가기를 끈다.
+        block(createClient { followRedirects = false })
     }
 
     private suspend fun HttpClient.postJson(path: String, body: String, token: String = pickleToken): HttpResponse =
@@ -71,13 +82,13 @@ class ServerTest {
 
     @Test
     fun `bot adds tasks and gets them dispensed in order`() = withServer { client ->
-        val created = client.postJson("/v1/items", """{"title":"보고서 제출","priority":2,"due_at":"2026-12-01T15:00:00+09:00"}""")
+        val created = client.postJson("/v1/items", """{"title":"보고서 제출","priority":4,"due_at":"2026-12-01T15:00:00+09:00"}""")
         assertEquals(HttpStatusCode.Created, created.status)
         val dto = decode<ItemDto>(created.bodyAsText())
         assertEquals("pickle", dto.source)
         assertEquals(ItemKind.TASK, dto.kind)
 
-        client.postJson("/v1/items", """{"title":"아무 때나 할 일","priority":4}""")
+        client.postJson("/v1/items", """{"title":"아무 때나 할 일","priority":1}""")
         client.postJson("/v1/items", """{"title":"운동하기","kind":"should_do"}""")
 
         val next = decode<NextResponse>(client.get("/v1/next?count=3") { bearerAuth(appToken) }.bodyAsText())
@@ -124,7 +135,7 @@ class ServerTest {
         val patched = client.patch("/v1/items/$id") {
             bearerAuth(appToken)
             contentType(ContentType.Application.Json)
-            setBody("""{"priority":1,"title":"A!"}""")
+            setBody("""{"priority":5,"title":"A!"}""")
         }
         assertEquals("A!", decode<ItemDto>(patched.bodyAsText()).title)
 
@@ -167,13 +178,13 @@ class ServerTest {
             .jsonObject["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
         assertTrue(listOf("add_task", "add_should_do", "capture", "get_next", "complete_item").all { it in tools }, tools.toString())
 
-        val add = callTool(client, "add_task", """{"title":"치과","scheduled_at":"2026-12-01T12:05:00+09:00","priority":2}""")
+        val add = callTool(client, "add_task", """{"title":"치과","scheduled_at":"2026-12-01T12:05:00+09:00","priority":4}""")
         assertEquals(false, add["isError"]!!.jsonPrimitive.boolean)
         callTool(client, "add_should_do", """{"title":"운동하기"}""")
 
         val next = callTool(client, "get_next", """{"count":2}""")
         val text = next["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
-        assertTrue(text.startsWith("지금 할 일: [할 일·P2] 치과"), text)
+        assertTrue(text.startsWith("지금 할 일: [할 일·높음] 치과"), text)
 
         val bad = callTool(client, "add_task", """{"title":"x","due_at":"모레"}""")
         assertEquals(true, bad["isError"]!!.jsonPrimitive.boolean)

@@ -71,7 +71,7 @@ class ListViewModel(private val repository: ItemRepository, val zone: ZoneId) : 
                 .sortedWith(
                     compareByDescending<Item> { it.needsReview }
                         .thenBy(nullsLast<Instant>()) { it.scheduledAt ?: it.dueAt }
-                        .thenBy { it.priority.level },
+                        .thenByDescending { it.priority.level }, // 클수록 중요
                 )
             ListTab.SHOULD_DO -> items
                 .filter { it.kind == ItemKind.SHOULD_DO && it.status == ItemStatus.OPEN }
@@ -181,7 +181,7 @@ private fun ItemRow(item: Item, zone: ZoneId, now: Instant, onClick: () -> Unit,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val meta = listOf("P${item.priority.level}", Fmt.meta(item, zone, now)).filter { it.isNotEmpty() }.joinToString(" · ")
+            val meta = listOf(Fmt.priority(item.priority), Fmt.meta(item, zone, now)).filter { it.isNotEmpty() }.joinToString(" · ")
             Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

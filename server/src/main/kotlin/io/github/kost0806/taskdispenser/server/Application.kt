@@ -6,6 +6,8 @@ import io.github.kost0806.taskdispenser.core.api.CreateItemRequest
 import io.github.kost0806.taskdispenser.core.api.ErrorResponse
 import io.github.kost0806.taskdispenser.core.api.InboxRequest
 import io.github.kost0806.taskdispenser.core.api.ItemListResponse
+import io.github.kost0806.taskdispenser.core.api.LoginRequest
+import io.github.kost0806.taskdispenser.core.api.LoginResponse
 import io.github.kost0806.taskdispenser.core.api.SnoozeRequest
 import io.github.kost0806.taskdispenser.core.api.SyncPushRequest
 import io.github.kost0806.taskdispenser.core.api.UpdateItemRequest
@@ -13,19 +15,26 @@ import io.github.kost0806.taskdispenser.core.api.ValidationException
 import io.github.kost0806.taskdispenser.core.api.toDto
 import io.github.kost0806.taskdispenser.core.model.ItemKind
 import io.github.kost0806.taskdispenser.core.model.ItemStatus
+import io.github.kost0806.taskdispenser.core.time.FlexibleTime
+import io.github.kost0806.taskdispenser.server.auth.AuthService
+import io.github.kost0806.taskdispenser.server.auth.DispenserPrincipal
+import io.github.kost0806.taskdispenser.server.auth.SESSION_COOKIE
+import io.github.kost0806.taskdispenser.server.auth.clientKey
+import io.github.kost0806.taskdispenser.server.auth.setSessionCookie
 import io.github.kost0806.taskdispenser.server.mcp.McpHandler
+import io.github.kost0806.taskdispenser.server.web.webRoutes
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.auth.HttpAuthHeader
-import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.auth.Authentication
-import io.ktor.server.auth.UserIdPrincipal
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.bearer
+import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.auth.principal
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.calllogging.CallLogging
@@ -34,6 +43,8 @@ import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.receiveText
+import io.ktor.server.request.userAgent
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.delete
@@ -45,9 +56,14 @@ import io.ktor.server.routing.routing
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import org.slf4j.event.Level
-import java.security.MessageDigest
 
-fun Application.dispenserModule(config: ServerConfig, service: DispenserService) {
+/** Bearer 토큰(고정 토큰 또는 앱 로그인 토큰). */
+const val AUTH_BEARER = "bearer"
+
+/** 브라우저 로그인 쿠키(피클 등 브라우저 에이전트). */
+const val AUTH_COOKIE = "cookie"
+
+fun Application.dispenserModule(config: ServerConfig, service: DispenserService, auth: AuthService) {
     val mcp = McpHandler(service)
 
     install(ContentNegotiation) { json(ApiJson) }
@@ -73,7 +89,7 @@ fun Application.dispenserModule(config: ServerConfig, service: DispenserService)
     }
 
     install(Authentication) {
-        bearer("api") {
+        bearer(AUTH_BEARER) {
             realm = "task-dispenser"
             if (config.allowQueryToken) {
                 authHeader { call ->
@@ -81,30 +97,60 @@ fun Application.dispenserModule(config: ServerConfig, service: DispenserService)
                         ?: call.request.parseAuthorizationHeader()
                 }
             }
-            authenticate { credential ->
-                val given = credential.token.toByteArray()
-                config.tokens.entries
-                    .firstOrNull { (token, _) -> MessageDigest.isEqual(token.toByteArray(), given) }
-                    ?.let { UserIdPrincipal(it.value) }
+            authenticate { credential -> auth.resolveBearer(credential.token) }
+        }
+        // 로그인 쿠키가 있으면 JSON API 도 그대로 쓸 수 있다 (브라우저에서 /v1/next 를 열면 JSON).
+        provider(AUTH_COOKIE) {
+            authenticate { context ->
+                val call = context.call
+                val token = call.request.cookies[SESSION_COOKIE] ?: return@authenticate
+                val resolved = auth.resolveCookie(token) ?: return@authenticate
+                if (resolved.renewed) call.setSessionCookie(token, auth.sessions.ttlSeconds, config)
+                context.principal(DispenserPrincipal(resolved.record.label, resolved.record))
             }
         }
     }
 
     routing {
-        get("/") {
-            call.respondText(
-                "task-dispenser API. 문서: /openapi.yaml · MCP: POST /mcp · 상태: /v1/health",
-                ContentType.Text.Plain,
-            )
-        }
         get("/v1/health") { call.respond(mapOf("status" to "ok")) }
         get("/openapi.yaml") {
             val spec = this::class.java.classLoader.getResource("openapi.yaml")?.readText()
             if (spec == null) call.respond(HttpStatusCode.NotFound) else call.respondText(spec, ContentType.parse("application/yaml"))
         }
 
-        authenticate("api") {
+        // 앱 등 API 클라이언트용 비밀번호 로그인 → Bearer 토큰 발급
+        post("/v1/auth/login") {
+            val req = call.receiveJson(LoginRequest.serializer())
+            when (val r = auth.login(req.password, req.device, "api", call.clientKey(), call.request.userAgent())) {
+                is AuthService.LoginResult.Success -> call.respond(
+                    LoginResponse(
+                        token = r.token,
+                        device = r.record.label,
+                        sessionId = r.record.id,
+                        expiresAt = FlexibleTime.format(auth.sessions.expiresAt(r.record), service.zone),
+                    ),
+                )
+                AuthService.LoginResult.WrongPassword ->
+                    call.respond(HttpStatusCode.Unauthorized, ErrorResponse("invalid_password", "비밀번호가 맞지 않아요"))
+                is AuthService.LoginResult.Locked -> {
+                    call.response.header(HttpHeaders.RetryAfter, r.retryAfter.seconds.toString())
+                    call.respond(
+                        HttpStatusCode.TooManyRequests,
+                        ErrorResponse("too_many_attempts", "비밀번호를 여러 번 틀렸어요. ${r.retryAfter.toMinutes() + 1}분 뒤에 다시 해주세요"),
+                    )
+                }
+                AuthService.LoginResult.Disabled ->
+                    call.respond(HttpStatusCode.Forbidden, ErrorResponse("login_disabled", "서버에 DISPENSER_PASSWORD 가 설정되지 않았어요"))
+            }
+        }
+
+        authenticate(AUTH_BEARER, AUTH_COOKIE) {
             route("/v1") {
+                post("/auth/logout") {
+                    call.principal<DispenserPrincipal>()?.session?.let { auth.sessions.revoke(it.id) }
+                    call.respond(HttpStatusCode.NoContent)
+                }
+
                 get("/next") {
                     val count = call.request.queryParameters["count"]?.toIntOrNull() ?: 1
                     call.respond(service.next(count))
@@ -170,10 +216,13 @@ fun Application.dispenserModule(config: ServerConfig, service: DispenserService)
             // 서버 → 클라이언트 SSE 스트림은 제공하지 않는다 (Streamable HTTP 스펙상 405 허용).
             get("/mcp") { call.respond(HttpStatusCode.MethodNotAllowed) }
         }
+
+        // 사람과 브라우저 에이전트(피클)용 웹 화면: /, /login, /add, /items, /settings, /help
+        webRoutes(service, auth, config)
     }
 }
 
-private fun ApplicationCall.sourceName(): String = principal<UserIdPrincipal>()?.name ?: "api"
+private fun ApplicationCall.sourceName(): String = principal<DispenserPrincipal>()?.name ?: "api"
 
 private fun ApplicationCall.idParam(): String = parameters["id"] ?: throw ValidationException("id가 필요합니다")
 

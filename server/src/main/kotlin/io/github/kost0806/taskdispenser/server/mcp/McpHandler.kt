@@ -231,6 +231,7 @@ class McpHandler(private val service: DispenserService) {
             사용자의 할 일 배출기(task-dispenser)입니다.
             - 마감/일정이 있는 구체적인 일은 add_task, "운동해야 하는데" 같은 막연한 다짐은 add_should_do 로 넣으세요.
             - 분류가 애매하면 capture 에 사용자가 한 말을 그대로 넣으세요.
+            - 우선순위(priority)는 1~5이고 숫자가 클수록 중요합니다(5=최우선, 3=보통). 사용자가 "급해/중요해"라고 하면 4~5.
             - 시각은 반드시 시간대 포함 ISO-8601(예: 2026-12-05T18:00:00+09:00)로 바꿔서 넣으세요. "내일 오후 3시" 같은 표현은 직접 계산하세요.
             - "다음에 뭐 해?"에는 get_next 결과의 첫 항목을 알려주세요.
         """.trimIndent()

@@ -16,9 +16,9 @@ object McpTools {
     private const val TIME_HINT =
         "시간대 포함 ISO-8601 (예: 2026-12-05T18:00:00+09:00). 날짜만(YYYY-MM-DD) 주면 마감은 그날 23:59, 일정은 09:00으로 봅니다."
 
-    private val priority = prop("integer", "우선순위 1=최우선, 2=높음, 3=보통(기본), 4=낮음") {
+    private val priority = prop("integer", "우선순위 1~5, 숫자가 클수록 중요: 1=언젠가, 2=낮음, 3=보통(기본), 4=높음, 5=최우선") {
         put("minimum", 1)
-        put("maximum", 4)
+        put("maximum", 5)
     }
     private val id = prop("string", "항목 id (get_next / list_items 결과에 있음)")
     private val title = prop("string", "짧은 제목. 예: '분기 보고서 제출', '운동하기'")

@@ -30,19 +30,25 @@ enum class ItemStatus {
     DROPPED,
 }
 
+/**
+ * 우선순위 5단계. **숫자가 클수록 중요하다** — 슬라이더 왼쪽(1, 언젠가)에서 오른쪽(5, 최우선)으로.
+ */
 enum class Priority(val level: Int, val label: String) {
-    P1(1, "최우선"),
-    P2(2, "높음"),
-    P3(3, "보통"),
-    P4(4, "낮음"),
+    SOMEDAY(1, "언젠가"),
+    LOW(2, "낮음"),
+    NORMAL(3, "보통"),
+    HIGH(4, "높음"),
+    TOP(5, "최우선"),
     ;
 
     companion object {
-        val DEFAULT = P3
+        val DEFAULT = NORMAL
+        const val MIN_LEVEL = 1
+        const val MAX_LEVEL = 5
 
         fun fromLevel(level: Int): Priority =
             entries.firstOrNull { it.level == level }
-                ?: throw IllegalArgumentException("priority는 1~4 사이여야 합니다 (받은 값: $level)")
+                ?: throw IllegalArgumentException("priority는 1(언젠가)~5(최우선) 사이여야 합니다 (받은 값: $level)")
     }
 }
 

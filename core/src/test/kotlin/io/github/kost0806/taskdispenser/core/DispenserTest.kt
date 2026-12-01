@@ -19,7 +19,7 @@ class DispenserTest {
     private fun item(
         id: String,
         kind: ItemKind = ItemKind.TASK,
-        priority: Priority = Priority.P3,
+        priority: Priority = Priority.NORMAL,
         dueIn: Duration? = null,
         scheduledIn: Duration? = null,
         createdAgo: Duration = Duration.ofHours(1),
@@ -38,7 +38,7 @@ class DispenserTest {
 
     @Test
     fun `higher priority wins when there are no dates`() {
-        val ranked = dispenser.rank(listOf(item("low", priority = Priority.P4), item("high", priority = Priority.P1)), now)
+        val ranked = dispenser.rank(listOf(item("low", priority = Priority.LOW), item("high", priority = Priority.TOP)), now)
         assertEquals(listOf("high", "low"), ranked.map { it.item.id })
     }
 
@@ -46,8 +46,8 @@ class DispenserTest {
     fun `imminent deadline beats higher priority far deadline`() {
         val ranked = dispenser.rank(
             listOf(
-                item("p1-next-week", priority = Priority.P1, dueIn = Duration.ofDays(7)),
-                item("p3-in-2h", priority = Priority.P3, dueIn = Duration.ofHours(2)),
+                item("p1-next-week", priority = Priority.TOP, dueIn = Duration.ofDays(7)),
+                item("p3-in-2h", priority = Priority.NORMAL, dueIn = Duration.ofHours(2)),
             ),
             now,
         )
@@ -58,9 +58,9 @@ class DispenserTest {
     fun `overdue task comes before everything except current schedule`() {
         val ranked = dispenser.rank(
             listOf(
-                item("p1", priority = Priority.P1),
-                item("overdue", priority = Priority.P4, dueIn = Duration.ofHours(-3)),
-                item("meeting-now", priority = Priority.P4, scheduledIn = Duration.ofMinutes(5)),
+                item("p1", priority = Priority.TOP),
+                item("overdue", priority = Priority.LOW, dueIn = Duration.ofHours(-3)),
+                item("meeting-now", priority = Priority.LOW, scheduledIn = Duration.ofMinutes(5)),
             ),
             now,
         )
@@ -86,11 +86,11 @@ class DispenserTest {
 
     @Test
     fun `should-do yields to same-priority task but rises as it gets stale`() {
-        val task = item("task", priority = Priority.P3)
-        val freshShould = item("exercise", kind = ItemKind.SHOULD_DO, priority = Priority.P3, createdAgo = Duration.ofHours(1))
+        val task = item("task", priority = Priority.NORMAL)
+        val freshShould = item("exercise", kind = ItemKind.SHOULD_DO, priority = Priority.NORMAL, createdAgo = Duration.ofHours(1))
         assertEquals("task", dispenser.next(listOf(task, freshShould), now)?.item?.id)
 
-        val staleShould = item("exercise", kind = ItemKind.SHOULD_DO, priority = Priority.P3, createdAgo = Duration.ofDays(5))
+        val staleShould = item("exercise", kind = ItemKind.SHOULD_DO, priority = Priority.NORMAL, createdAgo = Duration.ofDays(5))
         assertEquals("exercise", dispenser.next(listOf(task, staleShould), now)?.item?.id)
     }
 
@@ -109,15 +109,15 @@ class DispenserTest {
 
     @Test
     fun `skip ids exclude items for the current session`() {
-        val items = listOf(item("a", priority = Priority.P1), item("b", priority = Priority.P2))
+        val items = listOf(item("a", priority = Priority.TOP), item("b", priority = Priority.HIGH))
         assertEquals("b", dispenser.next(items, now, skipIds = setOf("a"))?.item?.id)
     }
 
     @Test
     fun `reasons explain the score`() {
-        val scored = dispenser.score(item("x", priority = Priority.P1, dueIn = Duration.ofHours(3)), now)!!
+        val scored = dispenser.score(item("x", priority = Priority.TOP, dueIn = Duration.ofHours(3)), now)!!
         val text = scored.explain()
-        assertTrue("우선순위 P1 (+100)" in text, text)
+        assertTrue("우선순위 최우선 (+100)" in text, text)
         assertTrue("마감까지 3시간" in text, text)
     }
 }

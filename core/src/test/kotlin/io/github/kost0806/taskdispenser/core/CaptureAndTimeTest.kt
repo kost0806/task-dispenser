@@ -35,8 +35,11 @@ class CaptureAndTimeTest {
     fun `capture cleans interjections and detects urgency`() {
         val r = QuickCapture.classify("아 운동해야 하는데...")
         assertEquals("운동해야 하는데", r.title)
-        assertEquals(Priority.P1, QuickCapture.classify("급 세금계산서 발행").priority)
-        assertEquals(Priority.P3, QuickCapture.classify("월급 들어왔는지 확인").priority)
+        assertEquals(Priority.TOP, QuickCapture.classify("급 세금계산서 발행").priority)
+        assertEquals(Priority.NORMAL, QuickCapture.classify("월급 들어왔는지 확인").priority)
+        val someday = QuickCapture.classify("언젠가 기타 배우고 싶다")
+        assertEquals(Priority.SOMEDAY, someday.priority)
+        assertEquals(ItemKind.SHOULD_DO, someday.kind)
     }
 
     @Test
@@ -51,18 +54,18 @@ class CaptureAndTimeTest {
     fun `create validates and applies defaults`() {
         val item = ItemCommands.create(CreateItemRequest(title = "  보고서  "), now, seoul, "pickle")
         assertEquals("보고서", item.title)
-        assertEquals(Priority.P3, item.priority)
+        assertEquals(Priority.NORMAL, item.priority)
         assertEquals("pickle", item.source)
         assertFailsWith<ValidationException> { ItemCommands.create(CreateItemRequest(title = " "), now, seoul, "x") }
-        assertFailsWith<ValidationException> { ItemCommands.create(CreateItemRequest(title = "a", priority = 9), now, seoul, "x") }
+        assertFailsWith<ValidationException> { ItemCommands.create(CreateItemRequest(title = "a", priority = 6), now, seoul, "x") }
         assertFailsWith<ValidationException> { ItemCommands.create(CreateItemRequest(title = "a", dueAt = "언젠가"), now, seoul, "x") }
     }
 
     @Test
     fun `update can clear fields`() {
         val item = ItemCommands.create(CreateItemRequest(title = "a", dueAt = "2026-12-05"), now, seoul, "app")
-        val updated = ItemCommands.update(item, UpdateItemRequest(priority = 1, clear = listOf("due_at")), now, seoul)
-        assertEquals(Priority.P1, updated.priority)
+        val updated = ItemCommands.update(item, UpdateItemRequest(priority = 5, clear = listOf("due_at")), now, seoul)
+        assertEquals(Priority.TOP, updated.priority)
         assertNull(updated.dueAt)
     }
 

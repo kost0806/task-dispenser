@@ -16,10 +16,11 @@ import kotlin.math.roundToInt
  */
 data class DispenserConfig(
     val priorityPoints: Map<Priority, Double> = mapOf(
-        Priority.P1 to 100.0,
-        Priority.P2 to 70.0,
-        Priority.P3 to 40.0,
-        Priority.P4 to 20.0,
+        Priority.TOP to 100.0,
+        Priority.HIGH to 75.0,
+        Priority.NORMAL to 50.0,
+        Priority.LOW to 30.0,
+        Priority.SOMEDAY to 10.0,
     ),
     /** 해야하는데는 같은 우선순위의 테스크보다 한 발 양보한다. */
     val shouldDoPriorityFactor: Double = 0.5,
@@ -49,7 +50,7 @@ data class ScoreReason(val label: String, val points: Double)
 data class ScoredItem(val item: Item, val score: Double, val reasons: List<ScoreReason>) {
     val scoreInt: Int get() = score.roundToInt()
 
-    /** "우선순위 P1 (+100) · 마감까지 3시간 (+110)" 형태의 설명. */
+    /** "우선순위 최우선 (+100) · 마감까지 3시간 (+110)" 형태의 설명. */
     fun explain(): String = reasons.joinToString(" · ") { r ->
         val sign = if (r.points >= 0) "+" else ""
         "${r.label} ($sign${r.points.roundToInt()})"
@@ -112,9 +113,9 @@ class Dispenser(
         // 1) 우선순위
         val base = config.priorityPoints.getValue(item.priority)
         if (item.kind == ItemKind.SHOULD_DO) {
-            reasons += ScoreReason("해야하는데 · 우선순위 P${item.priority.level}", base * config.shouldDoPriorityFactor)
+            reasons += ScoreReason("해야하는데 · 우선순위 ${item.priority.label}", base * config.shouldDoPriorityFactor)
         } else {
-            reasons += ScoreReason("우선순위 P${item.priority.level}", base)
+            reasons += ScoreReason("우선순위 ${item.priority.label}", base)
         }
 
         // 2) 일정 시각
