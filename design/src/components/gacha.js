@@ -33,13 +33,17 @@ export function weightedPick(pool, rand = Math.random()) {
 }
 
 // 돔 안 캡슐 자리 (아래쪽부터 쌓인 모양). x, y 는 %, r 은 기울기.
+// 유리 통 안 캡슐 자리(x%, y%, 회전). 진짜 기계처럼 바닥부터 쌓인다.
 const SLOTS = [
-  [28, 74, -20], [50, 79, 10], [72, 74, 30], [39, 61, 40], [61, 62, -15],
-  [22, 56, 15], [78, 57, -35], [50, 47, 5], [33, 43, -30], [67, 44, 25], [50, 31, -10],
+  [29, 80, -20], [50, 85, 10], [71, 80, 30], [39, 67, 40], [61, 68, -15],
+  [21, 63, 15], [79, 64, -35], [50, 53, 5], [32, 50, -30], [68, 51, 25], [50, 38, -10],
 ];
 
-/** 뽑기 기계. capsules 는 기계 안 캡슐들({level, kind}). out 은 배출구에 나온 캡슐. */
-export function Machine({ capsules = [], out, turning = false, disabled = false, plate = '지금 뭐해?' } = {}) {
+/**
+ * 뽑기 기계(가챠 머신). capsules 는 기계 안 캡슐들({level, kind}). out 은 꺼내는 곳에 나온 캡슐.
+ * 위에서부터: 뚜껑 → 유리 통(캡슐) → 이음 고리 → 몸통(돌림 손잡이 · 동전 넣는 곳 · 꺼내는 곳) → 받침. 글자는 없다.
+ */
+export function Machine({ capsules = [], out, turning = false, disabled = false } = {}) {
   const pile = capsules
     .slice(0, SLOTS.length)
     .map((c, i) => {
@@ -49,12 +53,15 @@ export function Machine({ capsules = [], out, turning = false, disabled = false,
     .join('');
   // 기계는 그림이다(aria-hidden). 뽑기는 글자가 있는 "돌려서 뽑기" 버튼으로 한다(아이콘만 있는 버튼 없음).
   return `<div class="${cx('td-machine', turning && 'is-turning', !capsules.length && 'is-empty', disabled && 'is-disabled')}" data-td-machine aria-hidden="true">
+  <span class="td-machine__cap"></span>
   <div class="td-machine__dome"><span class="td-machine__pile">${pile}</span></div>
+  <span class="td-machine__collar"></span>
   <div class="td-machine__body">
-    <span class="td-machine__plate">${esc(plate)}</span>
     <span class="td-machine__knob"><span></span></span>
+    <span class="td-machine__slot"></span>
     <span class="td-machine__chute">${out ? Capsule({ level: out.level, kind: out.kind, size: 'sm' }) : ''}</span>
   </div>
+  <span class="td-machine__foot"></span>
 </div>`;
 }
 
@@ -191,7 +198,7 @@ export function MachineStrip({ capsules = [] } = {}) {
 /** 빈 기계. */
 export function EmptyMachine({ nextSchedule } = {}) {
   return `<section class="td-stage td-stage--empty" aria-labelledby="empty-title">
-  ${Machine({ capsules: [], disabled: true, plate: '비었어요' })}
+  ${Machine({ capsules: [], disabled: true })}
   <h2 class="td-stage__title" id="empty-title">뽑을 캡슐이 없어요</h2>
   <p class="td-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'} 새 할 일은 아래 캡슐 넣기로 넣어요.</p>
 </section>`;

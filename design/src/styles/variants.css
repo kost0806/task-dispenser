@@ -198,9 +198,8 @@
 .vb-base {
   width: 236px; min-height: 88px; margin-top: -22px; padding: 26px 0 12px; border: 3px solid var(--vb-line); border-radius: 18px;
   background: var(--vb-line); color: var(--vb-bg);
-  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; align-items: center; justify-items: center; row-gap: 6px;
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center;
 }
-.vb-plate { grid-column: 1 / -1; font: 900 12px/1 var(--td-font-sans); letter-spacing: 0.04em; }
 .vb-knob { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--vb-bg); background: var(--vb-paper); display: grid; place-items: center; }
 .vb-knob i { width: 24px; height: 8px; border-radius: 4px; background: var(--vb-ink); }
 .vb-chute { width: 60px; height: 34px; border: 3px solid var(--vb-bg); border-radius: 12px; }

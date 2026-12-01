@@ -126,7 +126,7 @@ export function BrutalBefore() {
     headline: '뭐 할지<br>뽑아 볼까요?',
     machine: `<div class="vb-machine">
         <div class="vb-dome"><div class="vb-pile">${pile('vb-cap')}</div></div>
-        <div class="vb-base"><span class="vb-plate">지금 뭐해?</span><span class="vb-knob"><i></i></span><span class="vb-chute"></span></div>
+        <div class="vb-base"><span class="vb-knob"><i></i></span><span class="vb-chute"></span></div>
       </div>
       <span class="vb-sticker">후보 ${POOL}개</span>`,
   });

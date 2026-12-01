@@ -61,7 +61,7 @@ design/
 | 캡슐·별 | 없음. 우선순위는 "4 높음"처럼 글자로 | `Capsule(level, open)`: `Canvas` 반원 두 개 + 이음선, `Stars(level)` |
 | 우선순위 표시 | 글자 "4 높음" | `PriorityMark(level)` |
 | 우선순위 고르기 | 라디오 5개 `PriorityRadios` (`name=priority`, 1~5) | M3 `Slider(valueRange = 1f..5f, steps = 3)`, 트랙 색 = 캡슐 색, 아래 눈금 `TextButton` 5개 |
-| 뽑기 기계 | 없음. "뽑기" 버튼 하나 (`data-action=draw`) | `Machine`: `Canvas` 돔 + 캡슐 더미, 손잡이 회전 애니메이션 |
+| 뽑기 기계 | 없음. "뽑기" 버튼 하나 (`data-action=draw`) | `Machine`: 가챠 머신 그림(뚜껑 · 유리 통과 캡슐 더미 · 이음 고리 · 몸통의 돌림 손잡이·동전 넣는 곳·꺼내는 문 · 받침). 글자 없음, 누르는 곳 아님. 뽑을 때 손잡이 회전·통 흔들림·캡슐 떨어짐 |
 | 뽑은 캡슐 | `section#now` + 정의 목록 `dl.td-bot__dl` (종류·우선순위·마감·뽑힌 이유·다시 뽑기 남은 횟수) | `DrawResult`: `Column`, 카드 없이. 캡슐 뒤 `Brush.radialGradient` 빛 |
 | 후보·확률 | 정의 목록 "뽑힌 이유" 한 줄 (봇은 다이얼로그 없이 바로 읽는다) | "왜 이렇게 나왔나요?" `TextButton` → `AlertDialog` 안 `PoolList`·점수 내역 |
 | 미루기 | `<select name=preset>` + "미루기" 버튼 | `DropdownMenu` (또는 `ModalBottomSheet`) |
