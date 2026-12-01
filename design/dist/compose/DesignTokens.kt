@@ -1,5 +1,4 @@
 // 지금 뭐해? 디자인 토큰 — tokens/tokens.json 에서 생성됨. 직접 고치지 말고 npm run tokens 로 다시 만드세요.
-// 앱으로 옮길 때 이 파일을 app/src/main/kotlin/.../app/ui/theme/ 에 복사한다.
 package io.github.kost0806.taskdispenser.app.ui.theme
 
 import androidx.compose.ui.graphics.Color

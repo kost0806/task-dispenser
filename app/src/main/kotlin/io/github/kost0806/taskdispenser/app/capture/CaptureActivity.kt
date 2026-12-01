@@ -1,91 +1,99 @@
 package io.github.kost0806.taskdispenser.app.capture
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
-import androidx.lifecycle.lifecycleScope
-import io.github.kost0806.taskdispenser.app.TaskDispenserApp
-import io.github.kost0806.taskdispenser.core.api.CreateItemRequest
-import io.github.kost0806.taskdispenser.core.api.ItemCommands
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.firestore
+import io.github.kost0806.taskdispenser.app.data.Backend
+import io.github.kost0806.taskdispenser.app.data.Repository
+import io.github.kost0806.taskdispenser.core.model.Item
+import io.github.kost0806.taskdispenser.core.model.ItemFactory
+import io.github.kost0806.taskdispenser.core.model.ItemInput
 import io.github.kost0806.taskdispenser.core.model.ItemKind
-import kotlinx.coroutines.launch
+import io.github.kost0806.taskdispenser.core.model.ValidationException
+import io.github.kost0806.taskdispenser.core.time.FlexibleTime
+import kotlinx.datetime.Clock
 
 /**
- * 화면 없이 항목을 받아 넣고 바로 닫히는 액티비티 (온디바이스 입력 API).
- *
- * 1) 공유하기 (ACTION_SEND, text/plain): 텍스트를 자동 분류해서 넣는다.
- *
- * 2) 명시적 액션 [ACTION_ADD_ITEM] — Tasker, 단축어, 온디바이스 에이전트용:
- * ```
- * adb shell am start -a io.github.kost0806.taskdispenser.action.ADD_ITEM \
- *   --es title "보고서 제출" --es kind task --ei priority 2 --es due_at 2026-12-05T18:00:00+09:00
- * ```
- *  - `title` 이 없으면 `text` 를 자동 분류(공유하기와 동일)
- *  - extras: title, text, kind(task|should_do), priority(1~4), due_at, scheduled_at, note, estimated_minutes, source
+ * 화면 없이 받아서 넣고 닫는다. docs/API.md §4.
+ * 1) 다른 앱의 공유하기(텍스트) → 한 줄로 넣기와 같은 규칙으로 분류, "확인 필요"
+ * 2) io.github.kost0806.taskdispenser.action.ADD_ITEM (Tasker·단축어·온디바이스 에이전트)
+ * Firestore 캐시에 바로 쓰고, 인터넷이 없으면 연결될 때 올라간다.
  */
-class CaptureActivity : ComponentActivity() {
-
+class CaptureActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val incoming = intent
-        lifecycleScope.launch {
-            val message = try {
-                handle(incoming)
-            } catch (e: Exception) {
-                "추가하지 못했어요: ${e.message}"
-            }
-            Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
-            finish()
-        }
+        Toast.makeText(applicationContext, handle(intent), Toast.LENGTH_SHORT).show()
+        finish()
     }
 
-    private suspend fun handle(intent: Intent): String {
-        val container = (application as TaskDispenserApp).container
-        val repo = container.repository
-        return when (intent.action) {
-            Intent.ACTION_SEND -> {
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
-                    ?: throw IllegalArgumentException("공유된 텍스트가 없어요")
-                val item = repo.capture(text, source = "share")
-                "📥 넣었어요: ${item.title}"
-            }
-            ACTION_ADD_ITEM -> {
-                val source = intent.getStringExtra(EXTRA_SOURCE)?.takeIf { it.isNotBlank() } ?: "intent"
-                val title = intent.getStringExtra(EXTRA_TITLE)
-                if (title.isNullOrBlank()) {
-                    val text = intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() }
-                        ?: throw IllegalArgumentException("title 또는 text 가 필요해요")
-                    "📥 넣었어요: ${repo.capture(text, source).title}"
-                } else {
-                    val req = CreateItemRequest(
-                        title = title,
-                        kind = if (intent.getStringExtra(EXTRA_KIND) == "should_do") ItemKind.SHOULD_DO else ItemKind.TASK,
-                        priority = intent.getIntExtra(EXTRA_PRIORITY, 3),
-                        dueAt = intent.getStringExtra(EXTRA_DUE_AT),
-                        scheduledAt = intent.getStringExtra(EXTRA_SCHEDULED_AT),
-                        note = intent.getStringExtra(EXTRA_NOTE),
-                        estimatedMinutes = intent.getIntExtra(EXTRA_ESTIMATED_MINUTES, 0).takeIf { it > 0 },
-                    )
-                    val item = ItemCommands.create(req, repo.now(), container.zone, source)
-                    repo.insert(item)
-                    "✅ 넣었어요: ${ItemCommands.summarize(item, container.zone)}"
+    private fun handle(intent: Intent?): String {
+        if (intent == null) return "받은 내용이 없어요."
+        if (!Backend.isConfigured(this)) return "Firebase 설정이 아직 안 됐어요. 앱을 열어 안내를 봐 주세요."
+        val user = Firebase.auth.currentUser
+        if (user == null || user.isAnonymous) return "먼저 앱을 열어 구글 계정으로 들어가 주세요."
+
+        val repo = Repository(Firebase.firestore, user.uid)
+        val now = Clock.System.now()
+        val item: Item = try {
+            when (intent.action) {
+                Intent.ACTION_SEND -> {
+                    val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+                    if (text.isEmpty()) return "공유한 글이 비어 있어요."
+                    ItemFactory.fromCapture(repo.newId(), text.take(2000), now, source = "share")
                 }
+                ACTION_ADD_ITEM -> fromExtras(intent, repo.newId(), now)
+                else -> return "모르는 요청이에요."
             }
-            else -> throw IllegalArgumentException("지원하지 않는 요청: ${intent.action}")
+        } catch (e: ValidationException) {
+            return e.message ?: "넣지 못했어요."
+        }
+        val app = applicationContext
+        repo.put(item) { Toast.makeText(app, "넣지 못했어요. 앱을 열어 로그인 상태를 확인해 주세요.", Toast.LENGTH_LONG).show() }
+        return "기계에 넣었어요: ${item.title}"
+    }
+
+    private fun fromExtras(intent: Intent, id: String, now: kotlinx.datetime.Instant): Item {
+        val source = intent.getStringExtra("source")?.trim()?.take(40)?.ifEmpty { null } ?: "intent"
+        val title = intent.getStringExtra("title")?.trim().orEmpty()
+        if (title.isEmpty()) {
+            val text = intent.getStringExtra("text")?.trim().orEmpty()
+            if (text.isEmpty()) throw ValidationException("title 이나 text 중 하나는 있어야 해요.")
+            return ItemFactory.fromCapture(id, text, now, source)
+        }
+        val priority = if (intent.hasExtra("priority")) intent.intOrString("priority") else null
+        val minutes = if (intent.hasExtra("estimated_minutes")) intent.intOrString("estimated_minutes") else null
+        return ItemFactory.create(
+            id,
+            ItemInput(
+                kind = ItemKind.fromKey(intent.getStringExtra("kind")),
+                title = title,
+                priority = priority,
+                scheduledAt = FlexibleTime.parseOrNull(intent.getStringExtra("scheduled_at"), field = "일정"),
+                dueAt = FlexibleTime.parseOrNull(intent.getStringExtra("due_at"), field = "마감"),
+                estimatedMinutes = minutes,
+                note = intent.getStringExtra("note"),
+            ),
+            now,
+            source = source,
+        )
+    }
+
+    /** --ei 로 오든 --es 로 오든 받는다. */
+    private fun Intent.intOrString(key: String): Int? {
+        val v = extras?.get(key)
+        return when (v) {
+            is Int -> v
+            is Long -> v.toInt()
+            is String -> v.trim().toIntOrNull() ?: throw ValidationException("$key 는 숫자여야 해요: '$v'")
+            else -> null
         }
     }
 
     companion object {
         const val ACTION_ADD_ITEM = "io.github.kost0806.taskdispenser.action.ADD_ITEM"
-        const val EXTRA_TITLE = "title"
-        const val EXTRA_TEXT = "text"
-        const val EXTRA_KIND = "kind"
-        const val EXTRA_PRIORITY = "priority"
-        const val EXTRA_DUE_AT = "due_at"
-        const val EXTRA_SCHEDULED_AT = "scheduled_at"
-        const val EXTRA_NOTE = "note"
-        const val EXTRA_ESTIMATED_MINUTES = "estimated_minutes"
-        const val EXTRA_SOURCE = "source"
     }
 }

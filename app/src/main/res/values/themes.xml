@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 실제 색/타이포는 Compose(ui/theme/Theme.kt)에서 정한다. 여기는 창 배경만. -->
-    <style name="Theme.TaskDispenser" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- 실제 색·글자는 Compose(ui/theme)에서 정한다. 여기는 앱이 뜨기 전 창 배경만. -->
+    <style name="Theme.TaskDispenser" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/td_bg</item>
+    </style>
 
     <!-- 공유하기로 들어올 때 화면 없이 토스트만 띄우고 닫히는 투명 액티비티 -->
     <style name="Theme.TaskDispenser.Capture" parent="android:Theme.Translucent.NoTitleBar" />

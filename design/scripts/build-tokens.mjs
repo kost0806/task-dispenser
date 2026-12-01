@@ -2,7 +2,7 @@
 //   src/styles/tokens.css            웹(Storybook, 서버 웹 화면)용 CSS 변수
 //   dist/compose/DesignTokens.kt     안드로이드 Compose 용 Kotlin 상수
 // 실행: npm run tokens
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -157,7 +157,6 @@ function buildKotlin() {
   const levels = tokens.priority.levels;
 
   return `// ${HEADER}
-// 앱으로 옮길 때 이 파일을 app/src/main/kotlin/.../app/ui/theme/ 에 복사한다.
 package io.github.kost0806.taskdispenser.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
@@ -266,5 +265,10 @@ if (failures.length) throw new Error(`대비 부족\n${failures.join('\n')}`);
 mkdirSync(join(root, 'src/styles'), { recursive: true });
 mkdirSync(join(root, 'dist/compose'), { recursive: true });
 writeFileSync(join(root, 'src/styles/tokens.css'), buildCss());
-writeFileSync(join(root, 'dist/compose/DesignTokens.kt'), buildKotlin());
-console.log(`토큰 ${names.size}개, 대비 검사 ${(tokens.contrast?.pairs ?? []).length * 2}건 통과 → src/styles/tokens.css, dist/compose/DesignTokens.kt`);
+const kotlin = buildKotlin();
+writeFileSync(join(root, 'dist/compose/DesignTokens.kt'), kotlin);
+// 앱에도 바로 넣는다 (앱 모듈이 있을 때)
+const appTheme = join(root, '../app/src/main/kotlin/io/github/kost0806/taskdispenser/app/ui/theme');
+const toApp = existsSync(appTheme);
+if (toApp) writeFileSync(join(appTheme, 'DesignTokens.kt'), kotlin);
+console.log(`토큰 ${names.size}개, 대비 검사 ${(tokens.contrast?.pairs ?? []).length * 2}건 통과 → src/styles/tokens.css, dist/compose/DesignTokens.kt${toApp ? ', 앱 ui/theme' : ''}`);

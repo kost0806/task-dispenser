@@ -1,6 +1,6 @@
 # 지금 뭐해? (task-dispenser) 기획서 v0.2
 
-> 작성일 2026-12-01 · 상태: 초안. 백엔드는 **Firebase 무료(Spark) 구성**으로 정했다(9.3). 맨 아래 "남은 것"부터 같이 정하면 됩니다.
+> 작성일 2026-12-01 · 상태: **1차 구현**(core·보안 규칙·봇 웹은 테스트 통과, 안드로이드 앱은 빌드 미검증). 백엔드는 **Firebase 무료(Spark) 구성**(9.3). 처음 설정은 [Firebase 설정](FIREBASE_SETUP.md).
 
 ## 1. 한 줄 요약
 
@@ -185,68 +185,34 @@
 
 피클은 브라우저를 다루는 에이전트다. 처음엔 비밀번호 로그인으로 정했다가 **앱에서 만든 연결 코드를 넣는 방식**으로 바꿨다. 서버가 없으므로 코드 확인은 **Firestore 보안 규칙**이 한다.
 
-1. 앱(구글 계정으로 들어온 주인)에서 **설정 → 기기 연결 → 연결 코드 만들기**. 8자리 숫자, 5분, 한 번만. 앱이 `pairCodes/{코드}` 문서를 만든다(`owner`, `device`, `expiresAt`).
+1. 앱(구글 계정으로 들어온 주인)에서 **설정 → 기기 연결 → 연결 코드 만들기**. 8자리 숫자, 5분, 한 번만. 앱이 `pairCodes/{코드}` 문서를 만든다(`owner`, `device`, `expires_at`).
 2. 피클에게 `https://<프로젝트>.web.app/connect?device=pickle` 을 열어 달라고 한다. 페이지가 열리면 그 브라우저에 **익명 계정**(Firebase Auth)이 하나 생긴다.
-3. 코드를 넣으면 페이지가 한 번에(batch) 두 가지를 쓴다: 코드 문서에 `claimedBy = 내 익명 uid`, 주인 아래 `devices/{내 익명 uid}` 문서. 규칙은 코드가 있고, 시간이 안 지났고, 아직 안 쓰였고, 같은 batch에서 내가 차지했을 때만 둘 다 허락한다.
+3. 코드를 넣으면 페이지가 한 번에(batch) 두 가지를 쓴다: 코드 문서에 `claimed_by = 내 익명 uid`, 주인 아래 `devices/{내 익명 uid}` 문서. 규칙은 코드가 있고, 시간이 안 지났고, 아직 안 쓰였고, 같은 batch에서 내가 차지했을 때만 둘 다 허락한다.
 4. 이후 피클의 익명 계정은 주인의 할 일과 뽑기 상태를 읽고 쓸 수 있다. 로그인 상태는 그 브라우저의 저장소(IndexedDB)에 남아 계속 유지된다.
 5. 주인이 앱의 "연결된 기기"에서 피클을 지우면(피클도 자기 연결은 끊을 수 있다) `devices/{uid}` 문서가 사라지고 규칙이 바로 막는다.
 
 **왜 8자리인가**: 서버가 없어서 "5번 틀리면 잠금" 같은 시도 횟수 제한을 걸 수 없다. 6자리(100만 가지)는 5분 동안 기계로 계속 찔러 보면 맞을 수도 있어서 8자리(1억 가지)로 늘렸다. 코드는 5분만 살고 한 번 쓰면 끝이다.
 
-**첫 기기**: 앱 주인은 구글 계정으로 들어온다. 그래서 "처음 연결 코드"나 비밀번호가 필요 없다.
+**첫 기기**: 앱 주인은 구글 계정으로 들어온다. 그래서 "처음 연결 코드"나 비밀번호가 필요 없다. **처음 로그인한 구글 계정이 주인**이 되어 `config/owner`에 자기 uid를 적는다. 그 뒤로 다른 계정은 로그인해도 아무것도 못 본다. 주인을 바꾸려면 콘솔에서 이 문서를 지운다.
 
 웹 화면은 **AI 비서 전용**이다. 사람은 앱을 쓴다. 애니메이션·뽑기 기계 그림·슬라이더 없이 평범한 폼만 쓴다: 우선순위는 라디오 5개(1~5), 시각은 `datetime-local` 칸, 지금 할 일은 정의 목록(`<dl>`), 목록은 표. 모든 입력에 label과 id를 달고, 코드 칸은 한 칸(`autocomplete=one-time-code`)으로 둔다. 화면 디자인은 [디자인 시스템](../design/README.md)과 Storybook에 있다.
 
-보안 규칙 초안 (구현할 때 Firestore 에뮬레이터 테스트로 확인한다):
+보안 규칙은 [`firebase/firestore.rules`](../firebase/firestore.rules)에 있고, Firestore 에뮬레이터 테스트(`firebase/test/rules.test.mjs`, 14개)를 통과했다. 요지:
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    function signedIn() { return request.auth != null; }
-    function isOwner(owner) { return signedIn() && request.auth.uid == owner; }
-    function isDevice(owner) {
-      return signedIn() && exists(/databases/$(db)/documents/users/$(owner)/devices/$(request.auth.uid));
-    }
-    function code(c) { return getAfter(/databases/$(db)/documents/pairCodes/$(c)).data; }
-
-    // 할 일과 뽑기 상태: 주인과 연결된 기기
-    match /users/{owner}/items/{id} { allow read, write: if isOwner(owner) || isDevice(owner); }
-    match /users/{owner}/state/{doc} { allow read, write: if isOwner(owner) || isDevice(owner); }
-
-    // 연결된 기기: 만들기는 연결 코드로만, 지우기는 주인이나 자기 자신
-    match /users/{owner}/devices/{uid} {
-      allow read: if isOwner(owner) || isDevice(owner);
-      allow create: if signedIn() && request.auth.uid == uid
-        && code(request.resource.data.code).claimedBy == uid
-        && code(request.resource.data.code).owner == owner;
-      allow delete: if isOwner(owner) || (signedIn() && request.auth.uid == uid);
-    }
-
-    // 연결 코드: 목록 보기 금지. 맞는 코드를 알 때만 열린다
-    match /pairCodes/{c} {
-      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
-        && c.matches('[0-9]{8}')
-        && !('claimedBy' in request.resource.data)
-        && request.resource.data.expiresAt <= request.time + duration.value(5, 'm');
-      allow get: if signedIn() && resource.data.expiresAt > request.time
-        && !('claimedBy' in resource.data);
-      allow update: if signedIn() && resource.data.expiresAt > request.time
-        && !('claimedBy' in resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy'])
-        && request.resource.data.claimedBy == request.auth.uid;
-      allow delete: if isOwner(resource.data.owner);
-    }
-  }
-}
-```
+| 경로 | 누가 |
+|---|---|
+| `config/owner` | 처음 한 번, 익명이 아닌 계정이 자기 uid로 만든다. 고치거나 지울 수 없다(콘솔에서만) |
+| `users/{주인}/items/*` | 주인과 연결된 기기가 읽고 쓴다. 필드 모양(제목 200자, 종류, 우선순위 1~5 …)을 확인한다. 지우기는 주인만 |
+| `users/{주인}/state/draw` | 주인과 연결된 기기 |
+| `users/{주인}/devices/{uid}` | 만들기는 같은 batch에서 연결 코드를 차지했을 때만(`getAfter`). 기기는 자기 `last_used_at`만 고친다. 지우기는 주인이나 자기 자신 |
+| `pairCodes/{8자리}` | 주인이 5분짜리로 만든다. 맞는 코드를 아는 사람만 열어 보고 한 번만 차지한다. 목록 보기는 주인만(지난 코드 지우기) |
 
 ## 9. 아키텍처
 
 ```mermaid
 flowchart LR
     subgraph Phone["안드로이드 앱"]
-        UI["Compose UI<br/>뽑기 · 목록 · 설정"] --> Repo["ItemRepository"]
+        UI["Compose UI<br/>뽑기 · 목록 · 설정"] --> Repo["Repository"]
         Share["공유하기 / 인텐트"] --> Repo
         Repo --> SDK["Firestore SDK<br/>오프라인 캐시"]
     end
@@ -267,13 +233,14 @@ flowchart LR
 
 | 모듈 | 내용 | 기술 |
 |---|---|---|
-| `core` | 데이터 모델, 점수, 뽑기, 한 줄 분류. **Kotlin Multiplatform**(Android·JS)으로 바꿔서 앱과 봇 웹이 같은 규칙 코드를 쓴다 | Kotlin 2.1 KMP, kotlinx-datetime, kotlinx.serialization |
+| `core` | 데이터 모델, 점수, 뽑기, 한 줄 분류, 시각 표시, Firestore 문서 모양. **Kotlin Multiplatform**(JVM·JS)이라 앱과 봇 웹이 같은 규칙 코드를 쓴다 | Kotlin 2.1 KMP, kotlinx-datetime, kotlinx.serialization |
 | `app` | 안드로이드 앱 | Jetpack Compose, Material 3, Firebase Auth(구글 로그인, Credential Manager), Firestore, minSdk 26 |
-| `web` (새로) | 봇 웹 정적 페이지 | Firebase JS SDK, core의 JS 빌드, `design/`의 CSS·마크업. Firebase Hosting에 올린다 |
-| `server` | 지금의 Ktor 서버(REST·MCP·동기화). 무료 구성에서는 쓸 곳이 없어 구현 단계에서 정리한다. MCP 도구 정의는 로컬 MCP를 만들 때 참고한다 | Ktor 3 |
+| `web` | 봇 웹 정적 페이지 | Vite, Firebase JS SDK, core의 JS 빌드, `design/`의 CSS·마크업. Firebase Hosting에 올린다 |
+| `firebase` | 보안 규칙·색인, 규칙 테스트, 봇 웹 끝까지 테스트(에뮬레이터 + Playwright) | firebase-tools, @firebase/rules-unit-testing |
+| ~~`server`~~ | 예전 Ktor 서버(REST·MCP·동기화). 무료 구성에서는 쓸 곳이 없어 지웠다. MCP 도구 정의는 git 기록(커밋 `8e8ba92`)에 있다 | |
 | `design` | 디자인 시스템과 Storybook | |
 
-core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹에서도(피클이 "뽑기"를 누를 때) 일어난다. 점수 규칙을 Kotlin과 JS로 따로 짜면 언젠가 어긋난다. `java.time`은 `kotlinx-datetime`(Asia/Seoul)으로 바꾼다.
+core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹에서도(피클이 "뽑기"를 누를 때) 일어난다. 점수 규칙을 Kotlin과 JS로 따로 짜면 언젠가 어긋난다. 시각은 `kotlinx-datetime`, 서울 시간은 고정 UTC+9로 둔다(한국은 서머타임이 없어서 브라우저에 시간대 데이터가 없어도 같은 결과).
 
 ### 9.2 동기화
 
@@ -299,28 +266,30 @@ core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹�
 | 경로 | 내용 |
 |---|---|
 | `users/{주인 uid}/items/{id}` | 할 일·해야하는데 (아래 필드) |
-| `users/{주인 uid}/state/draw` | 지금 뽑힌 캡슐: `itemId`, 후보와 확률, `drawnAt`, 이미 나온 것, `rerollDate`·`rerollsUsed`(그날 쓴 다시 뽑기 수) |
-| `users/{주인 uid}/devices/{기기 uid}` | 연결된 기기: `name`, `code`, `createdAt`, `lastUsedAt` |
-| `pairCodes/{8자리}` | 연결 코드: `owner`, `device`, `expiresAt`, `claimedBy` |
+| `config/owner` | 주인: `uid`, `created_at` (처음 로그인한 구글 계정) |
+| `users/{주인 uid}/state/draw` | 지금 뽑힌 캡슐: `item_id`, 후보와 확률, `drawn_at`, 이미 나온 것, `reroll_date`·`rerolls_used`(그날 쓴 다시 뽑기 수), `drawn_by` |
+| `users/{주인 uid}/devices/{기기 uid}` | 연결된 기기: `name`, `code`, `created_at`, `last_used_at` |
+| `pairCodes/{8자리}` | 연결 코드: `owner`, `device`, `expires_at`, `claimed_by` |
 
-항목 필드:
+항목 필드. 시각은 모두 **epoch 밀리초(정수)** 로 넣는다. Firestore Timestamp 대신 숫자를 쓰는 건 앱(Kotlin)·봇 웹(JS)·core가 같은 모양으로 읽고 쓰게 하려는 것이다(문서 모양은 `core/.../store/Docs.kt`).
+
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `id` | string (UUID) | 문서 id. 넣는 쪽이 미리 만든다(중복 방지) |
+| `id` | string | 문서 id(Firestore 자동 id). 넣는 쪽이 미리 만든다(중복 방지) |
 | `kind` | `task` \| `should_do` | |
 | `title` | string ≤ 200 | |
 | `note` | string? | 자연어로 들어오면 원문을 여기 보관 |
 | `priority` | 1~5 | 숫자가 클수록 중요. 기본 3 |
-| `scheduled_at` | Timestamp? | 일정(시작) |
-| `due_at` | Timestamp? | 마감 |
+| `scheduled_at` | epoch ms? | 일정(시작) |
+| `due_at` | epoch ms? | 마감 |
 | `estimated_minutes` | int? | 예상 소요 시간 |
 | `status` | `open` \| `done` \| `dropped` | |
-| `snoozed_until` | Timestamp? | 미루기 |
-| `last_done_at`, `done_count` | Timestamp?, int | 해야하는데 실천 기록 |
+| `snoozed_until` | epoch ms? | 미루기 |
+| `last_done_at`, `done_count` | epoch ms?, int | 해야하는데 실천 기록 |
 | `source` | string | `app`, `pickle`(기기 이름), `share`, `intent` … |
 | `needs_review` | bool | 봇/공유로 대충 들어옴 |
-| `created_at`, `updated_at`, `completed_at` | Timestamp | |
+| `created_at`, `updated_at`, `completed_at` | epoch ms | `completed_at`은 끝냈을 때만 |
 
 삭제는 문서를 그냥 지운다. Firestore가 다른 기기에 전해 주므로 예전의 `deleted` 표시는 필요 없다.
 
@@ -329,7 +298,7 @@ core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹�
 - 주인은 구글 계정, 피클은 익명 계정 + 연결 코드. 모든 접근은 보안 규칙이 막는다(8.3). 규칙은 Firestore 에뮬레이터 테스트를 통과한 뒤 배포한다.
 - 연결 코드: 8자리, 5분, 한 번. 서버가 없어서 시도 횟수 제한은 없고, 대신 자리 수를 늘렸다. 코드 문서는 목록으로 볼 수 없고 맞는 코드를 알 때만 열린다.
 - 웹 페이지의 Firebase 설정값(API 키 등)은 누구나 볼 수 있다. 원래 공개해도 되는 값이고, 막는 일은 보안 규칙이 한다.
-- 남이 이 프로젝트에 구글 로그인하거나 익명 계정을 만들어 무료 한도를 써 버릴 수는 있다(내 데이터는 못 본다). 걱정되면 규칙에서 주인을 내 uid 하나로 못박는다(13. 남은 것).
+- 주인은 처음 로그인한 구글 계정 하나로 정해진다(`config/owner`). 남이 이 프로젝트에 로그인하거나 익명 계정을 만들 수는 있지만 내 데이터는 못 보고 쓸 수도 없다. 계정 만들기 자체는 무료 한도에 들지 않는다.
 - 할 일 데이터는 구글 클라우드(Firestore, 서울 리전)에 저장된다.
 - 인텐트 액션은 폰의 아무 앱이나 호출할 수 있다(추가만 가능, 읽기는 불가). 원치 않으면 설정에서 끌 수 있게 한다(로드맵).
 
@@ -337,8 +306,8 @@ core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹�
 
 | 단계 | 목표 | 주요 작업 |
 |---|---|---|
-| **M0 — 초안** (지금) | 구조와 핵심 로직 확정 | 기획서, core·server·app 초안, 테스트 |
-| **M1 — 혼자 실사용** | 매일 써볼 수 있는 상태 | Firebase 프로젝트(Spark)와 보안 규칙·에뮬레이터 테스트, core 멀티플랫폼, 봇 웹, 피클 연동 확정, 로컬 알림, 위젯, 앱 빌드·실기기 테스트 |
+| M0 — 초안 | 구조와 핵심 로직 확정 | 기획서, 디자인 시스템, core·app 초안, 테스트 |
+| **M1 — 혼자 실사용** (지금) | 매일 써볼 수 있는 상태 | ✅ core 멀티플랫폼, 보안 규칙·에뮬레이터 테스트, 봇 웹, 피클 연결 코드, 앱(Firebase·디자인 E), 배포 스크립트 · ⬜ Firebase 프로젝트 만들기, 앱 첫 빌드·실기기 테스트, 로컬 알림, 위젯 |
 | **M2 — 똑똑하게** | 순서 품질 개선 | 반복 할 일, 시간 맞춤 꺼내기, 해야하는데 목표 빈도, 점수 튜닝 |
 | **M3 — 돌아보기** | 동기 부여 | 기록·통계, 주간 회고를 봇이 요약 |
 
@@ -350,7 +319,7 @@ core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹�
 |---|---|
 | 피클 연동 | **앱에서 만든 연결 코드(8자리, 5분, 한 번)** 를 봇 웹 /connect 에 넣기 (8.3). 비밀번호 로그인 → 6자리 코드 → 서버가 없어 시도 횟수를 못 막으니 8자리 |
 | 백엔드 | **Firebase 무료(Spark)만**: Firestore·Auth·Hosting. 결제 계정 없음, 서버 코드 없음 (9.3). 집 PC + Tailscale 안은 접음 |
-| 앱 로그인 | 구글 계정 (Firebase Auth) |
+| 앱 로그인 | 구글 계정 (Firebase Auth, Credential Manager). **처음 로그인한 계정이 주인**(`config/owner`), 다른 계정은 막힌다 |
 | 우선순위 | 5단계, 숫자가 클수록 중요, 슬라이더로 고름 (3, 6.2) |
 | 진행 순서 | 디자인 시스템과 Storybook으로 화면을 먼저 확정한 뒤 구현 |
 | 디자인 언어 | **E: 지금 디자인 + 대원칙**. 흰 바탕 한 면·가는 선·잉크 버튼은 그대로, 떠 있는 탭 막대(탭마다 글자) + 캡슐 넣기, 색 채운 주 버튼은 화면에 하나(탭 막대 바로 위, 크게), 아이콘만 있는 버튼 없음, 터치 48 이상, 고대비 버전. 시안 A~D(익스프레시브·무채색·네오 브루탈·촉감 3D)는 기록으로 남김 |
@@ -369,15 +338,15 @@ core를 멀티플랫폼으로 바꾸는 이유: 뽑기는 앱에서도, 봇 웹�
 1. **해야하는데 감각**: "완료" 후 16시간 쉬기, 하루 +8점이 적당한지. 써보면서 조정합니다.
 2. **일정이 지난 할 일**: 지금은 "지난 일정 +60점"으로 계속 남깁니다. 자동으로 내일로 미룰지, 물어볼지?
 3. **MCP·REST**: 무료 구성에서는 없습니다. Claude 같은 MCP 에이전트도 쓰고 싶으면 내 PC에서 도는 로컬 MCP 서버를 따로 만듭니다.
-4. **주인 고정**: 보안 규칙에서 주인을 내 구글 계정 하나로 못박을지(남이 로그인해 무료 한도를 쓰는 걸 막음).
 
-## 14. 이번 초안에 들어 있는 것
+## 14. 지금 들어 있는 것
 
 | 구성 | 위치 | 검증 |
 |---|---|---|
-| 기획서 | `docs/PLANNING.md` (이 문서) | |
-| 봇 연동 가이드 | `docs/API.md` | |
-| 순서 알고리즘·모델 | `core/` | 단위 테스트 15개 통과 |
-| 예전 서버 (REST + MCP + 동기화 + 로그인·세션) | `server/` | 통합 테스트 17개 통과. **Firebase 무료 구성으로 바꾸면서 쓰지 않는다**(구현 단계에서 정리) |
-| 웹 화면 초안 | `server/.../web/` | 쓰지 않는다. 봇 웹은 Firebase Hosting 정적 페이지로 새로 만든다 |
+| 기획서, Firebase 설정, 봇 연동 가이드 | `docs/` | |
+| 디자인 시스템 | `design/` | Storybook 이야기 82개 × 라이트·다크 화면 확인, 토큰 대비 검사 54건 |
+| 점수·뽑기·한 줄 분류·문서 모양 | `core/` | 테스트 22개, JVM·Node 둘 다 통과 |
+| 보안 규칙 | `firebase/firestore.rules` | 에뮬레이터 테스트 14개 통과 |
+| 봇 웹 | `web/` | 에뮬레이터 + Playwright 끝까지 테스트 5개 통과(연결 → 뽑기 → 다시 뽑기 → 완료 → 넣기 → 목록 → 기기 → 끊기) |
+| 배포 | `scripts/deploy.mjs` | 설정 파일 확인·빌드까지 확인. 실제 배포는 Firebase 프로젝트를 만든 뒤 |
 | 안드로이드 앱 | `app/` | **빌드 미검증** (작업 환경에 Android SDK가 없었음). Android Studio에서 첫 빌드 필요 |

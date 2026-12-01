@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#3D5AFE</color>
+    <!-- design/tokens/tokens.json 의 bg, machine (라이트). 앱이 뜨기 전 창 배경과 아이콘용. -->
+    <color name="td_bg">#FFFFFF</color>
+    <color name="ic_launcher_background">#1E222B</color>
 </resources>

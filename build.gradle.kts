@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.android.application) apply false
-    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.google.services) apply false
 }
 
 // core 의 JS 빌드가 Node.js·Yarn 저장소를 프로젝트에 직접 추가하지 않게 한다(settings.gradle.kts 에 선언해 둠).

@@ -1,113 +1,153 @@
 package io.github.kost0806.taskdispenser.app.ui
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import io.github.kost0806.taskdispenser.app.ui.edit.EditScreen
-import io.github.kost0806.taskdispenser.app.ui.list.ListScreen
-import io.github.kost0806.taskdispenser.app.ui.next.NextScreen
-import io.github.kost0806.taskdispenser.app.ui.settings.SettingsScreen
-import io.github.kost0806.taskdispenser.core.model.ItemKind
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.kost0806.taskdispenser.app.data.Backend
+import io.github.kost0806.taskdispenser.app.ui.components.AppTab
+import io.github.kost0806.taskdispenser.app.ui.components.Dock
+import io.github.kost0806.taskdispenser.app.ui.screens.AddScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.ListScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.LoadingScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.NotOwnerScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.NowActions
+import io.github.kost0806.taskdispenser.app.ui.screens.NowScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.SettingsActions
+import io.github.kost0806.taskdispenser.app.ui.screens.SettingsScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.SetupNeededScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.SignInScreen
+import io.github.kost0806.taskdispenser.app.ui.theme.Td
+import io.github.kost0806.taskdispenser.app.ui.theme.TdSize
 
-/** 화면 안쪽 Scaffold 들이 시스템 인셋을 이중으로 먹지 않도록 쓰는 빈 인셋. */
-val NoInsets = WindowInsets(0, 0, 0, 0)
+/** 넣기 화면을 열었는지: null = 닫힘, "" = 새로 넣기, 그 밖 = 고칠 항목 id. */
+private const val NEW = ""
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    NOW("now", "지금", Icons.Filled.PlayArrow),
-    LIST("list", "목록", Icons.AutoMirrored.Filled.List),
-    SETTINGS("settings", "설정", Icons.Filled.Settings),
-}
+@Composable
+fun AppRoot(vm: AppViewModel, activity: Activity) {
+    val snackbar = remember { SnackbarHostState() }
+    val message by vm.message.collectAsStateWithLifecycle()
+    LaunchedEffect(message) {
+        val m = message ?: return@LaunchedEffect
+        vm.messageShown()
+        snackbar.showSnackbar(m)
+    }
+    val auth by vm.authState.collectAsStateWithLifecycle()
 
-private const val EDIT_ROUTE = "edit?id={id}&kind={kind}"
-
-private fun NavHostController.openEditor(id: String? = null, kind: ItemKind = ItemKind.TASK) {
-    val kindArg = if (kind == ItemKind.SHOULD_DO) "should_do" else "task"
-    navigate(if (id == null) "edit?kind=$kindArg" else "edit?id=$id&kind=$kindArg")
+    Box(Modifier.fillMaxSize().background(Td.colors.bg).windowInsetsPadding(WindowInsets.systemBars)) {
+        when {
+            !vm.configured -> SetupNeededScreen()
+            else -> when (val a = auth) {
+                AuthState.Loading -> LoadingScreen()
+                AuthState.SignedOut -> SignInScreen(error = null) { vm.signIn(activity) }
+                is AuthState.NotOwner -> NotOwnerScreen(a.email, vm::signOut)
+                is AuthState.Ready -> Main(vm, a)
+            }
+        }
+        SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = TdSize.dockClear + 64.dp),
+        ) { data ->
+            Snackbar(containerColor = Td.colors.ink, contentColor = Td.colors.inkInverse) {
+                Text(data.visuals.message, style = Td.type.body)
+            }
+        }
+    }
 }
 
 @Composable
-fun AppRoot() {
-    val nav = rememberNavController()
-    val backStack by nav.currentBackStackEntryAsState()
-    val currentRoute = backStack?.destination?.route
-    val showBottomBar = Tab.entries.any { it.route == currentRoute }
+private fun Main(vm: AppViewModel, auth: AuthState.Ready) {
+    var tab by rememberSaveable { mutableStateOf(AppTab.Now) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val items by vm.items.collectAsStateWithLifecycle()
+    val state by vm.drawState.collectAsStateWithLifecycle()
+    val now by vm.now.collectAsStateWithLifecycle()
+    val drawing by vm.drawing.collectAsStateWithLifecycle()
 
-    Scaffold(
-        contentWindowInsets = NoInsets,
-        bottomBar = {
-            if (showBottomBar) {
-                NavigationBar {
-                    Tab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(navController = nav, startDestination = Tab.NOW.route, modifier = Modifier.padding(padding)) {
-            composable(Tab.NOW.route) {
-                NextScreen(
-                    onAdd = { kind -> nav.openEditor(kind = kind) },
-                    onOpen = { id -> nav.openEditor(id = id) },
-                    onOpenList = { nav.navigate(Tab.LIST.route) { launchSingleTop = true } },
-                )
-            }
-            composable(Tab.LIST.route) {
-                ListScreen(
-                    onAdd = { kind -> nav.openEditor(kind = kind) },
-                    onOpen = { id -> nav.openEditor(id = id) },
-                )
-            }
-            composable(Tab.SETTINGS.route) { SettingsScreen() }
-            composable(
-                route = EDIT_ROUTE,
-                arguments = listOf(
-                    navArgument("id") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
-                    navArgument("kind") {
-                        type = NavType.StringType
-                        defaultValue = "task"
-                    },
+    val editingId = editing
+    if (editingId != null) {
+        BackHandler { editing = null }
+        val item = items.firstOrNull { it.id == editingId }
+        // 고치던 항목이 다른 기기에서 지워졌으면 닫는다
+        if (editingId != NEW && item == null) {
+            LaunchedEffect(editingId) { editing = null }
+            return
+        }
+        AddScreen(
+            editing = item,
+            onSave = { input -> vm.save(item?.id, input) { editing = null } },
+            onDelete = item?.let { { vm.delete(it.id) { editing = null } } },
+            onClose = { editing = null },
+        )
+        return
+    }
+
+    BackHandler(enabled = tab != AppTab.Now) { tab = AppTab.Now }
+    val dock: @Composable () -> Unit = {
+        Dock(tab, { tab = it }, onAdd = if (tab == AppTab.Settings) null else ({ editing = NEW }))
+    }
+    when (tab) {
+        AppTab.Now -> NowScreen(
+            items = items,
+            state = state,
+            now = now,
+            drawing = drawing,
+            actions = NowActions(
+                draw = { vm.draw() },
+                reroll = { vm.draw(reroll = true) },
+                complete = vm::complete,
+                snooze = vm::snooze,
+                edit = { editing = it },
+                finish = vm::finish,
+                openList = { tab = AppTab.List },
+            ),
+            dock = dock,
+        )
+        AppTab.List -> ListScreen(
+            items = items,
+            now = now,
+            onOpen = { editing = it },
+            onComplete = vm::complete,
+            onReopen = vm::reopen,
+            dock = dock,
+        )
+        AppTab.Settings -> {
+            val pair by vm.pair.collectAsStateWithLifecycle()
+            val devices by vm.devices.collectAsStateWithLifecycle()
+            SettingsScreen(
+                pair = pair,
+                devices = devices,
+                email = auth.email,
+                connectUrl = remember { Backend.botWebUrl() },
+                now = now,
+                actions = SettingsActions(
+                    createCode = vm::createPairCode,
+                    resetPair = vm::resetPair,
+                    removeDevice = vm::removeDevice,
+                    signOut = vm::signOut,
                 ),
-            ) { entry ->
-                val id = entry.arguments?.getString("id")
-                val kind = if (entry.arguments?.getString("kind") == "should_do") ItemKind.SHOULD_DO else ItemKind.TASK
-                EditScreen(id = id, initialKind = kind, onClose = { nav.popBackStack() })
-            }
+                dock = dock,
+            )
         }
     }
 }

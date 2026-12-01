@@ -5,10 +5,11 @@
   "description": "지금 뭐해? 디자인 시스템: 토큰, 컴포넌트, Storybook",
   "type": "module",
   "scripts": {
-    "tokens": "node scripts/build-tokens.mjs",
+    "tokens": "node scripts/build-tokens.mjs && node scripts/build-icons.mjs",
     "storybook": "npm run tokens && storybook dev -p 6006",
     "build-storybook": "npm run tokens && storybook build -o storybook-static",
-    "showcase": "npm run tokens && vite build --config showcase/vite.config.js && node showcase/assemble.mjs"
+    "showcase": "npm run tokens && vite build --config showcase/vite.config.js && node showcase/assemble.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "10.6.7",
