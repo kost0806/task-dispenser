@@ -17,29 +17,20 @@ npm run showcase         # 한 페이지 스토리북: showcase-dist/storybook.h
 
 Node 20.19 이상이 필요합니다(Storybook 10).
 
-## 시안
+## 컨셉: 뽑기 기계
 
-| 시안 | 한 줄 | 중요도 표시 |
-|---|---|---|
-| **B · 가챠** (새 방향) | 점수가 비슷한 상위 할 일 중 하나가 캡슐로 나온다. 후보와 확률을 공개한다 | 캡슐 색(일반·고급·희귀·영웅·전설) + 별 1~5개 |
-| **A · 번호표** (비교용) | 은행 번호표처럼 1등을 한 장씩 뽑아 준다 | 온도색(회색 → 진홍) + 막대 5칸 |
+손잡이를 돌리면 점수가 비슷한 할 일 중 하나가 **캡슐**로 나옵니다. 캡슐(알)의 색과 별 개수가 중요도입니다. (처음 시안인 번호표 발행기는 2026-12-01 에 접었고 git 기록에 남아 있습니다.)
 
-가챠 시안은 `.td-gacha` 로 감싸면 켜집니다. 그 안에서는 우선순위 색이 캡슐 등급색으로 바뀌고, 등급색과 겹치지 않도록 포커스·완료·확인 필요 표시가 잉크색이 됩니다. 뽑기 규칙 숫자는 `tokens.json` 의 `gacha` 에 있습니다.
-
-### 시안 A: 번호표 발행기
-
-은행 번호표 발행기처럼 지금 할 일을 **한 장씩** 뽑아 줍니다.
-
-- **종이와 잉크**: 바탕과 글자는 무채색. 주 버튼도 잉크색(검정, 다크에서는 흰색)입니다.
-- **색 = 열기**: 채도 있는 색은 우선순위 5단계에만 씁니다. 뜨거울수록 급합니다. 회색(언젠가) → 볏짚(낮음) → 호박(보통) → 주홍(높음) → 진홍(최우선).
-- **번호표**: 지금 할 일 카드는 절취선과 양옆 노치가 있는 번호표 모양입니다. 윗부분에 무엇을, 아랫부분(밑동)에 왜 지금인지(점수 내역)와 동작 버튼을 둡니다. 실제 번호표처럼 발행 시각과 대기 수를 인쇄합니다.
+- **카드를 쓰지 않는다**: 화면은 흰 바탕 한 면. 상자·테두리·그림자로 면을 나누지 않고 여백, 글자 크기, 가는 선으로 묶습니다. 예외는 위에 떠야 하는 것(메뉴, 넣기 버튼)과 입력칸뿐입니다.
+- **색 = 중요도**: 채도 있는 색은 캡슐 등급색에만 씁니다. 일반(회색) · 고급(초록) · 희귀(파랑) · 영웅(보라) · 전설(금색). 포커스·완료·확인 필요는 등급색과 헷갈리지 않게 잉크색입니다.
+- **확률 공개**: 뽑은 캡슐 아래에 후보, 확률, 점수 내역을 그대로 보여줍니다. 뽑기 규칙 숫자는 `tokens.json` 의 `gacha` 에 있습니다.
 
 ## 원칙
 
-1. **한 장만 크게.** 번호표는 화면에 하나. 나머지는 "그 다음"으로 작게.
-2. **색 = 열기.** 상태색은 완료(초록)·위험(빨강)·확인 필요(보라)·포커스(파랑) 네 가지뿐.
-3. **색만으로 말하지 않는다.** 우선순위는 막대 개수 + 라벨을 늘 같이. 글자 대비 4.5:1, 컨트롤 테두리 3:1 이상(토큰에서 검사 완료).
-4. **왜 지금인지 보여준다.** 번호표 밑동에 점수 내역.
+1. **한 번에 하나.** 뽑힌 캡슐 하나가 화면의 주인공. 나머지는 기계 안 캡슐로 작게.
+2. **카드를 쓰지 않는다.** 위 컨셉 참고.
+3. **색만으로 말하지 않는다.** 우선순위는 별 개수 + 라벨을 늘 같이. 글자 대비 4.5:1, 컨트롤 테두리 3:1 이상(`npm run tokens` 가 84쌍을 두 테마에서 검사).
+4. **왜 이게 나왔는지 보여준다.** 후보·확률·점수 내역.
 5. **사람과 에이전트가 같이 쓴다.** 보이는 라벨과 고정 id, 동작이 드러나는 버튼 문구, 슬라이더의 눈금 버튼 대체 입력, JS 없이도 동작하는 폼.
 
 ## 구조
@@ -62,18 +53,21 @@ design/
 | 컴포넌트 | 웹 (서버, kotlinx.html) | 앱 (Compose) |
 |---|---|---|
 | 버튼 | `button.td-btn.td-btn--{primary,secondary,ghost,danger,link}` | `Button`/`OutlinedButton`/`TextButton` 을 감싼 `TdButton(variant)` |
-| 열기 미터 | `.td-heat.td-l{1-5}` 막대 5개 + 라벨 | `HeatMeter(level)`: `Canvas` 막대 5개 + `Text` |
-| 우선순위 슬라이더 | `input[type=range]` + 눈금 버튼 5개 + `enhanceHeatSlider` | M3 `Slider(valueRange = 1f..5f, steps = 3)`, 트랙 색 = heat, 아래 눈금 `TextButton` 5개 |
+| 캡슐·별 | `.td-capsule.td-l{1-5}` (CSS 로 그림), `.td-stars` | `Capsule(level, open)`: `Canvas` 반원 두 개 + 이음선, `Stars(level)` |
+| 우선순위 표시 | `.td-pmark` (작은 캡슐 + 별 + 라벨) | `PriorityMark(level)` |
+| 우선순위 슬라이더 | `input[type=range]` + 눈금 버튼 5개 + `enhancePrioritySlider` | M3 `Slider(valueRange = 1f..5f, steps = 3)`, 트랙 색 = 캡슐 색, 아래 눈금 `TextButton` 5개 |
+| 뽑기 기계 | `.td-machine` (CSS) + 손잡이 버튼 | `Machine`: `Canvas` 돔 + 캡슐 더미, 손잡이 회전 애니메이션 |
+| 뽑은 캡슐 | `article.td-draw` (상자 없음) | `DrawResult`: `Column`, 카드 없이. 캡슐 뒤 `Brush.radialGradient` 빛 |
+| 후보·확률 | `ul.td-pool` | `PoolList` |
+| 미루기 | `<details>` 메뉴, 항목마다 작은 POST 폼 | `DropdownMenu` (또는 `ModalBottomSheet`) |
+| 목록 줄 | `ul.td-list > li.td-row` (가는 선) | `LazyColumn` + `HorizontalDivider` |
+| 탭 | `nav.td-tabs` (밑줄) | `PrimaryTabRow` |
 | 종류 선택 | 라디오 2개 (`.td-segment`) | `SingleChoiceSegmentedButtonRow` |
 | 날짜·시간 | `datetime-local` + 지우기 + 빠른 선택 칩 | `DatePickerDialog`→`TimePicker` + 빠른 선택 `AssistChip` |
-| 번호표 | `article.td-ticket` (절취선·노치는 CSS) | `TicketCard`: 노치를 뚫은 `GenericShape` + `PathEffect.dashPathEffect` 절취선 |
-| 미루기 | `<details>` 메뉴, 항목마다 작은 POST 폼 | `DropdownMenu` (또는 `ModalBottomSheet`) |
-| 대기열·목록 줄 | `ol.td-queue`, `ul.td-list > li.td-row` | `LazyColumn` 항목 |
-| 탭 | `nav.td-tabs` 링크 | 알약 모양 `SegmentedButton` 또는 커스텀 `Row` |
-| 안내 | `.td-notice--{info,success,review,danger}` | 인라인 `Notice` + 짧은 확인은 `Snackbar` |
-| 앱 뼈대 | — | `NavigationBar`(지금·목록·설정) + `ExtendedFloatingActionButton`(넣기) |
+| 안내 | `.td-notice` (아이콘 + 한 줄, 상자 없음) | 인라인 `Notice` + 짧은 확인은 `Snackbar` |
+| 앱 뼈대 | — | `NavigationBar`(뽑기·목록·설정) + `ExtendedFloatingActionButton`(캡슐 넣기) |
 | 웹 뼈대 | `header.td-topnav` | — |
-| 로그인·기기 | `.td-login`, `.td-device` | 설정 화면의 로그인(비밀번호 → 토큰) |
+| 로그인·기기 | `.td-login`, `.td-device` (상자 없음) | 설정 화면의 로그인(비밀번호 → 토큰) |
 
 서체는 [Pretendard](https://github.com/orioncactus/pretendard)(OFL-1.1). 웹은 서버가 woff2 를 직접 내려주고, 앱은 `res/font` 에 넣습니다.
 
@@ -85,6 +79,8 @@ design/
 
 ## 디자인에서 정할 것
 
-- **점수 숫자를 보여줄지**: 번호표의 "점수 184"가 동기 부여가 될지, 부담이 될지.
-- **넣기 버튼 위치**: 지금은 앱에서 오른쪽 아래 떠 있는 버튼 + 화면 안 "한 줄로 넣기" 칸 둘 다 있다. 하나만 남길지.
-- **앱 아이콘**: 지금은 임시 아이콘. 번호표 모양으로 다시 그릴지.
+- **확률·점수 공개 정도**: 뽑은 캡슐 아래 후보·확률·점수를 다 보여줄지, 접어 둘지.
+- **캡슐 색**: 등급색과 온도색 중 하나 ("캡슐 색 후보 비교" 스토리). 정해지면 heat 토큰을 지운다.
+- **다시 뽑기 횟수**: 지금은 한 번 뽑을 때 2번.
+- **넣기 입구**: 떠 있는 "캡슐 넣기" 버튼 + 화면 안 "한 줄로 넣기" 칸 둘 다 있다. 하나만 남길지.
+- **앱 아이콘**: 지금은 임시 아이콘. 뽑기 기계 모양으로 다시 그린다.

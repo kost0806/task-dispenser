@@ -2,19 +2,19 @@
 
 /* 라이트(기본) */
 :root {
-  --td-bg: #F3F4F6;
+  --td-bg: #FFFFFF;
   --td-surface: #FFFFFF;
-  --td-surface-sunken: #E9EBEF;
+  --td-surface-sunken: #F1F3F6;
   --td-line: #D6D9E0;
   --td-line-strong: #808692;
   --td-ink: #15171C;
   --td-ink-muted: #565C68;
   --td-ink-subtle: #7C828E;
   --td-ink-inverse: #FFFFFF;
-  --td-focus: #2C63F0;
-  --td-success: #1E7F52;
+  --td-focus: #15171C;
+  --td-success: #15171C;
   --td-danger: #C0352B;
-  --td-review: #6B4FD8;
+  --td-review: #565C68;
   --td-heat-track: #E2E5EA;
   --td-heat-1: #AEB4C0;
   --td-heat-2: #E6C14E;
@@ -47,11 +47,13 @@
   --td-on-cap-4: #FFFFFF;
   --td-on-cap-5: #15171C;
   --td-capsule-clear: #F7F8FA;
+  --td-star-off: #E2E5EA;
+  --td-slip: #FFFFFF;
   --td-machine: #1E222B;
   --td-on-machine: #F3F4F6;
   --td-machine-glass: #E6EDF6;
-  --td-shadow-raised: 0 1px 2px rgba(21, 23, 28, 0.06);
-  --td-shadow-ticket: 0 1px 0 rgba(21, 23, 28, 0.04), 0 12px 32px -16px rgba(21, 23, 28, 0.28);
+  --td-shadow-raised: 0 1px 2px rgba(21, 23, 28, 0.08);
+  --td-shadow-float: 0 12px 32px -12px rgba(21, 23, 28, 0.3);
   --td-font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
   --td-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --td-text-display: 800 30px/36px var(--td-font-sans);
@@ -95,19 +97,19 @@
 /* 다크: OS 설정을 따르되, 명시적으로 라이트를 고른 경우는 제외 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --td-bg: #101216;
-    --td-surface: #191C22;
-    --td-surface-sunken: #0B0D10;
+    --td-bg: #111317;
+    --td-surface: #111317;
+    --td-surface-sunken: #1E2129;
     --td-line: #2A2E37;
     --td-line-strong: #6A717E;
     --td-ink: #ECEEF2;
     --td-ink-muted: #A3A9B5;
     --td-ink-subtle: #737985;
     --td-ink-inverse: #15171C;
-    --td-focus: #7FA2FF;
-    --td-success: #4CC38A;
+    --td-focus: #ECEEF2;
+    --td-success: #ECEEF2;
     --td-danger: #FF6B5E;
-    --td-review: #A894FF;
+    --td-review: #A3A9B5;
     --td-heat-track: #2C3039;
     --td-heat-1: #7F8696;
     --td-heat-2: #D9B648;
@@ -140,30 +142,32 @@
     --td-on-cap-4: #15171C;
     --td-on-cap-5: #15171C;
     --td-capsule-clear: #2A2E37;
+    --td-star-off: #2C3039;
+    --td-slip: #E9EBEF;
     --td-machine: #2E333E;
     --td-on-machine: #ECEEF2;
     --td-machine-glass: #1B212B;
     --td-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --td-shadow-ticket: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+    --td-shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.8);
     color-scheme: dark;
   }
 }
 
 /* 다크를 명시적으로 고른 경우 */
 :root[data-theme="dark"] {
-  --td-bg: #101216;
-  --td-surface: #191C22;
-  --td-surface-sunken: #0B0D10;
+  --td-bg: #111317;
+  --td-surface: #111317;
+  --td-surface-sunken: #1E2129;
   --td-line: #2A2E37;
   --td-line-strong: #6A717E;
   --td-ink: #ECEEF2;
   --td-ink-muted: #A3A9B5;
   --td-ink-subtle: #737985;
   --td-ink-inverse: #15171C;
-  --td-focus: #7FA2FF;
-  --td-success: #4CC38A;
+  --td-focus: #ECEEF2;
+  --td-success: #ECEEF2;
   --td-danger: #FF6B5E;
-  --td-review: #A894FF;
+  --td-review: #A3A9B5;
   --td-heat-track: #2C3039;
   --td-heat-1: #7F8696;
   --td-heat-2: #D9B648;
@@ -196,11 +200,13 @@
   --td-on-cap-4: #15171C;
   --td-on-cap-5: #15171C;
   --td-capsule-clear: #2A2E37;
+  --td-star-off: #2C3039;
+  --td-slip: #E9EBEF;
   --td-machine: #2E333E;
   --td-on-machine: #ECEEF2;
   --td-machine-glass: #1B212B;
   --td-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --td-shadow-ticket: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+  --td-shadow-float: 0 12px 32px -12px rgba(0, 0, 0, 0.8);
   color-scheme: dark;
 }
 

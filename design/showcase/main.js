@@ -3,7 +3,6 @@
 import '../src/styles/tokens.css';
 import '../src/styles/base.css';
 import '../src/styles/components.css';
-import '../src/styles/gacha.css';
 import '../src/styles/storybook.css';
 import './showcase.css';
 import { enhance, icon, esc } from '../src/components/index.js';
@@ -12,34 +11,27 @@ import introMdx from '../src/docs/Introduction.mdx?raw';
 const modules = import.meta.glob('../src/stories/*.stories.js', { eager: true });
 const sources = import.meta.glob('../src/stories/*.stories.js', { eager: true, query: '?raw', import: 'default' });
 
-// 리뷰 순서: 새 시안(B 가챠) → 이전 시안(A 번호표) → 공통
+// 리뷰 순서: 화면 → 컴포넌트 → 파운데이션
 const SECTIONS = [
-  { name: '시안 B · 가챠', concept: 'gacha', groups: [
-    { title: '시안 B · 가챠/화면', slug: 'b-screens', screens: true },
-    { title: '시안 B · 가챠/뽑기 기계', slug: 'b-machine' },
-    { title: '시안 B · 가챠/뽑은 캡슐', slug: 'b-draw' },
-    { title: '시안 B · 가챠/캡슐과 우선순위', slug: 'b-capsule' },
-    { title: '시안 B · 가챠/목록', slug: 'b-lists' },
+  { name: '화면', groups: [{ title: '화면', slug: 'screens', screens: true }] },
+  { name: '컴포넌트', groups: [
+    { title: '컴포넌트/뽑기 기계', slug: 'machine' },
+    { title: '컴포넌트/뽑은 캡슐', slug: 'draw' },
+    { title: '컴포넌트/캡슐과 우선순위', slug: 'capsule' },
+    { title: '컴포넌트/목록', slug: 'lists' },
+    { title: '컴포넌트/버튼', slug: 'buttons' },
+    { title: '컴포넌트/입력', slug: 'fields' },
+    { title: '컴포넌트/뼈대와 안내', slug: 'shell' },
   ] },
-  { name: '시안 A · 번호표', concept: 'ticket', groups: [
-    { title: '시안 A · 번호표/화면', slug: 'a-screens', screens: true },
-    { title: '시안 A · 번호표/번호표', slug: 'a-ticket' },
-    { title: '시안 A · 번호표/우선순위', slug: 'a-priority' },
-    { title: '시안 A · 번호표/목록', slug: 'a-lists' },
-  ] },
-  { name: '공통', concept: 'ticket', groups: [
-    { title: '공통/파운데이션', slug: 'foundations' },
-    { title: '공통/버튼', slug: 'buttons' },
-    { title: '공통/입력', slug: 'fields' },
-    { title: '공통/뼈대와 안내', slug: 'shell' },
-  ] },
+  { name: '파운데이션', groups: [{ title: '파운데이션', slug: 'foundations' }] },
 ];
-const GROUPS = SECTIONS.flatMap((sec) => sec.groups.map((g) => ({ ...g, section: sec.name, concept: sec.concept })));
+const GROUPS = SECTIONS.flatMap((sec) => sec.groups.map((g) => ({ ...g, section: sec.name })));
+const groupName = (title) => title.split('/')[1] ?? title;
 
 const QUESTIONS = [
   { id: 'q-palette', text: '캡슐 색은 가챠 등급색(일반 회색 → 전설 금색)과 온도색(회색 → 진홍) 중 어느 쪽이 좋을까요? "캡슐 색 후보 비교"에서 나란히 볼 수 있어요.' },
   { id: 'q-reroll', text: '다시 뽑기는 한 번 뽑을 때 2번까지로 해 뒀어요. 횟수를 바꾸거나 없앨까요? 무제한이면 쉬운 것만 골라 뽑게 될 수 있어요.' },
-  { id: 'q-odds', text: '뽑은 캡슐에 후보와 확률, 점수를 그대로 보여줘요. 재미있고 투명하지만 숫자가 많아요. 줄일까요?' },
+  { id: 'q-odds', text: '뽑은 캡슐 아래에 후보와 확률, 점수를 그대로 보여줘요. 재미있고 투명하지만 숫자가 많아요. 줄이거나 접어 둘까요?' },
   { id: 'q-capture', text: '넣기 입구를 하나로 줄일까요? 지금은 떠 있는 "캡슐 넣기" 버튼과 화면 안 "한 줄로 넣기" 칸이 둘 다 있어요.' },
 ];
 
@@ -135,7 +127,7 @@ function build() {
       <a href="#intro">소개</a>
       ${SECTIONS.map((sec) => `<p class="sb-nav__section">${esc(sec.name)}</p>${groups
         .filter((g) => g.section === sec.name)
-        .map((g) => `<a href="#${g.slug}">${esc(g.title.split('/')[1])}<span>${g.stories.length}</span></a>`)
+        .map((g) => `<a href="#${g.slug}">${esc(groupName(g.title))}<span>${g.stories.length}</span></a>`)
         .join('')}`).join('')}
     </nav>
     <main class="sb-main" id="sb-main"></main>
@@ -147,10 +139,10 @@ function build() {
   intro.className = 'sb-intro';
   intro.id = 'intro';
   intro.innerHTML = `
-    <p class="sb-eyebrow">디자인 시스템 v0.1 · 스토리 ${storyCount}개</p>
+    <p class="sb-eyebrow">디자인 시스템 v0.2 · 스토리 ${storyCount}개</p>
     <h1>지금 뭐해? 스토리북</h1>
-    <p class="sb-lede">앱과 웹 화면을 만들기 전에 디자인을 확정하려고 만든 페이지예요. 새 시안 B는 가챠예요. 점수가 비슷한 할 일 중 하나가 캡슐로 나오고, 캡슐 색과 별이 중요도예요. 이전 시안 A(번호표)는 비교용으로 남겨 뒀어요. 고칠 곳이 보이면 그 자리에 의견을 남겨 주세요.</p>
-    <p class="sb-lede"><a href="#b-machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요.</p>
+    <p class="sb-lede">컨셉은 뽑기로 정했어요. 점수가 비슷한 할 일 중 하나가 캡슐로 나오고, 캡슐 색과 별이 중요도예요. 화면은 흰 바탕 한 면이고 카드로 나누지 않아요. 여백과 글자 크기, 가는 선으로만 묶었어요. 고칠 곳이 보이면 그 자리에 의견을 남겨 주세요.</p>
+    <p class="sb-lede"><a href="#machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요.</p>
     <section class="sb-questions" aria-labelledby="sb-q-title">
       <h2 id="sb-q-title">먼저 정해 주실 것</h2>
       <ol>${QUESTIONS.map((q) => `<li id="${q.id}" data-comment-target><p>${esc(q.text)}</p>${commentButton(q.id, '답 남기기')}</li>`).join('')}</ol>
@@ -163,7 +155,7 @@ function build() {
     section.className = `sb-group sb-group--${g.slug}`;
     section.id = g.slug;
     const desc = g.meta.parameters?.docs?.description?.component;
-    section.innerHTML = `<header class="sb-group__head"><p class="sb-eyebrow">${esc(g.section)}</p><h2>${esc(g.title.split('/')[1])}</h2>${desc ? `<p class="sb-group__desc">${esc(desc)}</p>` : ''}</header><div class="sb-stories"></div>`;
+    section.innerHTML = `<header class="sb-group__head"><p class="sb-eyebrow">${esc(g.section)}</p><h2>${esc(groupName(g.title))}</h2>${desc ? `<p class="sb-group__desc">${esc(desc)}</p>` : ''}</header><div class="sb-stories"></div>`;
     const list = section.querySelector('.sb-stories');
     for (const story of g.stories) {
       const id = `${g.slug}-${kebab(story.exportName)}`;
@@ -173,9 +165,7 @@ function build() {
       card.id = id;
       card.setAttribute('data-comment-target', '');
       card.innerHTML = `<header class="sb-story__head"><h3>${esc(story.name ?? story.exportName)}</h3><a class="sb-story__link" href="#${id}" aria-label="이 스토리 주소">#</a>${commentButton(id)}</header>`;
-      const canvas = renderStory(g.meta, story, id);
-      if (g.concept === 'gacha') canvas.classList.add('td-gacha');
-      card.append(canvas);
+      card.append(renderStory(g.meta, story, id));
       list.append(card);
     }
     main.append(section);

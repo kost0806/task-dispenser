@@ -1,17 +1,17 @@
 export * from './core.js';
 export * from './controls.js';
-export * from './ticket.js';
+export * from './parts.js';
 export * from './lists.js';
 export * from './shell.js';
-export * from './screens.js';
 export * from './gacha.js';
+export * from './screens.js';
 
-import { enhanceHeatSlider, enhanceDateTime } from './controls.js';
+import { enhancePrioritySlider, enhanceDateTime } from './controls.js';
 import { enhanceGacha } from './gacha.js';
 
-/** 화면에 들어간 컴포넌트의 동작(슬라이더, 빠른 선택)을 살린다. 서버 웹도 같은 함수를 쓴다. */
+/** 화면에 들어간 컴포넌트의 동작(슬라이더, 빠른 선택, 뽑기 체험)을 살린다. 서버 웹도 같은 함수를 쓴다. */
 export function enhance(root = document) {
-  enhanceHeatSlider(root);
+  enhancePrioritySlider(root);
   enhanceDateTime(root);
   enhanceGacha(root);
 }

@@ -1,60 +1,48 @@
-// 버튼, 열기 미터, 우선순위 슬라이더, 종류 선택, 입력칸.
+// 버튼, 캡슐·별·우선순위 표시, 우선순위 슬라이더, 종류 선택, 입력칸.
 import { esc, cx, icon, LEVELS, levelLabel, levelClass } from './core.js';
 
 /**
  * 버튼.
  * variant: primary(잉크 채움, 화면당 하나) | secondary | ghost | danger | link
+ * count: 버튼 안 작은 숫자 (예: 다시 뽑기 남은 횟수)
  */
-export function Button({ label, variant = 'primary', size = 'md', iconName, block = false, disabled = false, type = 'button', href, attrs = '' } = {}) {
+export function Button({ label, variant = 'primary', size = 'md', iconName, block = false, disabled = false, type = 'button', href, count, attrs = '' } = {}) {
   const className = cx('td-btn', `td-btn--${variant}`, size === 'sm' && 'td-btn--sm', block && 'td-btn--block', !label && 'td-btn--icon');
-  const inner = `${iconName ? icon(iconName) : ''}${label ? `<span>${esc(label)}</span>` : ''}`;
+  const badge = count != null ? `<span class="td-btn__count" aria-label="${esc(count)}번 남음">${esc(count)}</span>` : '';
+  const inner = `${iconName ? icon(iconName) : ''}${label ? `<span>${esc(label)}</span>` : ''}${badge}`;
   if (href) return `<a class="${className}" href="${esc(href)}" ${disabled ? 'aria-disabled="true"' : ''} ${attrs}>${inner}</a>`;
   return `<button class="${className}" type="${type}" ${disabled ? 'disabled' : ''} ${attrs}>${inner}</button>`;
 }
 
-/**
- * 열기 미터: 우선순위를 막대 5칸 + 글자로 보여준다. 색만으로 구분하지 않도록 막대 개수와 라벨을 늘 함께 쓴다.
- */
-export function HeatMeter({ level = 3, showLabel = true, showNumber = false, size = 'md', solid = false } = {}) {
-  const bars = LEVELS.map((l) => `<span class="${cx('td-heat__bar', l.level <= level && 'is-on')}"></span>`).join('');
-  const text = showLabel ? `<span>${esc(levelLabel(level))}${showNumber ? ` ${level}` : ''}</span>` : '';
-  return `<span class="${cx('td-heat', levelClass(level), size === 'sm' && 'td-heat--sm', solid && 'td-heat--solid')}" title="우선순위 ${esc(levelLabel(level))} (${level})"><span class="td-heat__bars" aria-hidden="true">${bars}</span>${text}${showLabel ? '' : `<span class="td-visually-hidden">우선순위 ${esc(levelLabel(level))}</span>`}</span>`;
-}
-
-/**
- * 우선순위 슬라이더. 왼쪽 언젠가(1) → 오른쪽 최우선(5).
- * - JS 없이도 range 입력만으로 동작한다(폼 전송 값 = 1~5).
- * - enhanceHeatSlider() 가 색·라벨·눈금 버튼을 살린다. 눈금 버튼은 브라우저 에이전트가 누르기 쉬운 대체 입력.
- */
-/** 별 5개 (가챠 등급). */
+/** 별 5개 (등급). */
 export function Stars({ level = 3, size = 'md' } = {}) {
   const star = (on) => `<svg class="${cx('td-star', on && 'is-on')}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
   return `<span class="${cx('td-stars', size === 'lg' && 'td-stars--lg')}" role="img" aria-label="별 ${level}개">${LEVELS.map((l) => star(l.level <= level)).join('')}</span>`;
 }
 
-/** 캡슐(알). 윗반 색이 우선순위. 해야하는데는 윗반에 사선 무늬. */
+/** 캡슐(알). 윗반 색이 중요도. 해야하는데는 윗반에 사선 무늬. */
 export function Capsule({ level = 3, size = 'md', kind = 'task', open = false } = {}) {
   return `<span class="${cx('td-capsule', size !== 'md' && `td-capsule--${size}`, levelClass(level), kind === 'should_do' && 'td-capsule--should', open && 'is-open')}" aria-hidden="true"><span class="td-capsule__top"></span><span class="td-capsule__bottom"></span></span>`;
 }
 
-/**
- * 우선순위 표시. 시안마다 모양이 다르다.
- * - ticket(시안 A): 열기 미터(막대 5칸) + 라벨
- * - gacha(시안 B): 캡슐 + 별 + 라벨
- */
-export function PriorityMark({ level = 3, concept = 'ticket', size = 'sm', kind = 'task', showLabel = true } = {}) {
-  if (concept !== 'gacha') return HeatMeter({ level, size, showLabel });
+/** 우선순위 표시: 작은 캡슐 + 별 + 라벨. 색만으로 구분하지 않도록 별 개수와 라벨을 늘 함께 쓴다. */
+export function PriorityMark({ level = 3, size = 'sm', kind = 'task', showLabel = true } = {}) {
   return `<span class="${cx('td-pmark', size === 'sm' && 'td-pmark--sm', levelClass(level))}" title="우선순위 ${esc(levelLabel(level))} (${level})">${Capsule({ level, size: size === 'sm' ? 'xs' : 'sm', kind })}${Stars({ level })}${showLabel ? `<span>${esc(levelLabel(level))}</span>` : ''}</span>`;
 }
 
-export function HeatSlider({ level = 3, name = 'priority', id = 'priority', label = '우선순위', concept = 'ticket' } = {}) {
+/**
+ * 우선순위 슬라이더. 왼쪽 언젠가(1) → 오른쪽 최우선(5).
+ * - JS 없이도 range 입력만으로 동작한다(폼 전송 값 = 1~5).
+ * - enhancePrioritySlider() 가 색·라벨·별·눈금을 살린다. 눈금 버튼은 브라우저 에이전트가 누르기 쉬운 대체 입력.
+ */
+export function PrioritySlider({ level = 3, name = 'priority', id = 'priority', label = '우선순위' } = {}) {
   const ticks = LEVELS.map(
     (l) => `<button type="button" class="td-slider__tick ${levelClass(l.level)}" data-level="${l.level}" aria-pressed="${l.level === level}" aria-label="우선순위를 ${esc(l.label)}(${l.level})로">${esc(l.label)}</button>`,
   ).join('');
   return `<div class="${cx('td-slider', levelClass(level))}" data-td-slider style="--level:${level}">
   <div class="td-slider__head">
     <label class="td-field__label" for="${esc(id)}">${esc(label)}</label>
-    <output class="td-slider__value" for="${esc(id)}" data-td-slider-value>${concept === 'gacha' ? `${Capsule({ level, size: 'sm' })}${Stars({ level })}` : HeatMeter({ level, showLabel: false })}<span data-td-slider-label>${esc(levelLabel(level))}</span><span class="td-slider__num">${level}/5</span></output>
+    <output class="td-slider__value" for="${esc(id)}">${Capsule({ level, size: 'sm' })}${Stars({ level })}<span data-td-slider-label>${esc(levelLabel(level))}</span><span class="td-slider__num">${level}/5</span></output>
   </div>
   <div class="td-slider__rail">
     <input class="td-slider__input" type="range" id="${esc(id)}" name="${esc(name)}" min="1" max="5" step="1" value="${level}" aria-valuetext="${esc(levelLabel(level))}">
@@ -63,8 +51,7 @@ export function HeatSlider({ level = 3, name = 'priority', id = 'priority', labe
 </div>`;
 }
 
-/** 슬라이더 살리기: 값이 바뀌면 색·라벨·미터·눈금을 맞춘다. */
-export function enhanceHeatSlider(root) {
+export function enhancePrioritySlider(root) {
   root.querySelectorAll('[data-td-slider]').forEach((el) => {
     if (el.dataset.tdReady) return;
     el.dataset.tdReady = '1';
@@ -76,7 +63,7 @@ export function enhanceHeatSlider(root) {
       input.setAttribute('aria-valuetext', levelLabel(v));
       el.querySelector('[data-td-slider-label]').textContent = levelLabel(v);
       el.querySelector('.td-slider__num').textContent = `${v}/5`;
-      el.querySelectorAll('.td-slider__value .td-heat__bar, .td-slider__value .td-star').forEach((b, i) => b.classList.toggle('is-on', i < v));
+      el.querySelectorAll('.td-slider__value .td-star').forEach((s, i) => s.classList.toggle('is-on', i < v));
       el.querySelectorAll('.td-slider__value .td-capsule').forEach((c) => (c.className = c.className.replace(/td-l\d/, levelClass(v))));
       el.querySelectorAll('.td-slider__tick').forEach((t) => t.setAttribute('aria-pressed', String(Number(t.dataset.level) === v)));
     };

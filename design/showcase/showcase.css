@@ -81,7 +81,7 @@ body::before {
 .sb-group__head h2 { font: var(--td-text-title); letter-spacing: var(--td-text-title-tracking); }
 .sb-group__desc { font: var(--td-text-body); color: var(--td-ink-muted); max-width: 70ch; }
 .sb-stories { display: grid; gap: var(--td-space-6); }
-.sb-group--a-screens .sb-stories, .sb-group--b-screens .sb-stories { display: flex; flex-wrap: wrap; gap: var(--td-space-6); align-items: flex-start; }
+.sb-group--screens .sb-stories { display: flex; flex-wrap: wrap; gap: var(--td-space-6); align-items: flex-start; }
 .sb-story { display: grid; gap: var(--td-space-2); min-width: 0; scroll-margin-top: 80px; }
 .sb-story--phone { flex: 0 1 480px; }
 .sb-story--wide { flex: 1 1 100%; }

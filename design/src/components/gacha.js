@@ -1,7 +1,8 @@
-// 시안 B · 가챠: 뽑기 기계, 뽑은 캡슐 카드, 후보(확률 공개), 남은 캡슐 요약, 뽑기 체험.
+// 뽑기: 기계, 뽑은 캡슐(지금 할 일), 후보(확률 공개), 남은 캡슐, 빈 기계, 뽑기 체험.
+// 뽑은 캡슐은 상자(카드) 없이 바탕 위에 바로 놓는다.
 import { esc, cx, icon, levelClass, levelLabel, RARITY } from './core.js';
 import { Button, Capsule, Stars } from './controls.js';
-import { ReasonList, MetaList, SnoozeMenu } from './ticket.js';
+import { MetaList, ReasonLine, SnoozeMenu } from './parts.js';
 
 /** 뽑기 규칙 (tokens.json 의 gacha 와 같다). */
 export const GACHA = { minBand: 15, bandRatio: 0.1, maxPool: 5, rerolls: 2 };
@@ -58,26 +59,26 @@ export function Machine({ capsules = [], out, turning = false, disabled = false,
 
 /** 뽑기 전: 기계를 크게 보여주고 돌리라고 안내한다. */
 export function MachineStage({ capsules = [], poolSize = 0 } = {}) {
-  return `<section class="td-machine-stage" aria-label="뽑기">
+  return `<section class="td-stage" aria-label="뽑기">
   ${Machine({ capsules })}
-  <h2 class="td-machine-stage__title">뭐 할지 뽑아 볼까요?</h2>
-  <p class="td-machine-stage__desc">점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요. 손잡이를 돌리거나 아래 버튼을 누르세요.</p>
-  ${Button({ label: '돌려서 뽑기', variant: 'primary', iconName: 'gacha', attrs: 'data-td-draw' })}
+  <h2 class="td-stage__title">뭐 할지 뽑아 볼까요?</h2>
+  <p class="td-stage__desc">점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요. 손잡이를 돌리거나 아래 버튼을 누르세요.</p>
+  ${Button({ label: '돌려서 뽑기', variant: 'primary', iconName: 'gacha', block: true, attrs: 'data-td-draw' })}
 </section>`;
 }
 
-/** 후보와 확률. 뽑힌 것을 강조한다. */
+/** 후보와 확률. 뽑힌 것은 굵게, 이미 나온 것은 "나옴". */
 export function PoolList(pool = [], chosenTitle) {
   return `<ul class="td-pool" aria-label="이번 후보">${pool
     .map(
-      (p) => `<li class="${cx('td-pool__item', levelClass(p.level), p.title === chosenTitle && 'is-chosen', p.odds === 0 && 'is-out')}">${Capsule({ level: p.level, kind: p.kind, size: 'xs' })}<span class="td-pool__title">${esc(p.title)}</span><span class="td-pool__score">${esc(p.score)}점</span><span class="td-pool__odds">${p.odds === 0 ? '나옴' : `${esc(p.odds)}%`}</span></li>`,
+      (p) => `<li class="${cx('td-pool__item', levelClass(p.level), p.odds === 0 && 'is-out')}" ${p.title === chosenTitle ? 'aria-current="true"' : ''}>${Capsule({ level: p.level, kind: p.kind, size: 'xs' })}<span class="td-pool__title">${esc(p.title)}</span><span class="td-pool__score">${esc(p.score)}점</span><span class="td-pool__odds">${p.odds === 0 ? '나옴' : `${esc(p.odds)}%`}</span></li>`,
     )
     .join('')}</ul>`;
 }
 
 /**
- * 뽑은 캡슐 카드 = 지금 할 일.
- * 윗부분: 열린 캡슐 + 등급(별·라벨) / 아랫부분: 제목, 메타, 왜 이게 나왔는지(후보·확률·점수 내역), 동작.
+ * 뽑은 캡슐 = 지금 할 일. 상자 없이 바탕 위에:
+ * 머리(열린 캡슐 + 별·등급) → 제목·메타 → 동작 → 가는 선 → 왜 이게 나왔어?(후보·확률·점수)
  */
 export function DrawResult({
   kind = 'task',
@@ -99,11 +100,11 @@ export function DrawResult({
   const isShouldDo = kind === 'should_do';
   const fixed = pool.length <= 1;
   const statusPill = {
-    now: '<span class="td-pill td-pill--focus">지금 일정</span>',
+    now: '<span class="td-pill td-pill--now">지금 일정</span>',
     overdue: '<span class="td-pill td-pill--danger">마감 지남</span>',
-    review: `<span class="td-pill td-pill--review">${icon('bot')}확인 필요</span>`,
+    review: `<span class="td-pill">${icon('bot')}확인 필요</span>`,
   }[status] ?? '';
-  const note2 = fixed
+  const why = fixed
     ? status === 'now'
       ? '일정 시각이 돼서 이번엔 확정이에요.'
       : status === 'overdue'
@@ -112,49 +113,49 @@ export function DrawResult({
     : `점수가 비슷한 후보 ${pool.length}개 중에서 뽑았어요.`;
   const sourceMeta = source ? [{ icon: 'bot', text: `${source}에서 넣음` }] : [];
   return `<article class="${cx('td-draw', levelClass(level), enter && 'td-draw--enter')}" aria-labelledby="draw-title">
-  <div class="td-draw__reveal">
-    ${Capsule({ level, kind, size: 'lg', open: true })}
-    <div class="td-draw__reveal-text">
+  <header class="td-draw__head">
+    <span class="td-draw__capsule">${Capsule({ level, kind, size: 'lg', open: true })}</span>
+    <div class="td-draw__grade">
       <p class="td-draw__eyebrow">${fixed ? '확정 캡슐' : '뽑은 캡슐'} · ${esc(drawnAt)}</p>
-      <p class="td-draw__grade">${Stars({ level, size: 'lg' })}<span>${esc(levelLabel(level))}</span></p>
-      <div class="td-ticket__head"><span class="td-chip">${isShouldDo ? '해야하는데' : '할 일'}</span><span class="td-chip">${esc(RARITY[level])} 등급</span>${statusPill}</div>
+      <p class="td-draw__level">${Stars({ level, size: 'lg' })}<span>${esc(levelLabel(level))}</span></p>
+      <p class="td-tags"><span>${isShouldDo ? '해야하는데' : '할 일'}</span><span>${esc(RARITY[level])} 등급</span>${statusPill}</p>
     </div>
-  </div>
-  <div class="td-draw__body">
+  </header>
+  <div class="td-draw__main">
     <h2 class="td-draw__title" id="draw-title">${esc(title)}</h2>
-    ${note ? `<p class="td-ticket__note">${esc(note)}</p>` : ''}
+    ${note ? `<p class="td-note">${esc(note)}</p>` : ''}
     ${MetaList([...meta, ...sourceMeta])}
-    <section class="td-draw__why">
-      <p class="td-draw__label">왜 이게 나왔어?</p>
-      <p class="td-draw__note">${note2}</p>
-      ${fixed ? '' : PoolList(pool, title)}
-      <p class="td-draw__label">점수 ${esc(score)}</p>
-      ${ReasonList(reasons)}
-    </section>
-    <div class="td-draw__actions">
-      ${Button({ label: isShouldDo ? '했다!' : '완료', variant: 'primary', iconName: 'check' })}
-      ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
-      <button class="td-btn td-btn--secondary" type="button" data-td-reroll ${fixed || rerollsLeft <= 0 ? 'disabled' : ''}>${icon('reroll')}<span>다시 뽑기</span><span class="td-reroll-count" aria-label="${rerollsLeft}번 남음">${rerollsLeft}</span></button>
-    </div>
-    <div class="td-draw__footer">
-      ${Button({ label: '수정', variant: 'link' })}
-      ${isShouldDo ? Button({ label: '이제 안 해도 돼', variant: 'link' }) : ''}
-    </div>
+  </div>
+  <div class="td-draw__actions">
+    ${Button({ label: isShouldDo ? '했다!' : '완료', variant: 'primary', iconName: 'check' })}
+    ${SnoozeMenu({ options: snoozeOptions, open: snoozeOpen })}
+    ${Button({ label: '다시 뽑기', variant: 'secondary', iconName: 'reroll', count: rerollsLeft, disabled: fixed || rerollsLeft <= 0, attrs: 'data-td-reroll' })}
+  </div>
+  <section class="td-draw__why">
+    <p class="td-draw__label">왜 이게 나왔어?</p>
+    <p class="td-draw__note">${why}</p>
+    ${fixed ? '' : PoolList(pool, title)}
+    <p class="td-draw__label">점수 ${esc(score)}</p>
+    ${ReasonLine(reasons)}
+  </section>
+  <div class="td-draw__footer">
+    ${Button({ label: '수정', variant: 'link' })}
+    ${isShouldDo ? Button({ label: '이제 안 해도 돼', variant: 'link' }) : ''}
   </div>
 </article>`;
 }
 
-/** 뽑은 뒤 화면 아래: 기계 안에 남은 캡슐 요약. */
+/** 뽑은 뒤 화면 아래: 기계 안에 남은 캡슐. */
 export function MachineStrip({ capsules = [] } = {}) {
   return `<div class="td-strip">${icon('gacha')}<div class="td-strip__caps">${capsules.map((c) => Capsule({ level: c.level, kind: c.kind, size: 'sm' })).join('')}</div><span class="td-strip__text">남은 캡슐 ${capsules.length}개</span></div>`;
 }
 
 /** 빈 기계. */
 export function EmptyMachine({ nextSchedule } = {}) {
-  return `<section class="td-machine-stage" aria-label="할 일 없음">
+  return `<section class="td-stage" aria-label="할 일 없음">
   ${Machine({ capsules: [], disabled: true, plate: '비었어요' })}
-  <h2 class="td-machine-stage__title">뽑을 캡슐이 없어요</h2>
-  <p class="td-machine-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'}</p>
+  <h2 class="td-stage__title">뽑을 캡슐이 없어요</h2>
+  <p class="td-stage__desc">${nextSchedule ? `다음 일정은 ${esc(nextSchedule)}이에요.` : '들어온 할 일을 다 끝냈어요.'}</p>
   ${Button({ label: '캡슐 넣기', variant: 'secondary', iconName: 'plus' })}
 </section>`;
 }
