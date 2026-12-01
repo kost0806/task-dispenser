@@ -22,3 +22,7 @@ captures/
 data/
 server/data/
 *.json.tmp
+
+# 디자인 시스템 (Storybook)
+design/node_modules/
+design/storybook-static/

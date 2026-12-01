@@ -1,0 +1,158 @@
+/* 할일 배출기 디자인 토큰 — tokens/tokens.json 에서 생성됨. 직접 고치지 말고 npm run tokens 로 다시 만드세요. */
+
+/* 라이트(기본) */
+:root {
+  --td-bg: #F3F4F6;
+  --td-surface: #FFFFFF;
+  --td-surface-sunken: #E9EBEF;
+  --td-line: #D6D9E0;
+  --td-line-strong: #808692;
+  --td-ink: #15171C;
+  --td-ink-muted: #565C68;
+  --td-ink-subtle: #7C828E;
+  --td-ink-inverse: #FFFFFF;
+  --td-focus: #2C63F0;
+  --td-success: #1E7F52;
+  --td-danger: #C0352B;
+  --td-review: #6B4FD8;
+  --td-heat-track: #E2E5EA;
+  --td-heat-1: #AEB4C0;
+  --td-heat-2: #E6C14E;
+  --td-heat-3: #F0923A;
+  --td-heat-4: #E15A2D;
+  --td-heat-5: #C81E3C;
+  --td-heat-1-ink: #5B6270;
+  --td-heat-2-ink: #806300;
+  --td-heat-3-ink: #A24F08;
+  --td-heat-4-ink: #B13A14;
+  --td-heat-5-ink: #A8152F;
+  --td-on-heat-1: #15171C;
+  --td-on-heat-2: #15171C;
+  --td-on-heat-3: #15171C;
+  --td-on-heat-4: #15171C;
+  --td-on-heat-5: #FFFFFF;
+  --td-shadow-raised: 0 1px 2px rgba(21, 23, 28, 0.06);
+  --td-shadow-ticket: 0 1px 0 rgba(21, 23, 28, 0.04), 0 12px 32px -16px rgba(21, 23, 28, 0.28);
+  --td-font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --td-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --td-text-display: 800 30px/36px var(--td-font-sans);
+  --td-text-display-tracking: -0.02em;
+  --td-text-title: 700 22px/28px var(--td-font-sans);
+  --td-text-title-tracking: -0.01em;
+  --td-text-heading: 700 17px/24px var(--td-font-sans);
+  --td-text-heading-tracking: 0;
+  --td-text-body: 400 16px/24px var(--td-font-sans);
+  --td-text-body-tracking: 0;
+  --td-text-label: 600 14px/20px var(--td-font-sans);
+  --td-text-label-tracking: 0;
+  --td-text-caption: 500 13px/18px var(--td-font-sans);
+  --td-text-caption-tracking: 0;
+  --td-text-overline: 700 11px/14px var(--td-font-sans);
+  --td-text-overline-tracking: 0.08em;
+  --td-text-numeral: 800 28px/32px var(--td-font-sans);
+  --td-text-numeral-tracking: -0.01em;
+  --td-space-1: 4px;
+  --td-space-2: 8px;
+  --td-space-3: 12px;
+  --td-space-4: 16px;
+  --td-space-5: 20px;
+  --td-space-6: 24px;
+  --td-space-8: 32px;
+  --td-space-12: 48px;
+  --td-radius-sm: 6px;
+  --td-radius-md: 10px;
+  --td-radius-lg: 18px;
+  --td-radius-pill: 999px;
+  --td-control-md: 44px;
+  --td-control-sm: 36px;
+  --td-content-max: 560px;
+  --td-duration-fast: 120ms;
+  --td-duration-base: 200ms;
+  --td-duration-dispense: 360ms;
+  --td-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: light;
+}
+
+/* 다크: OS 설정을 따르되, 명시적으로 라이트를 고른 경우는 제외 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --td-bg: #101216;
+    --td-surface: #191C22;
+    --td-surface-sunken: #0B0D10;
+    --td-line: #2A2E37;
+    --td-line-strong: #6A717E;
+    --td-ink: #ECEEF2;
+    --td-ink-muted: #A3A9B5;
+    --td-ink-subtle: #737985;
+    --td-ink-inverse: #15171C;
+    --td-focus: #7FA2FF;
+    --td-success: #4CC38A;
+    --td-danger: #FF6B5E;
+    --td-review: #A894FF;
+    --td-heat-track: #2C3039;
+    --td-heat-1: #7F8696;
+    --td-heat-2: #D9B648;
+    --td-heat-3: #EE9447;
+    --td-heat-4: #F0683F;
+    --td-heat-5: #F0435F;
+    --td-heat-1-ink: #A9B0BD;
+    --td-heat-2-ink: #E8CB6A;
+    --td-heat-3-ink: #F6A964;
+    --td-heat-4-ink: #FF8C66;
+    --td-heat-5-ink: #FF7A90;
+    --td-on-heat-1: #15171C;
+    --td-on-heat-2: #15171C;
+    --td-on-heat-3: #15171C;
+    --td-on-heat-4: #15171C;
+    --td-on-heat-5: #15171C;
+    --td-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --td-shadow-ticket: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+    color-scheme: dark;
+  }
+}
+
+/* 다크를 명시적으로 고른 경우 */
+:root[data-theme="dark"] {
+  --td-bg: #101216;
+  --td-surface: #191C22;
+  --td-surface-sunken: #0B0D10;
+  --td-line: #2A2E37;
+  --td-line-strong: #6A717E;
+  --td-ink: #ECEEF2;
+  --td-ink-muted: #A3A9B5;
+  --td-ink-subtle: #737985;
+  --td-ink-inverse: #15171C;
+  --td-focus: #7FA2FF;
+  --td-success: #4CC38A;
+  --td-danger: #FF6B5E;
+  --td-review: #A894FF;
+  --td-heat-track: #2C3039;
+  --td-heat-1: #7F8696;
+  --td-heat-2: #D9B648;
+  --td-heat-3: #EE9447;
+  --td-heat-4: #F0683F;
+  --td-heat-5: #F0435F;
+  --td-heat-1-ink: #A9B0BD;
+  --td-heat-2-ink: #E8CB6A;
+  --td-heat-3-ink: #F6A964;
+  --td-heat-4-ink: #FF8C66;
+  --td-heat-5-ink: #FF7A90;
+  --td-on-heat-1: #15171C;
+  --td-on-heat-2: #15171C;
+  --td-on-heat-3: #15171C;
+  --td-on-heat-4: #15171C;
+  --td-on-heat-5: #15171C;
+  --td-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --td-shadow-ticket: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+/* 글자 스타일 */
+.td-text-display { font: var(--td-text-display); letter-spacing: var(--td-text-display-tracking); }
+.td-text-title { font: var(--td-text-title); letter-spacing: var(--td-text-title-tracking); }
+.td-text-heading { font: var(--td-text-heading); letter-spacing: var(--td-text-heading-tracking); }
+.td-text-body { font: var(--td-text-body); letter-spacing: var(--td-text-body-tracking); }
+.td-text-label { font: var(--td-text-label); letter-spacing: var(--td-text-label-tracking); }
+.td-text-caption { font: var(--td-text-caption); letter-spacing: var(--td-text-caption-tracking); }
+.td-text-overline { font: var(--td-text-overline); letter-spacing: var(--td-text-overline-tracking); }
+.td-text-numeral { font: var(--td-text-numeral); letter-spacing: var(--td-text-numeral-tracking); font-variant-numeric: tabular-nums; }
