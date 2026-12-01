@@ -6,7 +6,7 @@ export default {
   parameters: { layout: 'padded', controls: { disable: true } },
 };
 
-const GROUP_NAMES = { surface: '바탕·선', ink: '글자(잉크)', state: '상태', priority: '캡슐 색 · 등급 (중요도)', capsule: '캡슐·기계', 'heat-compare': '온도색 (이전 캡슐 색, 되돌리기용)' };
+const GROUP_NAMES = { surface: '바탕·선', ink: '글자(잉크)', state: '상태', priority: '캡슐 색 · 등급 (중요도)', capsule: '캡슐·기계' };
 
 export const Colors = {
   name: '색',

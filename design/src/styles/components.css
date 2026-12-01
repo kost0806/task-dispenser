@@ -635,9 +635,3 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 /* 뽑기 전 화면: 남는 높이만큼 기계를 조금 크게 */
 .td-phone__body--fill .td-stage .td-machine { --w: 250px; }
 
-/* 비교용: 이전 온도색으로 캡슐을 그린다 (스토리 "이전 온도색과 비교") */
-.td-palette--heat .td-l1 { --prio: var(--td-heat-1); --prio-ink: var(--td-heat-1-ink); --on-prio: var(--td-on-heat-1); }
-.td-palette--heat .td-l2 { --prio: var(--td-heat-2); --prio-ink: var(--td-heat-2-ink); --on-prio: var(--td-on-heat-2); }
-.td-palette--heat .td-l3 { --prio: var(--td-heat-3); --prio-ink: var(--td-heat-3-ink); --on-prio: var(--td-on-heat-3); }
-.td-palette--heat .td-l4 { --prio: var(--td-heat-4); --prio-ink: var(--td-heat-4-ink); --on-prio: var(--td-on-heat-4); }
-.td-palette--heat .td-l5 { --prio: var(--td-heat-5); --prio-ink: var(--td-heat-5-ink); --on-prio: var(--td-on-heat-5); }
