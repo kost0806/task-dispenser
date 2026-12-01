@@ -1,17 +1,17 @@
 /*
  * 지금 뭐해? 컴포넌트 스타일 (뽑기 컨셉).
  * - 클래스는 td- 접두사, 블록__요소--변형.
- * - 색은 토큰(--td-*)에서만. 우선순위 색(온도)은 .td-l1 ~ .td-l5 가 지역 변수(--prio …)로 내려준다.
+ * - 색은 토큰(--td-*)에서만. 우선순위 색(캡슐 색, 지금은 등급색)은 .td-l1 ~ .td-l5 가 지역 변수(--prio …)로 내려준다.
  * - 카드를 쓰지 않는다: 면을 상자로 나누지 않고 여백·글자 크기·가는 선으로 묶는다.
  *   예외는 위에 떠야 하는 것(메뉴)과 입력칸뿐.
  */
 
 /* ------------------------------------------------------------------ 우선순위 = 캡슐 색 (온도: 회색 → 진홍) */
-.td-l1 { --prio: var(--td-heat-1); --prio-ink: var(--td-heat-1-ink); --on-prio: var(--td-on-heat-1); --level: 1; }
-.td-l2 { --prio: var(--td-heat-2); --prio-ink: var(--td-heat-2-ink); --on-prio: var(--td-on-heat-2); --level: 2; }
-.td-l3 { --prio: var(--td-heat-3); --prio-ink: var(--td-heat-3-ink); --on-prio: var(--td-on-heat-3); --level: 3; }
-.td-l4 { --prio: var(--td-heat-4); --prio-ink: var(--td-heat-4-ink); --on-prio: var(--td-on-heat-4); --level: 4; }
-.td-l5 { --prio: var(--td-heat-5); --prio-ink: var(--td-heat-5-ink); --on-prio: var(--td-on-heat-5); --level: 5; }
+.td-l1 { --prio: var(--td-prio-1); --prio-ink: var(--td-prio-1-ink); --on-prio: var(--td-on-prio-1); --level: 1; }
+.td-l2 { --prio: var(--td-prio-2); --prio-ink: var(--td-prio-2-ink); --on-prio: var(--td-on-prio-2); --level: 2; }
+.td-l3 { --prio: var(--td-prio-3); --prio-ink: var(--td-prio-3-ink); --on-prio: var(--td-on-prio-3); --level: 3; }
+.td-l4 { --prio: var(--td-prio-4); --prio-ink: var(--td-prio-4-ink); --on-prio: var(--td-on-prio-4); --level: 4; }
+.td-l5 { --prio: var(--td-prio-5); --prio-ink: var(--td-prio-5-ink); --on-prio: var(--td-on-prio-5); --level: 5; }
 
 /* ------------------------------------------------------------------ 아이콘 */
 .td-icon {
@@ -102,8 +102,8 @@
 }
 .td-capsule.is-open::after {
   content: ""; position: absolute; z-index: 0; left: 38%; top: 14%; width: 26%; height: 4%;
-  background: var(--td-heat-1); border-radius: 2px; transform: rotate(8deg);
-  box-shadow: 0 calc(var(--size) * 0.08) 0 var(--td-heat-1), 0 calc(var(--size) * 0.16) 0 var(--td-heat-1);
+  background: var(--td-line-strong); border-radius: 2px; transform: rotate(8deg);
+  box-shadow: 0 calc(var(--size) * 0.08) 0 var(--td-line-strong), 0 calc(var(--size) * 0.16) 0 var(--td-line-strong);
 }
 
 /* ------------------------------------------------------------------ 별 (중요도) */
@@ -634,3 +634,10 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-phone > .td-phone__bottom { grid-row: 3; }
 /* 뽑기 전 화면: 남는 높이만큼 기계를 조금 크게 */
 .td-phone__body--fill .td-stage .td-machine { --w: 250px; }
+
+/* 비교용: 이전 온도색으로 캡슐을 그린다 (스토리 "이전 온도색과 비교") */
+.td-palette--heat .td-l1 { --prio: var(--td-heat-1); --prio-ink: var(--td-heat-1-ink); --on-prio: var(--td-on-heat-1); }
+.td-palette--heat .td-l2 { --prio: var(--td-heat-2); --prio-ink: var(--td-heat-2-ink); --on-prio: var(--td-on-heat-2); }
+.td-palette--heat .td-l3 { --prio: var(--td-heat-3); --prio-ink: var(--td-heat-3-ink); --on-prio: var(--td-on-heat-3); }
+.td-palette--heat .td-l4 { --prio: var(--td-heat-4); --prio-ink: var(--td-heat-4-ink); --on-prio: var(--td-on-heat-4); }
+.td-palette--heat .td-l5 { --prio: var(--td-heat-5); --prio-ink: var(--td-heat-5-ink); --on-prio: var(--td-on-heat-5); }

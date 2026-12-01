@@ -42,6 +42,7 @@ ${plain('spacing')}
 ${plain('radius')}
 ${plain('size')}
 ${plain('motion')}
+${prioAliases()}
   color-scheme: light;
 }
 
@@ -109,6 +110,14 @@ ${vars('dark', '    ')}
 
 // ------------------------------------------------------------------ Compose (Kotlin)
 /** 고대비 팔레트: light/dark 를 copy() 해서 map 대로 바꾼다. */
+/** 캡슐(중요도) 색 별칭: --td-prio-N → 고른 팔레트(priority.palette). 화면은 별칭만 쓴다. */
+function prioAliases() {
+  const pal = tokens.priority.palette ?? 'heat';
+  return [1, 2, 3, 4, 5]
+    .map((n) => `  --${P}-prio-${n}: var(--${P}-${pal}-${n});\n  --${P}-prio-${n}-ink: var(--${P}-${pal}-${n}-ink);\n  --${P}-on-prio-${n}: var(--${P}-on-${pal}-${n});`)
+    .join('\n');
+}
+
 function hcKotlin() {
   const hc = tokens.color.highContrast;
   if (!hc) return '';
@@ -163,19 +172,19 @@ import androidx.compose.ui.unit.sp
 data class TdPalette(
 ${props}
 ) {
-    /** 우선순위 1~5 의 캡슐 색(온도). */
-    fun heat(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> heat1; 2 -> heat2; 3 -> heat3; 4 -> heat4; else -> heat5
+    /** 우선순위 1~5 의 캡슐 색. 지금 팔레트: ${tokens.priority.palette ?? 'heat'} (tokens.json 의 priority.palette). */
+    fun prio(level: Int): Color = when (level.coerceIn(1, 5)) {
+        ${[1, 2, 3, 4, 5].map((n) => `${n === 5 ? 'else' : n} -> ${tokens.priority.palette ?? 'heat'}${n}`).join('; ')}
     }
 
-    /** 우선순위 1~5 를 글자로 쓸 때의 색. */
-    fun heatInk(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> heat1Ink; 2 -> heat2Ink; 3 -> heat3Ink; 4 -> heat4Ink; else -> heat5Ink
+    /** 우선순위 1~5 를 글자·별로 쓸 때의 색. */
+    fun prioInk(level: Int): Color = when (level.coerceIn(1, 5)) {
+        ${[1, 2, 3, 4, 5].map((n) => `${n === 5 ? 'else' : n} -> ${tokens.priority.palette ?? 'heat'}${n}Ink`).join('; ')}
     }
 
-    /** heat 채움 위 글자색. */
-    fun onHeat(level: Int): Color = when (level.coerceIn(1, 5)) {
-        1 -> onHeat1; 2 -> onHeat2; 3 -> onHeat3; 4 -> onHeat4; else -> onHeat5
+    /** 캡슐 색 채움 위 글자색. */
+    fun onPrio(level: Int): Color = when (level.coerceIn(1, 5)) {
+        ${[1, 2, 3, 4, 5].map((n) => `${n === 5 ? 'else' : n} -> on${(tokens.priority.palette ?? 'heat').replace(/^./, (c) => c.toUpperCase())}${n}`).join('; ')}
     }
 }
 
