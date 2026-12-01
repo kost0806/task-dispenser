@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// 지금 뭐해? 보안 규칙 (Firebase 무료 Spark 구성: 서버가 없으니 규칙이 서버 역할을 한다)
+//
+// - 주인: 처음 로그인한 구글 계정이 config/owner 에 자기를 적는다. 그 뒤로는 그 계정만 주인이다.
+//         주인을 바꾸려면 Firebase 콘솔에서 config/owner 문서를 지운다.
+// - 기기: 피클 같은 봇 브라우저는 익명 계정 + 앱에서 만든 연결 코드(8자리, 5분, 한 번)로 붙는다.
+// - 데이터: users/{주인}/items · state · devices. 주인과 연결된 기기만 읽고 쓴다.
+// 문서 모양은 core 의 store/Docs.kt, 흐름은 docs/PLANNING.md 8.3.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function notAnonymous() { return request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function ownerPath() { return /databases/$(database)/documents/config/owner; }
+    function isOwner(owner) {
+      return signedIn() && notAnonymous() && request.auth.uid == owner
+        && exists(ownerPath()) && get(ownerPath()).data.uid == owner;
+    }
+    function isDevice(owner) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(owner)/devices/$(request.auth.uid));
+    }
+    function member(owner) { return isOwner(owner) || isDevice(owner); }
+    function nowMs() { return request.time.toMillis(); }
+
+    // 주인 정하기: 처음 한 번만. 익명 계정은 안 된다.
+    match /config/owner {
+      allow get: if signedIn();
+      allow create: if signedIn() && notAnonymous()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'created_at']);
+      allow update, delete: if false;
+    }
+
+    function validItem(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 200
+        && d.kind in ['task', 'should_do']
+        && d.priority is int && d.priority >= 1 && d.priority <= 5
+        && d.status in ['open', 'done', 'dropped']
+        && d.source is string && d.source.size() <= 40
+        && d.created_at is int && d.updated_at is int;
+    }
+
+    // 할 일·해야하는데
+    match /users/{owner}/items/{id} {
+      allow read: if member(owner);
+      allow create, update: if member(owner) && validItem(request.resource.data) && request.resource.data.id == id;
+      allow delete: if isOwner(owner);
+    }
+
+    // 지금 뽑힌 캡슐 (state/draw)
+    match /users/{owner}/state/{doc} {
+      allow read, write: if member(owner);
+    }
+
+    // 연결된 기기: 만들기는 연결 코드로만(같은 batch 에서 코드를 차지했을 때), 지우기는 주인이나 자기 자신
+    match /users/{owner}/devices/{uid} {
+      function claimed() {
+        return getAfter(/databases/$(database)/documents/pairCodes/$(request.resource.data.code)).data;
+      }
+      allow read: if member(owner);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.code is string
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && claimed().claimed_by == uid && claimed().owner == owner;
+      allow update: if signedIn() && request.auth.uid == uid && isDevice(owner)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last_used_at']);
+      allow delete: if isOwner(owner) || (signedIn() && request.auth.uid == uid);
+    }
+
+    // 연결 코드: 주인이 만든다(5분). 맞는 코드를 아는 사람만 열어 보고, 한 번만 차지할 수 있다. 목록 보기는 주인만.
+    match /pairCodes/{code} {
+      allow create: if isOwner(request.resource.data.owner)
+        && code.matches('^[0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['owner', 'device', 'expires_at'])
+        && request.resource.data.expires_at is int
+        && request.resource.data.expires_at > nowMs()
+        && request.resource.data.expires_at <= nowMs() + 5 * 60 * 1000;
+      allow get: if signedIn() && (
+        isOwner(resource.data.owner)
+        || (resource.data.expires_at > nowMs() && !('claimed_by' in resource.data))
+      );
+      allow list: if signedIn() && notAnonymous() && resource.data.owner == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.expires_at > nowMs() && !('claimed_by' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed_by'])
+        && request.resource.data.claimed_by == request.auth.uid;
+      allow delete: if isOwner(resource.data.owner);
+    }
+  }
+}

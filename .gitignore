@@ -27,3 +27,14 @@ server/data/
 design/node_modules/
 design/storybook-static/
 design/showcase-dist/
+
+# Firebase
+firebase/node_modules/
+*-debug.log
+.firebase/
+# 내 Firebase 프로젝트 설정(콘솔에서 받은 것) — 저장소에는 넣지 않는다
+.firebaserc
+app/google-services.json
+web/firebase-config.json
+web/node_modules/
+web/dist/
