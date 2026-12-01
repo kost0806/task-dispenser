@@ -30,7 +30,7 @@ const WEB_LINKS = [
 /** 웹(사람·피클) 상단 메뉴. */
 export function TopNav({ active = 'now' } = {}) {
   return `<header class="td-topnav"><nav class="td-topnav__inner" aria-label="메뉴">
-  <a class="td-topnav__brand" href="/">${icon('ticket')}할일 배출기</a>
+  <a class="td-topnav__brand" href="/">${icon('ticket')}지금 뭐해?</a>
   ${WEB_LINKS.map((l) => `<a class="td-topnav__link" href="${l.href}" ${l.key === active ? 'aria-current="page"' : ''}>${l.label}</a>`).join('')}
 </nav></header>`;
 }
@@ -49,7 +49,7 @@ export function Notice({ tone = 'info', text, linkLabel } = {}) {
 /** 로그인 카드. device 는 피클이 /login?device=pickle 로 열면 미리 채워진다. */
 export function LoginCard({ device = '', error, keepDays = 90, disabled = false } = {}) {
   return `<form class="td-login" onsubmit="return false">
-  <div class="td-login__brand"><span class="td-login__mark">${icon('ticket')}</span><div><h1 class="td-login__title">할일 배출기</h1><p class="td-login__sub">로그인하면 이 브라우저에서 계속 쓸 수 있어요</p></div></div>
+  <div class="td-login__brand"><span class="td-login__mark">${icon('ticket')}</span><div><h1 class="td-login__title">지금 뭐해?</h1><p class="td-login__sub">로그인하면 이 브라우저에서 계속 쓸 수 있어요</p></div></div>
   ${disabled ? '<div class="td-notice td-notice--danger">서버에 비밀번호가 설정되지 않아 로그인할 수 없어요.</div>' : ''}
   ${TextField({ id: 'password', label: '비밀번호', type: 'password', error, attrs: 'autocomplete="current-password" required' })}
   ${TextField({ id: 'device', label: '이 기기 이름', value: device, placeholder: '예: pickle, 회사 노트북', hint: `이 기기에서 넣은 할 일에 이 이름이 붙어요. ${keepDays}일 동안 안 쓰면 로그아웃돼요.`, optional: true })}

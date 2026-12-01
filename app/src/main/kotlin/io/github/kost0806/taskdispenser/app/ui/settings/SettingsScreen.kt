@@ -145,7 +145,7 @@ fun SettingsScreen(vm: SettingsViewModel = viewModel(factory = SettingsViewModel
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("봇이 넣는 방법", style = MaterialTheme.typography.titleSmall)
                     Text("• 클라우드 봇: 서버의 REST API(/v1/items, /v1/inbox) 또는 MCP(/mcp)", style = MaterialTheme.typography.bodySmall)
-                    Text("• 휴대폰 안: 아무 앱에서 '공유하기 → 할일 배출기에 넣기'", style = MaterialTheme.typography.bodySmall)
+                    Text("• 휴대폰 안: 아무 앱에서 '공유하기 → 할 일로 넣기'", style = MaterialTheme.typography.bodySmall)
                     Text("• 자동화(Tasker 등): 인텐트 액션 ${CaptureActivity.ACTION_ADD_ITEM}", style = MaterialTheme.typography.bodySmall)
                     Text("자세한 내용은 저장소의 docs/API.md 를 참고하세요.", style = MaterialTheme.typography.bodySmall)
                 }

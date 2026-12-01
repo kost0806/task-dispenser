@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tokens = JSON.parse(readFileSync(join(root, 'tokens/tokens.json'), 'utf8'));
 const P = tokens.meta.prefix; // "td"
-const HEADER = '할일 배출기 디자인 토큰 — tokens/tokens.json 에서 생성됨. 직접 고치지 말고 npm run tokens 로 다시 만드세요.';
+const HEADER = '지금 뭐해? 디자인 토큰 — tokens/tokens.json 에서 생성됨. 직접 고치지 말고 npm run tokens 로 다시 만드세요.';
 
 const themed = (v, theme) => (typeof v === 'string' ? v : v[theme] ?? v.light);
 const camel = (s) => s.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());

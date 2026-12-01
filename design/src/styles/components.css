@@ -1,5 +1,5 @@
 /*
- * 할일 배출기 컴포넌트 스타일.
+ * 지금 뭐해? 컴포넌트 스타일.
  * - 클래스는 td- 접두사, 블록__요소--변형.
  * - 색은 전부 토큰(--td-*)에서만 가져온다. 우선순위 색은 .td-l1 ~ .td-l5 가 지역 변수로 내려준다.
  */
@@ -312,7 +312,7 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-notice--review { background: color-mix(in srgb, var(--td-review) 12%, var(--td-surface)); }
 .td-notice--review .td-icon { color: var(--td-review); }
 
-/* 빈 배출구: 번호표 모양 점선 */
+/* 할 일 없음: 번호표 모양 점선 */
 .td-empty {
   display: grid; gap: var(--td-space-3); justify-items: start; padding: var(--td-space-8) var(--td-space-5);
   border: 2px dashed var(--td-line-strong); border-radius: var(--td-radius-lg);

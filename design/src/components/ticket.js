@@ -1,4 +1,4 @@
-// 번호표(지금 할 일), 점수 내역, 미루기 메뉴, 빈 배출구.
+// 번호표(지금 할 일), 점수 내역, 미루기 메뉴, 할 일 없음.
 import { esc, cx, icon, levelClass } from './core.js';
 import { Button, HeatMeter } from './controls.js';
 
@@ -85,7 +85,7 @@ export function Ticket({
 </article>`;
 }
 
-/** 빈 배출구: 뽑을 번호표가 없을 때. */
+/** 할 일 없음: 뽑을 번호표가 없을 때. */
 export function EmptyDispenser({ nextSchedule, skipped = 0 } = {}) {
   return `<section class="td-empty" aria-label="지금 할 일 없음">
   <h2 class="td-empty__title">지금 뽑을 번호표가 없어요</h2>

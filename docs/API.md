@@ -1,6 +1,6 @@
 # 봇 연동 가이드 (API)
 
-AI 봇이나 자동화 도구가 할일 배출기에 할 일을 넣고 꺼내는 방법입니다. 전체 명세는 [`openapi.yaml`](../server/src/main/resources/openapi.yaml)에 있고, 서버를 띄우면 `GET /openapi.yaml`로도 받을 수 있습니다.
+AI 봇이나 자동화 도구가 '지금 뭐해?' 앱에 할 일을 넣고 꺼내는 방법입니다. 전체 명세는 [`openapi.yaml`](../server/src/main/resources/openapi.yaml)에 있고, 서버를 띄우면 `GET /openapi.yaml`로도 받을 수 있습니다.
 
 ## 1. 서버 띄우기
 
@@ -113,7 +113,7 @@ MCP를 지원하는 에이전트는 엔드포인트 하나만 등록하면 됩�
 | `add_task` | 마감/일정이 있는 할 일 추가 | `title`*, `priority`, `due_at`, `scheduled_at`, `estimated_minutes`, `note`, `id` |
 | `add_should_do` | 해야하는데 추가 | `title`*, `priority`, `note`, `id` |
 | `capture` | 말 그대로 던지기(자동 분류) | `text`* |
-| `get_next` | 지금 할 일 (배출 순서) | `count` |
+| `get_next` | 지금 할 일 (나올 순서) | `count` |
 | `list_items` | 목록 | `kind`, `status`(open/done/dropped/all), `limit` |
 | `complete_item` | 완료 / 해야하는데 "했다" | `id`*, `final` |
 | `snooze_item` | 미루기 | `id`*, `minutes` 또는 `until` |
@@ -158,7 +158,7 @@ MCP나 HTTP 호출을 지원하는 다른 봇은 4절(MCP)이나 고정 토큰�
 
 ## 6. 폰 안에서 넣기 (서버 없이도 동작)
 
-**공유하기**: 아무 앱에서 텍스트를 공유 → "할일 배출기에 넣기". `~해야 하는데`가 들어 있으면 해야하는데로, `급`/`긴급`/`!!`가 있으면 최우선(5), `언젠가`/`나중에`가 있으면 언젠가(1)로 들어갑니다.
+**공유하기**: 아무 앱에서 텍스트를 공유 → "할 일로 넣기". `~해야 하는데`가 들어 있으면 해야하는데로, `급`/`긴급`/`!!`가 있으면 최우선(5), `언젠가`/`나중에`가 있으면 언젠가(1)로 들어갑니다.
 
 **인텐트 액션** (Tasker, 단축어, 온디바이스 에이전트):
 

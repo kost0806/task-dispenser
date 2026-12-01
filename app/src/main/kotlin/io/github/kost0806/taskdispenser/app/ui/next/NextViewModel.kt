@@ -26,7 +26,7 @@ import java.time.ZoneId
 
 data class NextUiState(
     val loading: Boolean = true,
-    /** 지금 할 일 (배출 1순위). */
+    /** 지금 할 일 (점수 1순위). */
     val current: ScoredItem? = null,
     /** 그 다음 대기열. */
     val queue: List<ScoredItem> = emptyList(),

@@ -12,7 +12,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 배출 점수 설정값. 숫자를 바꿔가며 체감에 맞게 조정한다 (docs/PLANNING.md "배출 알고리즘" 참고).
+ * 순서 점수 설정값. 숫자를 바꿔가며 체감에 맞게 조정한다 (docs/PLANNING.md "순서 정하기" 참고).
  */
 data class DispenserConfig(
     val priorityPoints: Map<Priority, Double> = mapOf(
@@ -26,7 +26,7 @@ data class DispenserConfig(
     val shouldDoPriorityFactor: Double = 0.5,
     /** 일정 시각이 되었을 때(지금 해야 하는 일정) 가산점. */
     val scheduledNowPoints: Double = 200.0,
-    /** 일정 시각 몇 분 전부터 배출 대상에 올릴지. */
+    /** 일정 시각 몇 분 전부터 후보에 올릴지. */
     val scheduledLeadMinutes: Long = 10,
     /** 일정 시각 이후 몇 분 동안을 "지금 일정"으로 볼지. */
     val scheduledWindowMinutes: Long = 60,
@@ -58,7 +58,7 @@ data class ScoredItem(val item: Item, val score: Double, val reasons: List<Score
 }
 
 /**
- * "다음 할 일"을 하나씩 뽑아주는 배출기.
+ * "다음 할 일"을 하나씩 뽑아 주는 순서 정하기.
  *
  * 순수 함수로만 구성되어 있어서 앱(로컬)과 서버(봇용 API)가 같은 결과를 낸다.
  */
@@ -68,7 +68,7 @@ class Dispenser(
 ) {
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
 
-    /** 지금 배출 가능한 항목을 점수순으로 정렬. [skipIds]는 이번 세션에서 "다음 거"로 넘긴 항목. */
+    /** 지금 꺼낼 수 있는 항목을 점수순으로 정렬. [skipIds]는 이번 세션에서 "다음 거"로 넘긴 항목. */
     fun rank(items: Collection<Item>, now: Instant, skipIds: Set<String> = emptySet()): List<ScoredItem> =
         items.asSequence()
             .filter { it.id !in skipIds }
@@ -92,7 +92,7 @@ class Dispenser(
                 !it.scheduledAt.isAfter(now.plus(within))
         }.sortedBy { it.scheduledAt }
 
-    /** 배출 대상이 아니면 null. */
+    /** 후보가 아니면 null. */
     fun score(item: Item, now: Instant): ScoredItem? {
         if (!item.isActive) return null
         if (item.snoozedUntil != null && item.snoozedUntil.isAfter(now)) return null

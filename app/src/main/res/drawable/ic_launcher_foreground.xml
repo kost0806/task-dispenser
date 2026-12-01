@@ -5,11 +5,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 배출기 몸통 -->
+    <!-- 발행기 몸통 -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M32,30h44v28h-44z" />
-    <!-- 배출구 -->
+    <!-- 번호표 나오는 곳 -->
     <path
         android:fillColor="#3D5AFE"
         android:pathData="M38,52h32v3h-32z" />

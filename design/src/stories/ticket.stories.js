@@ -34,7 +34,7 @@ export const SnoozeOpen = {
   render: (args) => onPaper(`${Ticket(args)}<div style="height: 160px"></div>`),
 };
 export const Empty = {
-  name: '빈 배출구',
+  name: '할 일 없음',
   render: () => onPaper(EmptyDispenser({ nextSchedule: '내일 14:00 치과', skipped: 2 })),
 };
 export const Reasons = {

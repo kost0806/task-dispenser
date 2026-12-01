@@ -55,7 +55,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * 메인 화면 = 배출기. 목록 대신 "지금 할 일" 하나만 크게 보여준다.
+ * 메인 화면. 목록 대신 "지금 할 일" 하나만 크게 보여준다.
  */
 @Composable
 fun NextScreen(

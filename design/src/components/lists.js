@@ -2,7 +2,7 @@
 import { esc, cx, icon, levelClass } from './core.js';
 import { Button, HeatMeter } from './controls.js';
 
-/** "그 다음" 대기열 한 줄. 순번은 실제 배출 순서다. */
+/** "그 다음" 대기열 한 줄. 순번은 실제로 나올 순서다. */
 export function QueueRow({ rank, title, level = 3, meta = '', score }) {
   return `<li class="${cx('td-queue-row', levelClass(level))}">
   <span class="td-queue-row__rank">${esc(rank)}</span>

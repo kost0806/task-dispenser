@@ -130,7 +130,7 @@ data class NextItemDto(
 
 @Serializable
 data class NextResponse(
-    /** 점수순으로 정렬된 "지금 할 일". 첫 번째가 배출 1순위. */
+    /** 점수순으로 정렬된 "지금 할 일". 첫 번째가 지금 할 일. */
     val items: List<NextItemDto>,
     /** 아직 시각이 안 된 오늘~내일 일정(참고용). */
     val upcoming: List<ItemDto> = emptyList(),

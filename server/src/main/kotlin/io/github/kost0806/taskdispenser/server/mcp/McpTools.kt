@@ -33,7 +33,7 @@ object McpTools {
                 "title" to title,
                 "priority" to priority,
                 "due_at" to prop("string", "마감 시각. $TIME_HINT"),
-                "scheduled_at" to prop("string", "이 시각에 할 일(일정 시작). 이 시각 전에는 배출되지 않습니다. $TIME_HINT"),
+                "scheduled_at" to prop("string", "이 시각에 할 일(일정 시작). 이 시각 전에는 나오지 않습니다. $TIME_HINT"),
                 "estimated_minutes" to prop("integer", "예상 소요 시간(분)"),
                 "note" to note,
                 "id" to prop("string", "멱등 키(선택). 같은 id로 다시 보내면 중복 생성되지 않습니다."),
@@ -61,7 +61,7 @@ object McpTools {
         add(
             tool(
                 "get_next",
-                "지금 해야 할 일을 배출 순서(일정·마감·우선순위·묵은 정도 점수)대로 돌려줍니다. 첫 항목이 지금 할 일입니다.",
+                "지금 해야 할 일을 순서(일정·마감·우선순위·묵은 정도 점수)대로 돌려줍니다. 첫 항목이 지금 할 일입니다.",
                 emptyList(),
                 "count" to prop("integer", "몇 개까지 볼지 (기본 1, 최대 20)") {
                     put("minimum", 1)

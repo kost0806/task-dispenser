@@ -228,7 +228,7 @@ class McpHandler(private val service: DispenserService) {
         val SUPPORTED_VERSIONS = listOf("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 
         val INSTRUCTIONS = """
-            사용자의 할 일 배출기(task-dispenser)입니다.
+            사용자의 할 일 앱 '지금 뭐해?'(task-dispenser)입니다.
             - 마감/일정이 있는 구체적인 일은 add_task, "운동해야 하는데" 같은 막연한 다짐은 add_should_do 로 넣으세요.
             - 분류가 애매하면 capture 에 사용자가 한 말을 그대로 넣으세요.
             - 우선순위(priority)는 1~5이고 숫자가 클수록 중요합니다(5=최우선, 3=보통). 사용자가 "급해/중요해"라고 하면 4~5.

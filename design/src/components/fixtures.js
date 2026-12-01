@@ -1,5 +1,5 @@
 // 스토리용 예시 데이터. 기준 시각: 2026-12-01(화) 14:32.
-// 점수는 실제 배출 알고리즘(core/Dispenser.kt) 규칙으로 계산한 값이다.
+// 점수는 실제 순서 정하기 규칙(core/Dispenser.kt) 규칙으로 계산한 값이다.
 
 export const NOW_LABEL = '12월 1일 (화) 14:32';
 
@@ -10,7 +10,7 @@ export const SNOOZE_OPTIONS = [
   { key: 'tomorrow', label: '내일 아침 9시', hint: '12/2 09:00' },
 ];
 
-/** 마감이 다가오는 할 일 (배출 1순위). 75 + 120·e^(−3.5/36) ≈ 184 */
+/** 마감이 다가오는 할 일 (지금 할 일 1순위). 75 + 120·e^(−3.5/36) ≈ 184 */
 export const DUE_SOON = {
   kind: 'task',
   level: 4,

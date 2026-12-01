@@ -53,7 +53,7 @@ enum class Priority(val level: Int, val label: String) {
 }
 
 /**
- * 테스크와 해야하는데를 하나의 모델로 다룬다. 배출기·동기화·API를 단순하게 유지하기 위해서다.
+ * 테스크와 해야하는데를 하나의 모델로 다룬다. 순서 정하기·동기화·API를 단순하게 유지하기 위해서다.
  *
  * 시간은 모두 [Instant](UTC 기준 절대 시각)로 저장하고, 표시·입력할 때만 시간대를 적용한다.
  */
@@ -63,13 +63,13 @@ data class Item(
     val title: String,
     val note: String? = null,
     val priority: Priority = Priority.DEFAULT,
-    /** 마감 시각. 가까워질수록 배출 점수가 올라간다. */
+    /** 마감 시각. 가까워질수록 점수가 올라간다. */
     val dueAt: Instant? = null,
-    /** 일정(시작) 시각. 이 시각 전에는 배출하지 않고, 이 시각이 되면 최우선으로 배출한다. */
+    /** 일정(시작) 시각. 이 시각 전에는 꺼내지 않고, 이 시각이 되면 가장 먼저 꺼낸다. */
     val scheduledAt: Instant? = null,
     val estimatedMinutes: Int? = null,
     val status: ItemStatus = ItemStatus.OPEN,
-    /** 미루기: 이 시각까지는 배출하지 않는다. */
+    /** 미루기: 이 시각까지는 꺼내지 않는다. */
     val snoozedUntil: Instant? = null,
     /** 해야하는데를 마지막으로 실천한 시각. */
     val lastDoneAt: Instant? = null,

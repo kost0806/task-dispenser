@@ -98,7 +98,7 @@ class DispenserService(
             .sortedByDescending { it.completedAt ?: it.updatedAt }
             .take(limit.coerceIn(1, 500))
 
-    /** 화면(웹)용 배출 결과. */
+    /** 화면(웹)용 순서 결과. */
     data class Snapshot(
         val now: Instant,
         val ranked: List<ScoredItem>,

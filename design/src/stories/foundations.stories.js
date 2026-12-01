@@ -34,7 +34,7 @@ export const HeatScale = {
     <p class="sb-note">화면에서 채도가 있는 색은 이것뿐이다. 숫자가 클수록 뜨겁고 중요하다. 색만으로 구분하지 않도록 언제나 막대 개수와 라벨을 함께 쓴다. 채움색(heat-N)은 막대·슬라이더에만, 글자에는 heat-N-ink를 쓴다.</p>
     <div class="sb-heat">${tokens.priority.levels
       .map(
-        (l) => `<div class="sb-heat__cell ${levelClass(l.level)}"><div class="sb-heat__fill">${l.level}</div><div class="sb-heat__ink">${esc(l.label)}</div><div class="sb-heat__pts">배출 점수 +${l.points}</div></div>`,
+        (l) => `<div class="sb-heat__cell ${levelClass(l.level)}"><div class="sb-heat__fill">${l.level}</div><div class="sb-heat__ink">${esc(l.label)}</div><div class="sb-heat__pts">점수 +${l.points}</div></div>`,
       )
       .join('')}</div>
   </div>`,

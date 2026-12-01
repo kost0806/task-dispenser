@@ -101,7 +101,7 @@ internal fun HTML.layout(title: String, active: String?, ctx: PageContext, conte
         meta(charset = "utf-8")
         meta(name = "viewport", content = "width=device-width, initial-scale=1")
         meta(name = "robots", content = "noindex, nofollow")
-        title { +"$title · 할일 배출기" }
+        title { +"$title · 지금 뭐해?" }
         style { unsafe { raw(WebAssets.CSS) } }
     }
     body {
@@ -157,7 +157,7 @@ private fun FlowContent.priorityTag(p: Priority) {
 internal fun HTML.loginPage(ctx: PageContext, device: String, next: String, enabled: Boolean, keepDays: Long) =
     layout("로그인", null, ctx) {
         div(classes = "login card") {
-            h1 { +"할일 배출기 로그인" }
+            h1 { +"지금 뭐해? 로그인" }
             if (!enabled) {
                 p(classes = "error") { +"서버에 비밀번호(DISPENSER_PASSWORD)가 설정되지 않아 로그인할 수 없어요." }
             }
@@ -508,7 +508,7 @@ internal fun HTML.settingsPage(ctx: PageContext, sessions: List<SessionRecord>, 
 
 internal fun HTML.helpPage(ctx: PageContext, baseUrl: String) = layout("도움말", "help", ctx) {
     h1 { +"사용법 (AI 비서용 안내 포함)" }
-    p { +"이 페이지는 사람과 피클 같은 AI 비서가 할일 배출기를 쓰는 방법을 설명합니다. 이 브라우저는 이미 로그인되어 있어서 아래 페이지를 바로 쓸 수 있어요." }
+    p { +"이 페이지는 사람과 피클 같은 AI 비서가 이 앱(지금 뭐해?)을 쓰는 방법을 설명합니다. 이 브라우저는 이미 로그인되어 있어서 아래 페이지를 바로 쓸 수 있어요." }
 
     h2 { +"페이지" }
     ul {
