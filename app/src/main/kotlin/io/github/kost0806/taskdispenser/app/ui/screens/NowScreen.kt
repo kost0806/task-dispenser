@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +83,9 @@ fun NowScreen(
     drawing: Boolean,
     actions: NowActions,
     dock: @Composable () -> Unit,
+    /** 홈 화면 위젯의 "미루기"로 열었으면 미루기 메뉴를 펼친 채로. 뽑힌 캡슐이 없으면 그냥 지운다. */
+    openSnoozeMenu: Boolean = false,
+    onSnoozeMenuOpened: () -> Unit = {},
 ) {
     val gacha = remember { Gacha() }
     val dispenser = remember { Dispenser() }
@@ -115,7 +119,12 @@ fun NowScreen(
         Column(Modifier.align(Alignment.BottomCenter)) {
             if (current is CurrentDraw.Valid) {
                 val o = current.outcome
-                DrawActionBar(o.picked.item.id, rerollsLeft = o.rerollsLeft, canReroll = !o.fixed, now = now, actions = actions)
+                DrawActionBar(
+                    o.picked.item.id, rerollsLeft = o.rerollsLeft, canReroll = !o.fixed, now = now, actions = actions,
+                    openMenu = openSnoozeMenu, onMenuOpened = onSnoozeMenuOpened,
+                )
+            } else if (openSnoozeMenu) {
+                LaunchedEffect(Unit) { onSnoozeMenuOpened() }
             }
             dock()
         }
@@ -244,8 +253,22 @@ private fun Drawn(view: DrawView, item: Item, items: List<Item>, now: Instant, r
 
 /** 탭 막대 바로 위: 완료(주 버튼, 크게) + 미루기 + 다시 뽑기. */
 @Composable
-private fun DrawActionBar(itemId: String, rerollsLeft: Int, canReroll: Boolean, now: Instant, actions: NowActions) {
+private fun DrawActionBar(
+    itemId: String,
+    rerollsLeft: Int,
+    canReroll: Boolean,
+    now: Instant,
+    actions: NowActions,
+    openMenu: Boolean = false,
+    onMenuOpened: () -> Unit = {},
+) {
     var menu by remember { mutableStateOf(false) }
+    LaunchedEffect(openMenu) {
+        if (openMenu) {
+            menu = true
+            onMenuOpened()
+        }
+    }
     Column(
         Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Td.colors.bg.copy(alpha = 0f), Td.colors.bg, Td.colors.bg)))
             .padding(start = 16.dp, end = 16.dp, top = 16.dp),

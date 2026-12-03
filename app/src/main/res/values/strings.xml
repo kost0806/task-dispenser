@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">지금 뭐해?</string>
     <string name="capture_label">이거 할래!</string>
+    <string name="widget_label">뽑기</string>
+    <string name="widget_description">앱을 열지 않고 홈 화면에서 뽑고, 끝내고, 다시 뽑아요.</string>
 </resources>

@@ -4,12 +4,12 @@
  * 실제 크기는 기기마다 달라서 앱(Glance)은 SizeMode.Responsive 로 가장 가까운 배치를 고른다.
  *
  * 바깥 반경: 안드로이드 12+ 는 시스템 값(system_app_widget_background_radius, 최대 28dp)을 쓴다.
- * 여기 28px 은 그 최댓값이자 11 이하용 값이다. 시안이 확정되면 tokens.json 의 radius 로 옮긴다.
+ * --td-radius-widget(28)은 그 최댓값이자 11 이하용 값이다. 앱은 같은 토큰을 res 의 td_radius_widget 으로 쓴다.
  */
 
 /* ================================================================== 위젯 */
 .td-widget {
-  --w-radius: 28px;
+  --w-radius: var(--td-radius-widget);
   --w-pad: var(--td-space-4);
   /* 글자: 휴대폰 글자 크기 설정을 흉내 낼 때 이 네 값만 바꾼다 */
   --wf-title: var(--td-text-title);

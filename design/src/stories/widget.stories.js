@@ -122,7 +122,7 @@ export const LargeText = {
 
 export const Single = {
   name: '기본 크기 하나 (위젯 고르기 미리보기)',
-  parameters: note('위젯 고르기 화면에 나오는 미리보기. 처음 놓았을 때 모습이 바로 보이게 4×2 뽑기 전을 쓴다(안드로이드 15 의 generatedPreviews, 그 아래는 같은 모습의 그림).'),
+  parameters: note('위젯 고르기 화면에 나오는 미리보기. 처음 놓았을 때 모습이 바로 보이게 4×2 뽑기 전을 쓴다. 앱은 이 모습을 그대로 찍은 그림(res/drawable-nodpi/td_widget_preview.png)을 쓴다.'),
   render: () => pad(WidgetWall([{ size: 'm', data: W.before }])),
 };
 
@@ -134,11 +134,11 @@ const NOTES = `<article class="td-wnotes">
   <section>
     <h3>크기</h3>
     <div class="td-wnotes__scroll"><table>
-      <thead><tr><th>크기</th><th>고르는 기준 (SizeMode.Responsive)</th><th>보여 주는 것</th><th>위젯에서 바로 하는 일</th></tr></thead>
+      <thead><tr><th>크기</th><th>고르는 기준 (실제 크기)</th><th>보여 주는 것</th><th>위젯에서 바로 하는 일</th></tr></thead>
       <tbody>
         <tr><td>4×2 기본</td><td>폭 250dp·높이 140dp 이상</td><td>캡슐·별·라벨·제목·마감 시각 / 기계·안내</td><td>돌려서 뽑기, 완료, 다시 뽑기(못 쓰면 미루기), 되돌리기</td></tr>
         <tr><td>2×2 작게</td><td>폭 250dp 미만</td><td>캡슐·별·라벨·제목 / 기계</td><td>돌려서 뽑기, 완료, 되돌리기</td></tr>
-        <tr><td>4×1 한 줄</td><td>높이 140dp 미만</td><td>캡슐·제목·별·라벨 / 후보 캡슐 셋</td><td>돌려서 뽑기, 완료, 되돌리기</td></tr>
+        <tr><td>4×1 한 줄</td><td>높이 140dp 미만 (폭까지 모자라면 그림을 뺀다)</td><td>캡슐·제목·별·라벨 / 후보 캡슐 셋</td><td>돌려서 뽑기, 완료, 되돌리기</td></tr>
       </tbody>
     </table></div>
     <p>처음 놓으면 4×2(targetCellWidth 4, targetCellHeight 2). 위젯 고르기 미리보기는 4×2 뽑기 전.</p>
@@ -162,13 +162,16 @@ const NOTES = `<article class="td-wnotes">
     ])}
   </section>
   <section>
-    <h3>앱에서 만들 때 (Jetpack Glance)</h3>
+    <h3>앱 구현 (Jetpack Glance, app/…/widget)</h3>
     ${li([
-      'androidx.glance:glance-appwidget. Compose 문법이지만 Canvas 가 없어서 캡슐과 기계는 Capsule.kt·Machine.kt 의 그리기를 android.graphics.Canvas 로 옮겨 비트맵으로 넣는다.',
-      '색: DesignTokens 의 라이트·다크 값을 ColorProvider(day, night)로 쓴다. GlanceTheme 기본값(배경화면에서 뽑은 동적 색)은 쓰지 않는다. 채도 있는 색은 캡슐 등급에만 쓰기로 했기 때문이다.',
-      '모서리: Android 12 이상은 android:id/background 와 시스템 위젯 반경, 그 아래는 28dp.',
-      '글자 크기: fontScale 1.3 이상·2 이상에서 스토리 "글자 크게"의 규칙대로 줄인다.',
-      '인터넷이 없으면 뽑기 트랜잭션이 실패하므로 "뽑지 못했어요"를 보여 준다. 읽기는 Firestore 오프라인 캐시로 한다.',
+      'androidx.glance:glance-appwidget 1.1.1. 크기는 SizeMode.Exact 로 실제 크기를 받아 세 배치 중 하나를 고르고, 캡슐·기계 크기도 높이에 맞춘다.',
+      'Glance 에는 Canvas 가 없어서 캡슐과 기계는 앱 화면과 같은 그리기 함수(Capsule.kt 의 drawCapsule, Machine.kt 의 drawMachine)로 비트맵을 만든다. 라이트·다크 두 장을 넣어 안드로이드 12+ 는 시스템이 밤 모드에 맞는 쪽을 고른다.',
+      '색: DesignTokens 의 라이트·다크(고대비면 고대비) 값을 ColorProvider(day, night)로 쓴다. GlanceTheme 기본값(배경화면에서 뽑은 동적 색)은 쓰지 않는다. 채도 있는 색은 캡슐 등급에만 쓰기로 했기 때문이다.',
+      '바탕·버튼 모양은 tokens.json 에서 생성한 res/values(-night)/td_tokens.xml, 아이콘은 생성한 res/drawable/td_ic_*.xml 을 쓴다(npm run tokens).',
+      '모서리: 안드로이드 12 이상은 android:id/background 와 시스템 위젯 반경, 그 아래는 토큰 radius-widget(28dp).',
+      '글꼴: RemoteViews 는 앱 글꼴(Pretendard)을 쓸 수 없어 시스템 글꼴이다. 크기·굵기는 토큰대로.',
+      '글자 크기: fontScale 1.3 이상·1.8 이상에서 스토리 "글자 크게"의 규칙대로 줄인다(200% 규칙을 1.8 부터 적용해 잘림을 막는다).',
+      '인터넷이 없으면 뽑기 트랜잭션이 실패하므로 "뽑지 못했어요"를 보여 준다. 읽기는 Firestore 오프라인 캐시로 한다. 완료·되돌리기는 오프라인이어도 캐시에 바로 쓰이고 연결되면 올라간다.',
     ])}
   </section>
   <section>

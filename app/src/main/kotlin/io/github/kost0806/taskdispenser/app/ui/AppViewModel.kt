@@ -19,6 +19,9 @@ import io.github.kost0806.taskdispenser.app.data.Repository
 import io.github.kost0806.taskdispenser.app.data.UserMessage
 import io.github.kost0806.taskdispenser.app.data.ownerCheckFailure
 import io.github.kost0806.taskdispenser.app.data.signInWithGoogle
+import io.github.kost0806.taskdispenser.app.widget.TdWidget
+import io.github.kost0806.taskdispenser.app.widget.WidgetLink
+import io.github.kost0806.taskdispenser.app.widget.WidgetMemory
 import io.github.kost0806.taskdispenser.core.dispense.DrawState
 import io.github.kost0806.taskdispenser.core.dispense.SnoozePreset
 import io.github.kost0806.taskdispenser.core.model.Item
@@ -108,6 +111,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _pair = MutableStateFlow<PairUi>(PairUi.Idle)
     val pair: StateFlow<PairUi> = _pair.asStateFlow()
 
+    /** 홈 화면 위젯에서 열었을 때 가야 할 곳(뽑기 탭 / 미루기 메뉴 / 넣기 화면). 화면이 받으면 지운다. */
+    private val _widgetLink = MutableStateFlow<WidgetLink?>(null)
+    val widgetLink: StateFlow<WidgetLink?> = _widgetLink.asStateFlow()
+    fun openFromWidget(link: WidgetLink?) {
+        if (link != null) _widgetLink.value = link
+    }
+    fun widgetLinkHandled() {
+        _widgetLink.value = null
+    }
+
+    private val widgetMemory = WidgetMemory(app)
+
+    /** 홈 화면 위젯을 다시 그린다(뽑기·할 일이 바뀐 뒤, 로그인이 바뀐 뒤). 위젯이 없으면 아무 일도 없다. */
+    private fun refreshWidget() = TdWidget.refreshLater(getApplication())
+
     /** 방금 뽑는 중(손잡이 돌아가는 동안). */
     private val _drawing = MutableStateFlow(false)
     val drawing: StateFlow<Boolean> = _drawing.asStateFlow()
@@ -119,6 +137,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 authChanges(auth).collectLatest { user ->
                     if (user == null || user.isAnonymous) {
                         _authState.value = AuthState.SignedOut
+                        widgetMemory.ownerUid = null
+                        refreshWidget()
                         return@collectLatest
                     }
                     resolveOwner(db, user)
@@ -148,6 +168,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // 확인하는 사이에 로그아웃했거나 계정을 바꿨으면 그 결과는 버린다.
         if (!stillSignedIn(user)) return
         _authState.value = if (owner) AuthState.Ready(user.uid, user.email) else AuthState.NotOwner(user.email)
+        // 위젯은 앱이 확인한 주인 계정으로만 읽고 쓴다
+        widgetMemory.ownerUid = if (owner) user.uid else null
+        refreshWidget()
         if (owner) Repository(db, user.uid).cleanupPairCodes()
     }
 
@@ -201,6 +224,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             delay(650) // 손잡이 도는 동안(동작 줄이기면 화면에서 바로 끝난다)
         } finally {
             _drawing.value = false
+            refreshWidget()
         }
     }
 
@@ -209,6 +233,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val next = f(item, Clock.System.now())
         r.put(next, ::report)
         _message.value = message(next)
+        refreshWidget()
     }
 
     fun complete(id: String) = change(id, { "완료했어요: ${it.title}" }) { item, now -> item.complete(now) }
@@ -231,6 +256,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val item = if (existing != null) ItemFactory.edit(existing, input, now) else ItemFactory.create(r.newId(), input, now, source = "app")
                 r.put(item, ::report)
                 _message.value = if (existing != null) "고쳤어요: ${item.title}" else "기계에 넣었어요: ${item.title}"
+                refreshWidget()
                 onDone()
             }.onFailure(::report)
         }
@@ -240,6 +266,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val title = items.value.firstOrNull { it.id == id }?.title
         r.delete(id, ::report)
         _message.value = "지웠어요: ${title ?: ""}"
+        refreshWidget()
         onDone()
     }
 

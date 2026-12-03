@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯. 색·반경은 디자인 토큰(td_tokens.xml) 리소스. 바탕 한 장. 12+ 는 시스템 위젯 반경. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/td_bg" />
+    <corners android:radius="@android:dimen/system_app_widget_background_radius" />
+</shape>

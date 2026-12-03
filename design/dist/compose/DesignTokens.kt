@@ -157,6 +157,7 @@ object TdRadius {
     val sm = 6.dp
     val md = 10.dp
     val lg = 18.dp
+    val widget = 28.dp
     val pill = 999.dp
 }
 

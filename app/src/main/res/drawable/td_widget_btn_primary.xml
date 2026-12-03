@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯. 색·반경은 디자인 토큰(td_tokens.xml) 리소스. 주 버튼(잉크 채움, 위젯마다 하나). 가장자리 컨트롤이라 캡슐 모양. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/td_ink" />
+    <corners android:radius="@dimen/td_radius_pill" />
+</shape>

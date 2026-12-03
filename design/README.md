@@ -74,6 +74,7 @@ design/
 | 웹 뼈대 | `.td-bot` 글자 메뉴(지금 할 일·넣기·목록·연결된 기기·사용법). 움직임 전부 끔. DESIGN.md 중 주 버튼 하나·글자 붙은 버튼·48·토큰·고대비는 따르고, 떠 있는 탭 막대·움직임은 봇에게 필요 없어 뺀다 | — |
 | 기기 연결 | `/connect`: `.td-code-input`(한 칸, `autocomplete=one-time-code`) + 기기 이름 + "연결". 연결된 기기는 표 | 설정 → 기기 연결: 8자리 코드 만들기(5분·한 번), 연결된 기기 목록 |
 | 처음 시작 | — | `SignInPanel`: "Google 계정으로 계속하기" → Credential Manager 구글 계정 선택 창 |
+| 홈 화면 위젯 | — | Glance `TdWidget`(`app/.../widget`). 실제 크기를 보고 4×2·2×2·4×1 배치를 고른다. 캡슐·기계는 앱과 같은 `drawCapsule`·`drawMachine` 을 라이트·다크 비트맵 두 장으로(12+ 는 시스템이 밤 모드에 맞춰 고름). 글자색은 토큰 `ColorProvider(day, night)`, 바탕·버튼 모양은 생성된 `res/values(-night)/td_tokens.xml`, 아이콘은 생성된 `res/drawable/td_ic_*.xml`. 글꼴은 시스템 글꼴(RemoteViews 한계) |
 
 서체는 [Pretendard](https://github.com/orioncactus/pretendard)(OFL-1.1). 봇 웹은 Hosting 에 woff2 를 같이 올리고, 앱은 `res/font` 에 넣습니다.
 
@@ -86,4 +87,3 @@ design/
 ## 디자인에서 정할 것
 
 - **앱 아이콘**: 지금은 임시 아이콘. 뽑기 기계 모양으로 다시 그린다.
-- **홈 화면 위젯**: 시안은 `시안/홈 화면 위젯`(`src/components/widget.js`, `src/styles/widget.css`). 크기 셋(2×2·4×2·4×1), 상태 열 가지, 글자 크게, 설계 메모(Glance 구현 방향 포함). 정하면 위 표에 위젯 줄을 더하고 위젯 반경을 `tokens.json` 으로 옮긴다.

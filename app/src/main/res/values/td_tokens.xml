@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 지금 뭐해? 디자인 토큰 — tokens/tokens.json 에서 생성됨. 직접 고치지 말고 npm run tokens 로 다시 만드세요. (라이트) -->
+<resources>
+    <color name="td_bg">#FFFFFF</color>
+    <color name="td_surface">#FFFFFF</color>
+    <color name="td_surface_sunken">#F1F3F6</color>
+    <color name="td_line">#D6D9E0</color>
+    <color name="td_line_strong">#808692</color>
+    <color name="td_ink">#15171C</color>
+    <color name="td_ink_muted">#565C68</color>
+    <color name="td_ink_subtle">#7C828E</color>
+    <color name="td_ink_inverse">#FFFFFF</color>
+    <color name="td_focus">#15171C</color>
+    <color name="td_success">#15171C</color>
+    <color name="td_danger">#C0352B</color>
+    <color name="td_review">#565C68</color>
+    <color name="td_grade_1">#A3ABB8</color>
+    <color name="td_grade_2">#34A867</color>
+    <color name="td_grade_3">#2F6FE4</color>
+    <color name="td_grade_4">#8B4FE0</color>
+    <color name="td_grade_5">#F2A20C</color>
+    <color name="td_grade_1_ink">#59606E</color>
+    <color name="td_grade_2_ink">#1D7A45</color>
+    <color name="td_grade_3_ink">#2459C7</color>
+    <color name="td_grade_4_ink">#6E35C2</color>
+    <color name="td_grade_5_ink">#8F5400</color>
+    <color name="td_on_grade_1">#15171C</color>
+    <color name="td_on_grade_2">#15171C</color>
+    <color name="td_on_grade_3">#FFFFFF</color>
+    <color name="td_on_grade_4">#FFFFFF</color>
+    <color name="td_on_grade_5">#15171C</color>
+    <color name="td_capsule_clear">#F7F8FA</color>
+    <color name="td_star_off">#E2E5EA</color>
+    <color name="td_slip">#FFFFFF</color>
+    <color name="td_machine">#1E222B</color>
+    <color name="td_on_machine">#F3F4F6</color>
+    <color name="td_machine_glass">#E6EDF6</color>
+    <color name="td_hc_ink_muted">#15171C</color>
+    <color name="td_hc_ink_subtle">#565C68</color>
+    <color name="td_hc_line">#808692</color>
+    <color name="td_hc_line_strong">#15171C</color>
+    <dimen name="td_radius_sm">6dp</dimen>
+    <dimen name="td_radius_md">10dp</dimen>
+    <dimen name="td_radius_lg">18dp</dimen>
+    <dimen name="td_radius_widget">28dp</dimen>
+    <dimen name="td_radius_pill">999dp</dimen>
+</resources>
