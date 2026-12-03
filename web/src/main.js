@@ -11,6 +11,7 @@ import * as data from './data.js';
 
 const app = document.getElementById('app');
 let pending = null; // 다음 화면에 한 번 보여 줄 안내 {tone, text}
+let jsonDraft = ''; // JSON 넣기가 틀렸을 때 칸에 다시 채워 둘 원문(비서가 처음부터 다시 쓰지 않게)
 const say = (tone, text) => (pending = { tone, text });
 const take = () => {
   const n = pending;
@@ -101,7 +102,9 @@ const PAGES = {
     });
   },
   async '/add'() {
-    return BotPage({ title: '넣기', active: 'add', notice: take(), body: BotAddForm() });
+    const json = jsonDraft;
+    jsonDraft = '';
+    return BotPage({ title: '넣기', active: 'add', notice: take(), body: BotAddForm({ json, example: core.bulkExample(), max: core.bulkMax() }) });
   },
   async '/items'() {
     const { items } = await data.load();
@@ -169,6 +172,19 @@ async function act(action, fd) {
     };
     const item = await data.putItem((id, now, by) => core.newItem(J(input), id, now, by));
     say('success', `넣었어요: ${item.title} · 우선순위 ${item.priority} ${core.priorityLabel(item.priority)}${item.due_at ? ` · 마감 ${core.dateTime(item.due_at, Date.now())}` : ''}`);
+    return go('/add', { replace: true });
+  }
+  if (action === 'add-json') {
+    const text = field('json');
+    let items;
+    try {
+      items = await data.putItems((now, by) => core.newItems(text, now, by));
+    } catch (err) {
+      jsonDraft = text;
+      throw err;
+    }
+    const kinds = (it) => (it.kind === 'should_do' ? '해야하는데' : '할 일');
+    say('success', `${items.length}개 넣었어요: ${items.map((it) => `${it.title}(${kinds(it)} · 우선순위 ${it.priority})`).join(', ')}`);
     return go('/add', { replace: true });
   }
   if (action === 'devices/self/remove') {

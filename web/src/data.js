@@ -210,3 +210,21 @@ export async function putItem(makeJson) {
   await setDoc(ref, item);
   return item;
 }
+
+/**
+ * 새 항목 여러 개(core 가 만든 JSON 배열)를 batch 하나로 넣는다. 전부 들어가거나 하나도 안 들어간다.
+ * makeJson(now, by) 는 id 가 빈 문서 배열을 돌려주고, 여기서 Firestore 문서 id 를 채운다.
+ */
+export async function putItems(makeJson) {
+  const s = session();
+  const docs = JSON.parse(makeJson(Date.now(), s.name));
+  const b = writeBatch(db);
+  const items = docs.map((d) => {
+    const ref = doc(itemsCol(s.owner));
+    const item = { ...d, id: ref.id };
+    b.set(ref, item);
+    return item;
+  });
+  await b.commit();
+  return items;
+}

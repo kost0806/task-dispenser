@@ -9,6 +9,7 @@ import io.github.kost0806.taskdispenser.core.dispense.Gacha
 import io.github.kost0806.taskdispenser.core.dispense.SnoozePreset
 import io.github.kost0806.taskdispenser.core.dispense.StaleReason
 import io.github.kost0806.taskdispenser.core.format.HumanFormat
+import io.github.kost0806.taskdispenser.core.model.BulkInput
 import io.github.kost0806.taskdispenser.core.model.ItemFactory
 import io.github.kost0806.taskdispenser.core.model.ItemInput
 import io.github.kost0806.taskdispenser.core.model.ItemKind
@@ -108,6 +109,21 @@ object TdCore {
         )
         return TdJson.encodeToString(ItemDoc.serializer(), ItemDoc.of(ItemFactory.create(id, input, now(nowMs), source)))
     }
+
+    /**
+     * JSON 으로 한 번에 넣기 → 항목 문서 목록(JSON 배열). 하나라도 틀리면 Error(몇 번째 항목인지 포함)이고 아무것도 만들지 않는다.
+     * 문서 id 는 비워 두고, 웹이 Firestore 문서 id 를 채워서 쓴다.
+     */
+    fun newItems(text: String, nowMs: Double, source: String): String {
+        val now = now(nowMs)
+        val docs = BulkInput.parse(text).map { ItemDoc.of(ItemFactory.create("", it, now, source)) }
+        return TdJson.encodeToString(docs)
+    }
+
+    /** JSON 칸 안내에 보여 줄 예시와 한도. */
+    fun bulkExample(): String = BulkInput.EXAMPLE
+
+    fun bulkMax(): Int = BulkInput.MAX_ITEMS
 
     /** 한 줄로 넣기 → 항목 문서(JSON). */
     fun capture(text: String, id: String, nowMs: Double, source: String): String =

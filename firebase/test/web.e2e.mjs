@@ -126,7 +126,7 @@ test('한 줄로 넣기와 넣기 폼', async () => {
   await page.click('nav a:has-text("넣기")');
   await page.waitForSelector('form[data-action="add"]');
   await page.fill('#title', '');
-  await submit('넣기');
+  await page.click('#add-submit');
   await page.waitForSelector('.td-notice');
   assert.match(await notice(), /제목을 써 주세요/);
   await page.fill('#title', '치과 예약');
@@ -134,7 +134,7 @@ test('한 줄로 넣기와 넣기 폼', async () => {
   await page.fill('#due_at', '2026-12-05T18:00');
   await page.fill('#estimated_minutes', '30');
   await shot('add');
-  await submit('넣기');
+  await page.click('#add-submit');
   await page.waitForFunction(() => document.querySelector('.td-notice')?.textContent.includes('치과 예약'));
   assert.match(await notice(), /우선순위 5 최우선/);
   await env.withSecurityRulesDisabled(async (ctx) => {
@@ -147,6 +147,40 @@ test('한 줄로 넣기와 넣기 폼', async () => {
     assert.equal(gym.kind, 'should_do');
     assert.equal(gym.needs_review, true);
   });
+});
+
+test('JSON으로 한 번에 넣기: 틀리면 아무것도 안 넣고 원문을 남긴다', async () => {
+  await page.click('nav a:has-text("넣기")');
+  await page.waitForSelector('form[data-action="add-json"]');
+  const count = () => env.withSecurityRulesDisabled(async (ctx) => (await getDocs(collection(ctx.firestore(), `users/${OWNER}/items`))).size);
+  const before = await count();
+
+  const bad = '[{"title":"우유 사기"},{"title":"세탁소","priority":9}]';
+  await page.fill('#json', bad);
+  await page.click('#json-submit');
+  await page.waitForSelector('.td-notice');
+  assert.match(await notice(), /2번째 항목\(세탁소\): 우선순위는/);
+  assert.equal(await page.inputValue('#json'), bad);
+  assert.equal(await count(), before);
+
+  await page.fill('#json', '[{"title":"우유 사기","kind":"task","priority":4,"due_at":"2026-12-06","estimated_minutes":"10"},{"title":"영어 공부해야 하는데","kind":"should_do","note":"하루 10분"}]');
+  await page.click('#json-submit');
+  await page.waitForFunction(() => document.querySelector('.td-notice')?.textContent.includes('2개 넣었어요'));
+  assert.equal(await page.inputValue('#json'), '');
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const all = (await getDocs(collection(ctx.firestore(), `users/${OWNER}/items`))).docs.map((d) => ({ ...d.data(), docId: d.id }));
+    const milk = all.find((x) => x.title === '우유 사기');
+    assert.equal(milk.id, milk.docId);
+    assert.equal(milk.source, 'pickle');
+    assert.equal(milk.priority, 4);
+    assert.equal(milk.estimated_minutes, 10);
+    assert.equal(milk.due_at, Date.parse('2026-12-06T14:59:00Z')); // 날짜만 → 서울 23:59
+    const study = all.find((x) => x.title === '영어 공부해야 하는데');
+    assert.equal(study.kind, 'should_do');
+    assert.equal(study.note, '하루 10분');
+    assert.equal(study.needs_review, false);
+  });
+  assert.equal(await count(), before + 2);
 });
 
 test('목록에서 완료, 연결된 기기에서 끊기', async () => {

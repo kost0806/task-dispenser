@@ -101,6 +101,26 @@ describe('연결 코드로 기기 붙이기', () => {
     await assertFails(deleteDoc(doc(bot, `users/${OWNER}/items/a`))); // 지우기는 주인만
   });
 
+  test('연결된 기기는 JSON 넣기처럼 batch 하나로 50개를 넣는다, 하나라도 틀리면 전부 막힌다', async () => {
+    await setDoc(doc(google(OWNER), `pairCodes/${CODE}`), fresh());
+    const bot = anon(BOT);
+    await claim(bot);
+    const put = (n, bad) => {
+      const b = writeBatch(bot);
+      for (let i = 0; i < n; i++) {
+        const ref = doc(collection(bot, `users/${OWNER}/items`));
+        b.set(ref, item(ref.id, { source: 'pickle', ...(bad && i === n - 1 ? { priority: 9 } : {}) }));
+      }
+      return b.commit();
+    };
+    await assertSucceeds(put(50));
+    await assertFails(put(3, true));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const all = await getDocs(collection(ctx.firestore(), `users/${OWNER}/items`));
+      if (all.size !== 50) throw new Error(`50개여야 하는데 ${all.size}개`);
+    });
+  });
+
   test('코드는 한 번만 쓴다', async () => {
     await setDoc(doc(google(OWNER), `pairCodes/${CODE}`), fresh());
     await assertSucceeds(claim(anon(BOT)));
