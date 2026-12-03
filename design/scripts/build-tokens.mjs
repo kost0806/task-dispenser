@@ -1,6 +1,7 @@
 // tokens/tokens.json (단일 원천) → 플랫폼별 결과물
 //   src/styles/tokens.css            웹(Storybook, 서버 웹 화면)용 CSS 변수
 //   dist/compose/DesignTokens.kt     안드로이드 Compose 용 Kotlin 상수
+//   app/src/main/res/values(-night)/td_tokens.xml   안드로이드 색·반경 리소스 (홈 화면 위젯 모양, 창 배경)
 // 실행: npm run tokens
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -230,6 +231,25 @@ object TdGacha {
 `;
 }
 
+// ------------------------------------------------------------------ 안드로이드 리소스 (홈 화면 위젯·창 배경)
+// RemoteViews(위젯)는 Compose 색을 못 쓰는 곳(모양 drawable)이 있어 색·반경을 리소스로도 낸다.
+// values/ 는 라이트, values-night/ 는 다크. 고대비는 td_hc_<이름> (highContrast.map 을 테마별 값으로 푼 것).
+const snake = (s) => s.replace(/-/g, '_');
+function buildAndroidRes(theme) {
+  const colors = tokens.color.tokens.map((t) => `    <color name="${P}_${snake(t.name)}">${themed(t.value, theme).toUpperCase()}</color>`);
+  const byName = Object.fromEntries(tokens.color.tokens.map((t) => [t.name, t]));
+  const hc = Object.entries(tokens.color.highContrast?.map ?? {}).map(
+    ([target, source]) => `    <color name="${P}_hc_${snake(target)}">${themed(byName[source].value, theme).toUpperCase()}</color>`,
+  );
+  const dimens = theme === 'light' ? tokens.radius.tokens.map((t) => `    <dimen name="${P}_${snake(t.name)}">${parseFloat(t.value)}dp</dimen>`) : [];
+  return `<?xml version="1.0" encoding="utf-8"?>
+<!-- ${HEADER} (${theme === 'light' ? '라이트' : '다크'}) -->
+<resources>
+${[...colors, ...hc, ...dimens].join('\n')}
+</resources>
+`;
+}
+
 // ------------------------------------------------------------------ 검증: 이름 중복, 색 형식
 const names = new Set();
 for (const fam of ['color', 'spacing', 'radius', 'size', 'shadow', 'motion']) {
@@ -271,4 +291,12 @@ writeFileSync(join(root, 'dist/compose/DesignTokens.kt'), kotlin);
 const appTheme = join(root, '../app/src/main/kotlin/io/github/kost0806/taskdispenser/app/ui/theme');
 const toApp = existsSync(appTheme);
 if (toApp) writeFileSync(join(appTheme, 'DesignTokens.kt'), kotlin);
-console.log(`토큰 ${names.size}개, 대비 검사 ${(tokens.contrast?.pairs ?? []).length * 2}건 통과 → src/styles/tokens.css, dist/compose/DesignTokens.kt${toApp ? ', 앱 ui/theme' : ''}`);
+const appRes = join(root, '../app/src/main/res');
+const toRes = existsSync(appRes);
+if (toRes) {
+  for (const [dir, theme] of [['values', 'light'], ['values-night', 'dark']]) {
+    mkdirSync(join(appRes, dir), { recursive: true });
+    writeFileSync(join(appRes, dir, `${P}_tokens.xml`), buildAndroidRes(theme));
+  }
+}
+console.log(`토큰 ${names.size}개, 대비 검사 ${(tokens.contrast?.pairs ?? []).length * 2}건 통과 → src/styles/tokens.css, dist/compose/DesignTokens.kt${toApp ? ', 앱 ui/theme' : ''}${toRes ? ', 앱 res/values(-night)' : ''}`);

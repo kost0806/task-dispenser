@@ -40,6 +40,7 @@ import io.github.kost0806.taskdispenser.app.ui.screens.SetupNeededScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.SignInScreen
 import io.github.kost0806.taskdispenser.app.ui.theme.Td
 import io.github.kost0806.taskdispenser.app.ui.theme.TdSize
+import io.github.kost0806.taskdispenser.app.widget.WidgetLink
 
 /** 넣기 화면을 열었는지: null = 닫힘, "" = 새로 넣기, 그 밖 = 고칠 항목 id. */
 private const val NEW = ""
@@ -85,6 +86,20 @@ private fun Main(vm: AppViewModel, auth: AuthState.Ready) {
     val state by vm.drawState.collectAsStateWithLifecycle()
     val now by vm.now.collectAsStateWithLifecycle()
     val drawing by vm.drawing.collectAsStateWithLifecycle()
+    // 홈 화면 위젯에서 열었을 때: 뽑기 탭 / 미루기 메뉴 펼치기 / 넣기 화면. 쓰던 넣기 화면은 닫지 않는다(적던 내용 보호).
+    val link by vm.widgetLink.collectAsStateWithLifecycle()
+    var snoozeMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(link) {
+        when (link ?: return@LaunchedEffect) {
+            WidgetLink.NOW -> tab = AppTab.Now
+            WidgetLink.SNOOZE -> {
+                tab = AppTab.Now
+                snoozeMenu = editing == null
+            }
+            WidgetLink.ADD -> if (editing == null) editing = NEW
+        }
+        vm.widgetLinkHandled()
+    }
 
     val editingId = editing
     if (editingId != null) {
@@ -114,6 +129,8 @@ private fun Main(vm: AppViewModel, auth: AuthState.Ready) {
             state = state,
             now = now,
             drawing = drawing,
+            openSnoozeMenu = snoozeMenu,
+            onSnoozeMenuOpened = { snoozeMenu = false },
             actions = NowActions(
                 draw = { vm.draw() },
                 reroll = { vm.draw(reroll = true) },

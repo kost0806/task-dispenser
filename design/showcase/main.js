@@ -4,6 +4,7 @@ import '../src/styles/tokens.css';
 import '../src/styles/base.css';
 import '../src/styles/components.css';
 import '../src/styles/variants.css';
+import '../src/styles/widget.css';
 import '../src/styles/storybook.css';
 import './showcase.css';
 import { enhance, icon, esc } from '../src/components/index.js';
@@ -14,7 +15,7 @@ const sources = import.meta.glob('../src/stories/*.stories.js', { eager: true, q
 
 // 리뷰 순서: 화면 → 컴포넌트 → 파운데이션
 const SECTIONS = [
-  { name: '시안', groups: [{ title: '시안/뽑기 전', slug: 'variants', screens: true }] },
+  { name: '시안', groups: [{ title: '시안/홈 화면 위젯', slug: 'widget' }, { title: '시안/뽑기 전', slug: 'variants', screens: true }] },
   { name: '화면', groups: [{ title: '화면', slug: 'screens', screens: true }] },
   { name: '컴포넌트', groups: [
     { title: '컴포넌트/뽑기 기계', slug: 'machine' },
@@ -43,6 +44,8 @@ const DECIDED = [
   { id: 'q-reroll', text: '다시 뽑기 횟수', answer: '하루 2번. 한 번 뽑을 때마다가 아니라 하루 기준이고, 서울 자정에 다시 채워져요.' },
   { id: 'q-odds', text: '확률·점수 공개', answer: '화면에는 간단히. "왜 이렇게 나왔나요?"를 누르면 후보·확률·점수를 다이얼로그로 보여줘요.' },
   { id: 'q-capture', text: '넣기 입구', answer: '"캡슐 넣기" 버튼 하나만. 앱 화면 안의 "한 줄로 넣기" 칸은 뺐어요(봇 웹에는 남아요).' },
+  { id: 'q-widget-complete', text: '위젯의 완료', answer: '확인 창 없이 바로 끝내고, 30분 동안(또는 다음에 뽑을 때까지) "되돌리기"를 보여줘요. 앱에 그대로 만들었어요.' },
+  { id: 'q-widget-sizes', text: '위젯 크기', answer: '2×2·4×2·4×1 세 가지. 다시 뽑기는 4×2 에만 있고, 못 쓰면 그 자리가 미루기(앱을 열어 메뉴를 펼침)예요.' },
 ];
 
 const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -156,6 +159,7 @@ function build() {
     <p class="sb-eyebrow">디자인 시스템 v0.3 · 스토리 ${storyCount}개</p>
     <h1>지금 뭐해? 스토리북</h1>
     <p class="sb-lede">컨셉은 뽑기로 정했어요. 점수가 비슷한 할 일 중 하나가 캡슐로 나오고, 캡슐 색과 별이 중요도예요. 화면은 흰 바탕 한 면이고 카드로 나누지 않아요. 여백과 글자 크기, 가는 선으로만 묶었어요. 고칠 곳이 보이면 그 자리에 의견을 남겨 주세요.</p>
+    <p class="sb-lede"><a href="#widget">홈 화면 위젯</a>을 시안대로 앱에 만들었어요. 앱을 열지 않고 홈 화면에서 바로 뽑고 끝내요. 크기 셋(2×2·4×2·4×1), 상태 열 가지, 글자 크게.</p>
     <p class="sb-lede"><a href="#variants">시안</a>에 "뽑기 전" 화면을 요즘 디자인 언어 넷으로 그려 뒀어요. <a href="#machine">뽑기 체험</a>에서 손잡이를 돌려 실제 규칙대로 뽑아 볼 수 있어요. 웹 화면(<a href="#screens-web-now">봇 웹</a>)은 AI 비서 전용이라 애니메이션·그림 없이 평범한 폼과 표만 있어요. 앱은 구글 계정으로 들어오고, 피클은 앱에서 만든 8자리 코드로 연결해요. 서버 없이 Firebase 무료 구성으로 돌아가요.</p>
     <section class="sb-questions" aria-labelledby="sb-q-title">
       <h2 id="sb-q-title">정해 주실 것</h2>

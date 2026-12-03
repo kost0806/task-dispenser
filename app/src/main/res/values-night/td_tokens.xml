@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 지금 뭐해? 디자인 토큰 — tokens/tokens.json 에서 생성됨. 직접 고치지 말고 npm run tokens 로 다시 만드세요. (다크) -->
+<resources>
+    <color name="td_bg">#111317</color>
+    <color name="td_surface">#111317</color>
+    <color name="td_surface_sunken">#1E2129</color>
+    <color name="td_line">#2A2E37</color>
+    <color name="td_line_strong">#6A717E</color>
+    <color name="td_ink">#ECEEF2</color>
+    <color name="td_ink_muted">#A3A9B5</color>
+    <color name="td_ink_subtle">#737985</color>
+    <color name="td_ink_inverse">#15171C</color>
+    <color name="td_focus">#ECEEF2</color>
+    <color name="td_success">#ECEEF2</color>
+    <color name="td_danger">#FF6B5E</color>
+    <color name="td_review">#A3A9B5</color>
+    <color name="td_grade_1">#7E8696</color>
+    <color name="td_grade_2">#3DBE76</color>
+    <color name="td_grade_3">#5B8FF5</color>
+    <color name="td_grade_4">#A673F5</color>
+    <color name="td_grade_5">#F6B23A</color>
+    <color name="td_grade_1_ink">#AEB5C2</color>
+    <color name="td_grade_2_ink">#63D893</color>
+    <color name="td_grade_3_ink">#8DB2FF</color>
+    <color name="td_grade_4_ink">#C4A2FF</color>
+    <color name="td_grade_5_ink">#FFC761</color>
+    <color name="td_on_grade_1">#15171C</color>
+    <color name="td_on_grade_2">#15171C</color>
+    <color name="td_on_grade_3">#15171C</color>
+    <color name="td_on_grade_4">#15171C</color>
+    <color name="td_on_grade_5">#15171C</color>
+    <color name="td_capsule_clear">#2A2E37</color>
+    <color name="td_star_off">#2C3039</color>
+    <color name="td_slip">#E9EBEF</color>
+    <color name="td_machine">#2E333E</color>
+    <color name="td_on_machine">#ECEEF2</color>
+    <color name="td_machine_glass">#1B212B</color>
+    <color name="td_hc_ink_muted">#ECEEF2</color>
+    <color name="td_hc_ink_subtle">#A3A9B5</color>
+    <color name="td_hc_line">#6A717E</color>
+    <color name="td_hc_line_strong">#ECEEF2</color>
+</resources>
