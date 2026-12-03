@@ -81,7 +81,7 @@ node scripts/deploy.mjs           # 확인 → 빌드 → 보안 규칙·색인�
 
 | 할 일 | 방법 |
 |---|---|
-| 봇 웹·보안 규칙을 고친 뒤 다시 올리기 | `node scripts/deploy.mjs` |
+| 봇 웹·보안 규칙을 고친 뒤 다시 올리기 | main 에 들어가면 GitHub Actions(`deploy-firebase.yml`)가 올립니다. 손으로는 `node scripts/deploy.mjs` |
 | 주인 계정 바꾸기 | 콘솔 → Firestore → `config` → `owner` 문서를 지우고, 앱에서 새 계정으로 들어가기 |
 | 다른 PC·노트북에서 앱 빌드 | 그 PC의 SHA-1도 5단계처럼 추가하고 `google-services.json`을 다시 받기 |
 | 연결된 기기 끊기 | 앱의 설정 → 연결된 기기 → 연결 끊기 |

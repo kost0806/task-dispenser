@@ -55,6 +55,31 @@ Android Studio로 저장소 폴더를 열고 실행합니다. 명령줄에서는
 
 SDK가 없는 환경에서는 `:app` 모듈이 자동으로 빠집니다. `app/google-services.json` 없이 빌드하면 앱은 "Firebase 설정이 필요해요" 화면만 보여 줍니다.
 
+## GitHub Actions
+
+| 워크플로 | 언제 | 하는 일 |
+|---|---|---|
+| `ci.yml` | PR, main 에 push | core 테스트(JVM + Node), 앱 단위 테스트, 보안 규칙 테스트. 시크릿 안 씀 |
+| `deploy-firebase.yml` | main 에 push(봇 웹·core·규칙이 바뀔 때), 손으로 | 규칙 테스트 → `node scripts/deploy.mjs` (규칙·색인·Hosting) |
+| `android-apk.yml` | `v*` 태그 push, 손으로 | 디버그 APK. 태그면 그 릴리스(미리보기)에 붙임 |
+
+저장소 Settings → Secrets and variables → Actions 에 넣는 시크릿. 모두 파일을 **base64 로 바꾼 한 줄**입니다(JSON 을 그대로 넣으면 로그에서 가려지지 않을 수 있음).
+
+| 시크릿 | 원본 파일 |
+|---|---|
+| `FIREBASE_WEB_CONFIG_B64` | `web/firebase-config.json` |
+| `FIREBASE_SERVICE_ACCOUNT_B64` | 배포용 서비스 계정 키(JSON) |
+| `GOOGLE_SERVICES_JSON_B64` | `app/google-services.json` |
+| `DEBUG_KEYSTORE_B64` | Firebase 에 SHA-1 을 등록한 `~/.android/debug.keystore` |
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("파일 경로")) | gh secret set 시크릿이름
+```
+
+배포용 서비스 계정은 Admin SDK 키(Firebase 콘솔 → 서비스 계정 탭)가 아니라 Google Cloud 콘솔 → IAM → 서비스 계정에서 따로 만들고, 아래 역할만 줍니다. 권한이 모자라면 배포 로그에 빠진 권한이 나옵니다.
+
+`roles/firebasehosting.admin` · `roles/firebaserules.admin` · `roles/datastore.indexAdmin` · `roles/serviceusage.apiKeysViewer` · `roles/serviceusage.serviceUsageConsumer`
+
 ## 기술 스택
 
 Kotlin 2.1 (Multiplatform) · Jetpack Compose (Material 3) · Credential Manager · Firebase (Auth · Firestore · Hosting, 무료 Spark) · Vite · kotlinx.serialization · kotlinx-datetime · Gradle 8.14
