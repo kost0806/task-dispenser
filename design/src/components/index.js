@@ -8,6 +8,7 @@ export * from './pairing.js';
 export * from './bot.js';
 export * from './variants.js';
 export * from './screens.js';
+export * from './widget.js';
 
 import { enhancePrioritySlider, enhanceDateTime } from './controls.js';
 import { enhanceGacha, enhanceDialogs } from './gacha.js';

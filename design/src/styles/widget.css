@@ -1,0 +1,204 @@
+/*
+ * 시안: 홈 화면 위젯 (src/components/widget.js). 디자인 언어 E 그대로, 색은 토큰에서만.
+ * 크기는 4열 홈 화면 기준값: 칸 83.5 × 92, 간격 8 → 2×2 = 175×192, 4×2 = 358×192, 4×1 = 358×92.
+ * 실제 크기는 기기마다 달라서 앱(Glance)은 SizeMode.Responsive 로 가장 가까운 배치를 고른다.
+ *
+ * 바깥 반경: 안드로이드 12+ 는 시스템 값(system_app_widget_background_radius, 최대 28dp)을 쓴다.
+ * 여기 28px 은 그 최댓값이자 11 이하용 값이다. 시안이 확정되면 tokens.json 의 radius 로 옮긴다.
+ */
+
+/* ================================================================== 위젯 */
+.td-widget {
+  --w-radius: 28px;
+  --w-pad: var(--td-space-4);
+  /* 글자: 휴대폰 글자 크기 설정을 흉내 낼 때 이 네 값만 바꾼다 */
+  --wf-title: var(--td-text-title);
+  --wf-heading: var(--td-text-heading);
+  --wf-caption: var(--td-text-caption);
+  --wf-label: var(--td-text-label);
+  position: relative; flex: none; overflow: hidden;
+  display: flex; flex-direction: column; gap: var(--td-space-3);
+  padding: var(--w-pad); border-radius: var(--w-radius);
+  /* 배경화면 위에 뜬 도구 층: 불투명한 바탕 한 장. 블러·반투명 없음 */
+  background: var(--td-bg); color: var(--td-ink); text-align: left;
+}
+.td-widget--s { width: 175px; height: 192px; }
+.td-widget--m { width: 358px; height: 192px; }
+.td-widget--row { width: 358px; height: 92px; flex-direction: row; align-items: center; padding-block: 0; padding-inline: var(--td-space-4) 22px; }
+/* 기본 크기에서 캡슐이 아닌 상태: 기계 | 글자·버튼 */
+.td-widget--m:not(.td-widget--drawn) { flex-direction: row; gap: var(--td-space-4); }
+
+/* 고대비: 배경화면과의 경계를 선으로 */
+:root[data-contrast="more"] .td-widget { box-shadow: 0 0 0 2px var(--td-line-strong); }
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="normal"]) .td-widget { box-shadow: 0 0 0 2px var(--td-line-strong); }
+}
+
+/* 누르면 앱(뽑기 탭)이 열리는 곳: 캡슐·제목. 미루기·"왜 이렇게 나왔나요?"·수정은 앱에서 */
+.td-widget__open { color: inherit; text-decoration: none; border-radius: calc(var(--w-radius) - var(--w-pad)); }
+.td-widget__top { flex: 1; min-height: 0; display: flex; align-items: center; gap: var(--td-space-3); }
+.td-widget__stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--td-space-2); }
+.td-widget__row { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--td-space-3); }
+.td-widget__head { display: flex; align-items: center; gap: var(--td-space-2); }
+.td-widget__text { flex: 1; min-width: 0; display: grid; gap: var(--td-space-1); align-content: center; }
+.td-widget__text--stack { display: flex; flex-direction: column; align-self: stretch; }
+
+/* ------------------------------------------------------------------ 글자 (왼쪽 정렬, 강조는 굵기) */
+.td-widget__title,
+.td-widget__caption { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.td-widget__title > span,
+.td-widget__caption > span {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); overflow: hidden;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+.td-widget__title { font: var(--wf-heading); letter-spacing: var(--td-text-heading-tracking); }
+.td-widget--m .td-widget__title { font: var(--wf-title); letter-spacing: var(--td-text-title-tracking); }
+.td-widget__title .td-icon { width: 0.9em; height: 0.9em; margin-top: 0.22em; stroke-width: 2.5; }
+.td-widget__caption { font: var(--wf-caption); color: var(--td-ink-muted); }
+.td-widget__caption .td-icon { width: 1.15em; height: 1.15em; margin-top: 0.1em; }
+.td-widget__caption.is-danger { color: var(--td-danger); font-weight: 700; }
+
+/* 등급: 별 + 라벨 (+ 덧붙임). 색만으로 말하지 않는다 */
+.td-widget__grade { display: flex; align-items: center; gap: var(--td-space-2); min-width: 0; font: var(--wf-caption); font-weight: 700; color: var(--prio-ink); white-space: nowrap; }
+.td-widget__grade .td-stars { flex: none; }
+.td-widget__labels { display: flex; gap: var(--td-space-1); min-width: 0; overflow: hidden; }
+.td-widget__level { flex: none; }
+.td-widget__extra { color: var(--td-ink-muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.td-widget__extra:first-of-type { flex: none; }
+.td-widget__extra:last-child { flex: 0 1 auto; }
+.td-widget__extra::before { content: "·"; margin-right: var(--td-space-1); color: var(--td-ink-subtle); }
+.td-widget--s .td-widget__grade { flex-direction: column; align-items: flex-start; gap: 2px; }
+
+/* 메타: 일정·마감 시각 (남은 시간 대신 시각: 위젯은 분마다 새로 그리지 않는다) */
+.td-widget__meta { display: flex; align-items: center; gap: var(--td-space-1); min-width: 0; font: var(--wf-caption); color: var(--td-ink-muted); white-space: nowrap; }
+.td-widget__meta > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.td-widget__meta > .td-icon { width: 15px; height: 15px; }
+.td-widget__meta .td-pill { flex: none; margin-right: var(--td-space-1); }
+.td-widget__meta.is-urgent { color: var(--td-danger); font-weight: 700; }
+
+/* ------------------------------------------------------------------ 그림: 뽑은 캡슐 · 기계 · 후보 캡슐 */
+.td-widget__capsule { --box: 80px; --cap: 60px; position: relative; display: grid; place-items: center; width: var(--box); height: var(--box); flex: none; }
+.td-widget__capsule::before {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--prio) 34%, transparent), transparent);
+}
+/* 열린 캡슐은 뚜껑이 위로 들려서 아래로 조금 내려 가운데를 맞춘다 */
+.td-widget__capsule .td-capsule { --size: var(--cap); position: relative; top: calc(var(--cap) * 0.12); }
+.td-widget--s .td-widget__capsule { --box: 44px; --cap: 34px; }
+.td-widget--row .td-widget__capsule { --box: 48px; --cap: 36px; }
+
+.td-widget__machine { flex: none; display: grid; place-items: center; }
+.td-widget--m .td-widget__machine { align-self: center; }
+.td-widget--m .td-machine { --w: 98px; }
+.td-widget--s .td-widget__machine { flex: 1; min-height: 0; }
+.td-widget--s .td-machine { --w: 66px; }
+/* 기계를 작게 그릴 때 고정 px 이던 선·모서리를 폭에 맞춰 줄인다 */
+.td-widget .td-machine__pile .td-capsule { --size: calc(var(--w) * 0.15); }
+.td-widget .td-machine__cap { border-radius: 999px 999px calc(var(--w) * 0.035) calc(var(--w) * 0.035); }
+.td-widget .td-machine__dome { box-shadow: inset 0 0 0 calc(var(--w) * 0.024) var(--td-machine), inset 0 calc(var(--w) * -0.06) calc(var(--w) * 0.1) rgba(0, 0, 0, 0.1); }
+.td-widget .td-machine__dome::after { border-left-width: calc(var(--w) * 0.024); }
+.td-widget .td-machine__collar { border-radius: calc(var(--w) * 0.035); box-shadow: inset 0 calc(var(--w) * -0.014) 0 rgba(0, 0, 0, 0.25); }
+.td-widget .td-machine__body { border-radius: calc(var(--w) * 0.064) calc(var(--w) * 0.064) calc(var(--w) * 0.045) calc(var(--w) * 0.045); }
+.td-widget .td-machine__body::before { border-radius: calc(var(--w) * 0.045); }
+.td-widget .td-machine__knob { box-shadow: inset 0 calc(var(--w) * -0.014) 0 rgba(0, 0, 0, 0.18), 0 1px 0 rgba(0, 0, 0, 0.3); }
+.td-widget .td-machine__chute::after { bottom: calc(var(--w) * -0.022); height: calc(var(--w) * 0.032); border-radius: calc(var(--w) * 0.016); }
+.td-widget .td-machine__foot { border-radius: 0 0 calc(var(--w) * 0.055) calc(var(--w) * 0.055); }
+
+/* 한 줄 위젯: 후보 캡슐 세 개를 모은 그림 */
+.td-widget__cluster { position: relative; width: 48px; height: 48px; flex: none; }
+.td-widget__cluster .td-capsule { position: absolute; }
+.td-widget__cluster .td-capsule:nth-child(1) { left: 3px; top: 21px; transform: rotate(-18deg); }
+.td-widget__cluster .td-capsule:nth-child(2) { left: 24px; top: 22px; transform: rotate(16deg); }
+.td-widget__cluster .td-capsule:nth-child(3) { left: 13px; top: 3px; transform: rotate(-6deg); }
+.td-widget__cluster.is-empty span { position: absolute; inset: 9px; border-radius: 50%; border: 2px dashed var(--td-line-strong); }
+
+/* ------------------------------------------------------------------ 동작: 버튼 48, 가장자리 컨트롤이라 캡슐 모양 */
+.td-widget__actions { flex: none; display: flex; gap: var(--td-space-2); }
+.td-widget__actions > .td-btn--primary { flex: 1 1 auto; }
+.td-widget__actions--column { flex-direction: column; }
+.td-widget__actions--end { margin-top: auto; }
+.td-widget--row .td-widget__actions > .td-btn { flex: none; }
+.td-widget .td-btn { border-radius: var(--td-radius-pill); font: var(--wf-label); }
+.td-widget .td-btn--primary { font-weight: 800; }
+.td-widget .td-btn--link { align-self: flex-start; font-weight: 700; }
+.td-widget__link { display: flex; }
+.td-widget[aria-busy="true"] .td-btn[disabled] { cursor: progress; }
+
+/* ------------------------------------------------------------------ 휴대폰 글자 크기 (스토리에서 흉내)
+ * 130%: 그대로 1.3배. 200%: 안드로이드 14 비선형 크기(작은 글자는 2배, 큰 글자는 덜 커진다).
+ * 바뀌는 배치(제목 한 줄, 메타·버튼 아이콘 빼기)는 widget.js 가 정한다. 앱에서는 fontScale 로 같은 규칙. */
+.td-widget--text-130 {
+  --wf-title: 700 28px/36px var(--td-font-sans);
+  --wf-heading: 700 22px/30px var(--td-font-sans);
+  --wf-caption: 500 17px/23px var(--td-font-sans);
+  --wf-label: 600 18px/24px var(--td-font-sans);
+}
+/* 2×2 는 130% 에서도 제목 두 줄을 지키려고 사이 간격을 줄인다 */
+.td-widget--s.td-widget--text-130,
+.td-widget--s.td-widget--text-130 .td-widget__stack { gap: var(--td-space-1); }
+.td-widget--text-200 {
+  --wf-title: 700 35px/42px var(--td-font-sans);
+  --wf-heading: 700 29px/36px var(--td-font-sans);
+  --wf-caption: 500 25px/31px var(--td-font-sans);
+  --wf-label: 600 26px/32px var(--td-font-sans);
+}
+
+/* ================================================================== 스토리북 보조: 배경화면, 홈 화면 틀
+ * 배경화면은 사용자의 것이라 토큰이 아니다(휴대폰 테두리처럼 고정 색). 다크에서는 어둡게 깐다. */
+.td-wall,
+.td-home {
+  --wallpaper-dim: transparent;
+  background:
+    linear-gradient(var(--wallpaper-dim), var(--wallpaper-dim)),
+    radial-gradient(90% 60% at 12% 8%, #86A2BD 0%, transparent 70%),
+    radial-gradient(80% 60% at 92% 92%, #C9AC8E 0%, transparent 70%),
+    linear-gradient(165deg, #48607D 0%, #6E7E92 52%, #9A8B7D 100%);
+}
+:root[data-theme="dark"] :is(.td-wall, .td-home) { --wallpaper-dim: rgba(0, 0, 0, 0.45); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.td-wall, .td-home) { --wallpaper-dim: rgba(0, 0, 0, 0.45); }
+}
+
+.td-wall { display: grid; gap: var(--td-space-4); padding: var(--td-space-6); border-radius: var(--td-radius-lg); overflow-x: auto; }
+.td-wall + .td-wall { margin-top: var(--td-space-4); }
+.td-wall__title { justify-self: start; padding: 4px 12px; border-radius: var(--td-radius-pill); background: rgba(8, 10, 14, 0.55); color: #FFFFFF; font: var(--td-text-label); }
+.td-wall__row { display: flex; flex-wrap: wrap; gap: var(--td-space-6); align-items: flex-start; }
+.td-wall__item { margin: 0; display: grid; gap: var(--td-space-2); justify-items: start; }
+.td-wall__label { padding: 2px 10px; border-radius: var(--td-radius-pill); background: rgba(8, 10, 14, 0.55); color: #FFFFFF; font: var(--td-text-caption); font-weight: 700; }
+
+.td-home {
+  position: relative; width: 390px; height: 844px; flex: none; display: flex; flex-direction: column;
+  border-radius: 36px; overflow: hidden; color: #FFFFFF;
+  box-shadow: 0 0 0 10px #0B0C0F, 0 30px 60px -20px rgba(0, 0, 0, 0.35);
+}
+.td-home__status { display: flex; justify-content: space-between; align-items: center; height: 44px; padding: 0 28px; font: 600 14px/1 var(--td-font-sans); font-variant-numeric: tabular-nums; }
+.td-home__sys { display: flex; gap: 5px; }
+.td-home__sys i { width: 15px; height: 10px; border-radius: 2px; background: rgba(255, 255, 255, 0.9); }
+.td-home__date { padding: 16px 24px 24px; font: 500 24px/30px var(--td-font-sans); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+.td-home__grid { display: grid; grid-template-columns: repeat(4, 83.5px); grid-auto-rows: 92px; gap: 8px; justify-content: center; }
+.td-home__slot--m { grid-column: span 4; grid-row: span 2; }
+.td-home__slot--s { grid-column: span 2; grid-row: span 2; }
+.td-home__slot--row { grid-column: span 4; }
+.td-home__app { display: grid; justify-items: center; align-content: center; gap: 6px; }
+.td-home__app i { width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, 0.8); }
+.td-home__app b { font: 500 12px/1 var(--td-font-sans); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.td-home__dock { margin-top: auto; display: grid; grid-template-columns: repeat(4, 83.5px); gap: 8px; justify-content: center; height: 92px; }
+.td-home__dock .td-home__app b { display: none; }
+.td-home__search { display: flex; align-items: center; margin: 4px 16px 28px; height: 52px; padding: 0 18px; border-radius: var(--td-radius-pill); background: rgba(255, 255, 255, 0.85); }
+.td-home__search i { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(21, 23, 28, 0.55); }
+
+/* 설계 메모 (스토리북 문서용) */
+.td-wnotes { display: grid; gap: var(--td-space-6); max-width: 760px; font: var(--td-text-body); color: var(--td-ink); }
+.td-wnotes section { display: grid; gap: var(--td-space-2); }
+.td-wnotes h3 { font: var(--td-text-heading); }
+.td-wnotes p { color: var(--td-ink-muted); }
+.td-wnotes ul { display: grid; gap: var(--td-space-2); padding-left: 1.3em; list-style: disc; }
+.td-wnotes__scroll { overflow-x: auto; }
+.td-wnotes table { width: 100%; min-width: 560px; border-collapse: collapse; font: var(--td-text-caption); }
+.td-wnotes th { text-align: left; font-weight: 700; color: var(--td-ink-muted); padding: var(--td-space-2) var(--td-space-3) var(--td-space-2) 0; border-bottom: 1px solid var(--td-line-strong); }
+.td-wnotes td { padding: var(--td-space-2) var(--td-space-3) var(--td-space-2) 0; border-bottom: 1px solid var(--td-line); vertical-align: top; }
+.td-wnotes td:first-child { font-weight: 700; white-space: nowrap; }
+.td-wnotes__check { list-style: none !important; padding-left: 0 !important; }
+.td-wnotes__check li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--td-space-2); }
+.td-wnotes__mark { font-weight: 800; }
+.td-wnotes__check strong { font-weight: 700; }

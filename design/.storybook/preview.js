@@ -3,6 +3,7 @@ import '../src/styles/tokens.css';
 import '../src/styles/base.css';
 import '../src/styles/components.css';
 import '../src/styles/variants.css';
+import '../src/styles/widget.css';
 import '../src/styles/storybook.css';
 
 /** @type { import('@storybook/html-vite').Preview } */
