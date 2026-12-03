@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 const root = join(web, '..');
-const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
+// 절대 경로로 부른다: NoDefaultCurrentDirectoryInExePath 가 켜진 Windows 셸은 현재 폴더의 gradlew.bat 을 찾지 않는다.
+const gradlew = process.platform === 'win32' ? `"${join(root, 'gradlew.bat')}"` : join(root, 'gradlew');
 const r = spawnSync(gradlew, ['-q', ':core:jsBrowserProductionLibraryDistribution'], { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
 if (r.status !== 0) {
-  console.error('core JS 빌드에 실패했어요. JDK 17 이상이 필요해요.');
+  console.error('core JS 빌드에 실패했어요. 위 Gradle 오류를 확인해 주세요(JDK 17 이상 필요).');
   process.exit(r.status ?? 1);
 }
 const from = join(root, 'core/build/dist/js/productionLibrary');

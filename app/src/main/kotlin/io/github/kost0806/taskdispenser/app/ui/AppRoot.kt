@@ -33,6 +33,7 @@ import io.github.kost0806.taskdispenser.app.ui.screens.LoadingScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.NotOwnerScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.NowActions
 import io.github.kost0806.taskdispenser.app.ui.screens.NowScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.OwnerCheckFailedScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.SettingsActions
 import io.github.kost0806.taskdispenser.app.ui.screens.SettingsScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.SetupNeededScreen
@@ -61,6 +62,7 @@ fun AppRoot(vm: AppViewModel, activity: Activity) {
                 AuthState.Loading -> LoadingScreen()
                 AuthState.SignedOut -> SignInScreen(error = null) { vm.signIn(activity) }
                 is AuthState.NotOwner -> NotOwnerScreen(a.email, vm::signOut)
+                is AuthState.OwnerCheckFailed -> OwnerCheckFailedScreen(a.email, a.reason, vm::retryOwnerCheck, vm::signOut)
                 is AuthState.Ready -> Main(vm, a)
             }
         }
@@ -86,7 +88,7 @@ private fun Main(vm: AppViewModel, auth: AuthState.Ready) {
 
     val editingId = editing
     if (editingId != null) {
-        BackHandler { editing = null }
+        // 뒤로가기는 AddScreen 이 받는다(키보드 닫기 → 적은 내용이 있으면 버릴지 묻기 → 닫기).
         val item = items.firstOrNull { it.id == editingId }
         // 고치던 항목이 다른 기기에서 지워졌으면 닫는다
         if (editingId != NEW && item == null) {

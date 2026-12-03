@@ -91,6 +91,29 @@ fun NotOwnerScreen(email: String?, onSignOut: () -> Unit) {
     }
 }
 
+/**
+ * 주인인지 확인하지 못했을 때 (보안 규칙이 없거나 인터넷이 끊김). "주인이 아니에요"와 다르다.
+ * 주 버튼은 다시 해 보기 하나, 엄지가 닿는 아래쪽.
+ */
+@Composable
+fun OwnerCheckFailedScreen(email: String?, reason: String, onRetry: () -> Unit, onSignOut: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Spacer(Modifier.size(32.dp))
+        Brand()
+        Spacer(Modifier.size(24.dp))
+        Text("주인인지 확인하지 못했어요", style = Td.type.heading)
+        Spacer(Modifier.size(8.dp))
+        Notice(reason, Tone.Danger)
+        Spacer(Modifier.size(8.dp))
+        Text("${email ?: "이 계정"} 으로 들어와 있어요.", style = Td.type.caption, color = Td.colors.inkMuted)
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            TdButton("다시 해 보기", onRetry, Modifier.fillMaxWidth(), size = Size.Lg)
+            TdButton("다른 계정으로 들어가기", onSignOut, Modifier.fillMaxWidth(), variant = Variant.Secondary, size = Size.Lg)
+        }
+    }
+}
+
 @Composable
 fun LoadingScreen() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
