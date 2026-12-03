@@ -44,6 +44,13 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+
+    // JVM 단위 테스트에서 Firestore 오류 코드(enum 초기화가 android.util.SparseArray 를 씀)를 쓸 수 있게.
+    // 주의: 이 설정은 모든 android.* 호출이 예외 대신 0·null·false 를 돌려주게 한다. Android API 에 기대는 코드는
+    // 단위 테스트로 검증한 것으로 치지 말고 에뮬레이터(계측 테스트)로 확인한다.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 kotlin {
@@ -74,4 +81,6 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
+
+    testImplementation(kotlin("test"))
 }

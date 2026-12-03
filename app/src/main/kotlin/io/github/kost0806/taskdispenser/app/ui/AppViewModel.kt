@@ -8,13 +8,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import io.github.kost0806.taskdispenser.app.data.Backend
 import io.github.kost0806.taskdispenser.app.data.Device
 import io.github.kost0806.taskdispenser.app.data.PairCode
 import io.github.kost0806.taskdispenser.app.data.Repository
 import io.github.kost0806.taskdispenser.app.data.UserMessage
+import io.github.kost0806.taskdispenser.app.data.ownerCheckFailure
 import io.github.kost0806.taskdispenser.app.data.signInWithGoogle
 import io.github.kost0806.taskdispenser.core.dispense.DrawState
 import io.github.kost0806.taskdispenser.core.dispense.SnoozePreset
@@ -22,6 +25,7 @@ import io.github.kost0806.taskdispenser.core.model.Item
 import io.github.kost0806.taskdispenser.core.model.ItemFactory
 import io.github.kost0806.taskdispenser.core.model.ItemInput
 import io.github.kost0806.taskdispenser.core.model.ValidationException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -32,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -48,6 +53,9 @@ sealed interface AuthState {
 
     /** 이 Firebase 프로젝트의 주인이 다른 구글 계정이다. */
     data class NotOwner(val email: String?) : AuthState
+
+    /** 주인인지 확인하지 못했다(보안 규칙 없음, 인터넷 끊김 등). 주인이 아니라는 뜻이 아니다. */
+    data class OwnerCheckFailed(val email: String?, val reason: String) : AuthState
     data class Ready(val uid: String, val email: String?) : AuthState
 }
 
@@ -107,18 +115,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         if (auth != null && db != null) {
             viewModelScope.launch {
-                authChanges(auth).collect { user ->
+                // collectLatest: 확인하는 사이 로그아웃·계정 변경이 오면 진행 중인 확인을 취소한다.
+                authChanges(auth).collectLatest { user ->
                     if (user == null || user.isAnonymous) {
                         _authState.value = AuthState.SignedOut
-                        return@collect
+                        return@collectLatest
                     }
-                    _authState.value = AuthState.Loading
-                    val owner = runCatching { Repository.claimOwner(db, user.uid) }.getOrElse {
-                        report(it)
-                        false
-                    }
-                    _authState.value = if (owner) AuthState.Ready(user.uid, user.email) else AuthState.NotOwner(user.email)
-                    if (owner) Repository(db, user.uid).cleanupPairCodes()
+                    resolveOwner(db, user)
                 }
             }
             // 연결 코드를 넣은 기기가 생기면 "연결됨"으로
@@ -130,6 +133,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** 처음 로그인이면 주인으로 적고, 아니면 주인과 같은지 본다. 확인 자체가 실패하면 그 까닭을 보여 준다. */
+    private suspend fun resolveOwner(db: FirebaseFirestore, user: FirebaseUser) {
+        _authState.value = AuthState.Loading
+        val owner = try {
+            Repository.claimOwner(db, user.uid)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (stillSignedIn(user)) _authState.value = AuthState.OwnerCheckFailed(user.email, ownerCheckFailure(e))
+            return
+        }
+        // 확인하는 사이에 로그아웃했거나 계정을 바꿨으면 그 결과는 버린다.
+        if (!stillSignedIn(user)) return
+        _authState.value = if (owner) AuthState.Ready(user.uid, user.email) else AuthState.NotOwner(user.email)
+        if (owner) Repository(db, user.uid).cleanupPairCodes()
+    }
+
+    /** 주인 확인을 다시 해 본다 (보안 규칙을 올렸거나 인터넷이 돌아온 뒤). */
+    fun retryOwnerCheck() {
+        if (_authState.value !is AuthState.OwnerCheckFailed) return
+        val user = auth?.currentUser ?: return
+        if (db == null || user.isAnonymous) return
+        viewModelScope.launch { resolveOwner(db, user) }
+    }
+
+    private fun stillSignedIn(user: FirebaseUser): Boolean = auth?.currentUser?.uid == user.uid
 
     private fun authChanges(auth: FirebaseAuth): Flow<com.google.firebase.auth.FirebaseUser?> = callbackFlow {
         val l = FirebaseAuth.AuthStateListener { trySend(it.currentUser) }

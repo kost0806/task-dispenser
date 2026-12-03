@@ -33,6 +33,7 @@ import io.github.kost0806.taskdispenser.app.ui.screens.LoadingScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.NotOwnerScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.NowActions
 import io.github.kost0806.taskdispenser.app.ui.screens.NowScreen
+import io.github.kost0806.taskdispenser.app.ui.screens.OwnerCheckFailedScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.SettingsActions
 import io.github.kost0806.taskdispenser.app.ui.screens.SettingsScreen
 import io.github.kost0806.taskdispenser.app.ui.screens.SetupNeededScreen
@@ -61,6 +62,7 @@ fun AppRoot(vm: AppViewModel, activity: Activity) {
                 AuthState.Loading -> LoadingScreen()
                 AuthState.SignedOut -> SignInScreen(error = null) { vm.signIn(activity) }
                 is AuthState.NotOwner -> NotOwnerScreen(a.email, vm::signOut)
+                is AuthState.OwnerCheckFailed -> OwnerCheckFailedScreen(a.email, a.reason, vm::retryOwnerCheck, vm::signOut)
                 is AuthState.Ready -> Main(vm, a)
             }
         }
