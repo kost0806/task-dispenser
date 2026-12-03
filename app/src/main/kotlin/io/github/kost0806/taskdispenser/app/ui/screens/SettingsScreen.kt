@@ -20,10 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -112,7 +115,12 @@ private fun remainingLabel(ms: Long): String {
     return "${s / 60}:${HumanFormat.two((s % 60).toInt())} 남음"
 }
 
-/** 코드 만들기 → 코드(가운데, 크게) + 남은 시간 + 새 코드 → 연결됨. */
+private const val COPIED_FEEDBACK_MS = 2_000L
+
+/** 무엇을 복사했는지(버튼 문구를 잠깐 "복사했어요"로 바꾼다). */
+private enum class Copied { Prompt, Code }
+
+/** 코드 만들기 → 코드(가운데, 크게) + 남은 시간 + 새 코드 + 복사 버튼 → 연결됨. */
 @Composable
 private fun PairingPanel(pair: PairUi, connectUrl: String, actions: SettingsActions) {
     val c = Td.colors
@@ -140,6 +148,18 @@ private fun PairingPanel(pair: PairUi, connectUrl: String, actions: SettingsActi
                 }
             }
             val expired = left <= 0
+            val clipboard = LocalClipboardManager.current
+            var copied by remember(pair.code.code) { mutableStateOf<Copied?>(null) }
+            LaunchedEffect(copied) {
+                if (copied != null) {
+                    delay(COPIED_FEEDBACK_MS)
+                    copied = null
+                }
+            }
+            val copy = { what: Copied, text: String ->
+                clipboard.setText(AnnotatedString(text))
+                copied = what
+            }
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("연결 코드", style = Td.type.label, color = c.inkMuted)
@@ -161,11 +181,28 @@ private fun PairingPanel(pair: PairUi, connectUrl: String, actions: SettingsActi
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Step(1, "연결할 기기에서 $connectUrl/connect 를 열어요. 피클에게는 \"이 주소 열어 줘\"라고 하면 돼요.")
-                    Step(2, "위 코드를 넣고 연결을 눌러요.")
+                if (expired) {
+                    TdButton("새 코드 만들기", actions.createCode, Modifier.fillMaxWidth(), icon = TdIcons.Reroll)
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TdButton(
+                            if (copied == Copied.Prompt) "복사했어요. 비서에게 붙여 넣어요" else "AI 비서에게 보낼 말 복사",
+                            { copy(Copied.Prompt, PairingPrompt.build(connectUrl, pair.code.code)) },
+                            Modifier.fillMaxWidth(),
+                            icon = TdIcons.Bot,
+                        )
+                        TdButton(
+                            if (copied == Copied.Code) "코드를 복사했어요" else "코드만 복사",
+                            { copy(Copied.Code, pair.code.code) },
+                            Modifier.fillMaxWidth(),
+                            variant = Variant.Secondary,
+                        )
+                    }
                 }
-                if (expired) TdButton("새 코드 만들기", actions.createCode, Modifier.fillMaxWidth(), icon = TdIcons.Reroll)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Step(1, "AI 비서에게 보낼 말을 복사해서 비서 대화창에 붙여 넣어요. 연결 주소·코드·사용법이 다 들어 있어요.")
+                    Step(2, "직접 연결하려면 연결할 기기에서 $connectUrl/connect 를 열고 위 코드를 넣어요.")
+                }
             }
         }
     }

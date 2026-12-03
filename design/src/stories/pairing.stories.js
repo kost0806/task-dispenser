@@ -20,6 +20,7 @@ export const CodeError = { name: '코드 칸 (틀림)', render: () => narrow(Cod
 export const Connect = { name: '봇 웹 · 연결 폼', render: () => narrow(ConnectForm({ device: 'pickle' })) };
 export const PanelIdle = { name: '앱 · 코드 만들기 전', render: () => narrow(PairingPanel({ state: 'idle' })) };
 export const PanelCode = { name: '앱 · 코드 보임', render: () => narrow(PairingPanel({ state: 'code' })) };
+export const PanelCopied = { name: '앱 · 비서에게 보낼 말 복사함', render: () => narrow(PairingPanel({ state: 'code', copied: 'prompt' })) };
 export const PanelExpired = { name: '앱 · 시간 지남', render: () => narrow(PairingPanel({ state: 'expired' })) };
 export const PanelDone = { name: '앱 · 연결됨', render: () => narrow(PairingPanel({ state: 'done' })) };
 export const SignIn = { name: '앱 · 처음 시작 (구글 계정)', render: () => narrow(SignInPanel()) };

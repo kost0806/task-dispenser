@@ -1,4 +1,5 @@
 // 봇 웹: AI 비서(피클 같은 브라우저 에이전트) 전용. 사람은 앱을 쓴다.
+// 비서는 넣고 읽기만 한다. 뽑기·다시 뽑기·완료·미루기는 앱에서만(firestore.rules 도 막는다).
 // 화면 마크업은 디자인 시스템(design/src/components/bot.js)을 그대로 쓰고, 폼은 data-action 으로 받는다.
 import '../../design/src/styles/tokens.css';
 import '../../design/src/styles/base.css';
@@ -11,6 +12,7 @@ import * as data from './data.js';
 
 const app = document.getElementById('app');
 let pending = null; // 다음 화면에 한 번 보여 줄 안내 {tone, text}
+let jsonDraft = ''; // JSON 넣기가 틀렸을 때 칸에 다시 채워 둘 원문(비서가 처음부터 다시 쓰지 않게)
 const say = (tone, text) => (pending = { tone, text });
 const take = () => {
   const n = pending;
@@ -90,18 +92,20 @@ const PAGES = {
     const cur = JSON.parse(core.current(J(items), state ? J(state) : null, now));
     let notice = take();
     if (!notice && cur.status === 'stale' && cur.reason === 'pushed_out') {
-      notice = { tone: 'info', text: '더 급한 일이 생겨서 뽑힌 캡슐이 밀려났어요. 뽑기를 눌러 다시 뽑아 주세요.' };
+      notice = { tone: 'info', text: '더 급한 일이 생겨서 뽑힌 캡슐이 밀려났어요. 다시 뽑기는 휴대폰 앱에서 해요.' };
     }
     const empty = !cur.view && core.draw(J(items), null, now, 0, 'check') == null;
     return BotPage({
       title: '지금 할 일',
       active: 'now',
       notice,
-      body: BotNow({ draw: cur.view, snoozeOptions: JSON.parse(core.snoozeOptions(now)), empty }) + BotCaptureForm(),
+      body: BotNow({ draw: cur.view, empty }) + BotCaptureForm(),
     });
   },
   async '/add'() {
-    return BotPage({ title: '넣기', active: 'add', notice: take(), body: BotAddForm() });
+    const json = jsonDraft;
+    jsonDraft = '';
+    return BotPage({ title: '넣기', active: 'add', notice: take(), body: BotAddForm({ json, example: core.bulkExample(), max: core.bulkMax() }) });
   },
   async '/items'() {
     const { items } = await data.load();
@@ -145,11 +149,6 @@ async function act(action, fd) {
     say('success', `${name} 기기로 연결됐어요. 처음이면 사용법을 읽어 주세요.`);
     return go('/', { replace: true });
   }
-  if (action === 'draw' || action === 'reroll') {
-    const view = await data.draw(action);
-    if (!view) say('info', action === 'reroll' ? '오늘 다시 뽑기를 다 썼거나 남은 후보가 없어요.' : '뽑을 할 일이 없어요.');
-    return go('/', { replace: true });
-  }
   if (action === 'capture') {
     const text = field('text').trim();
     if (!text) throw new data.UserError('넣을 말을 써 주세요.');
@@ -171,23 +170,23 @@ async function act(action, fd) {
     say('success', `넣었어요: ${item.title} · 우선순위 ${item.priority} ${core.priorityLabel(item.priority)}${item.due_at ? ` · 마감 ${core.dateTime(item.due_at, Date.now())}` : ''}`);
     return go('/add', { replace: true });
   }
+  if (action === 'add-json') {
+    const text = field('json');
+    let items;
+    try {
+      items = await data.putItems((now, by) => core.newItems(text, now, by));
+    } catch (err) {
+      jsonDraft = text;
+      throw err;
+    }
+    const kinds = (it) => (it.kind === 'should_do' ? '해야하는데' : '할 일');
+    say('success', `${items.length}개 넣었어요: ${items.map((it) => `${it.title}(${kinds(it)} · 우선순위 ${it.priority})`).join(', ')}`);
+    return go('/add', { replace: true });
+  }
   if (action === 'devices/self/remove') {
     await data.disconnectSelf();
     say('info', '이 기기 연결을 끊었어요. 다시 붙이려면 앱에서 새 연결 코드를 만들어 주세요.');
     return go('/connect', { replace: true });
-  }
-  const m = action.match(/^items\/([^/]+)\/(complete|snooze)$/);
-  if (m) {
-    const id = decodeURIComponent(m[1]);
-    if (m[2] === 'complete') {
-      const item = await data.changeItem(id, (json, now) => core.complete(json, now));
-      say('success', `완료했어요: ${item.title}`);
-    } else {
-      const preset = field('preset');
-      const item = await data.changeItem(id, (json, now) => core.snooze(json, preset, now));
-      say('success', `미뤘어요: ${item.title} → ${core.dateTime(item.snoozed_until, Date.now())}까지`);
-    }
-    return go(location.pathname === '/items' ? '/items' : '/', { replace: true });
   }
   throw new data.UserError(`모르는 동작이에요: ${esc(action)}`);
 }

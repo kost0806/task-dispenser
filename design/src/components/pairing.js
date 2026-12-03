@@ -42,8 +42,12 @@ export function ConnectForm({ device = '', code = '', error } = {}) {
 </form>`;
 }
 
-/** 앱 · 연결 코드 보여주기. state: idle(만들기 전) | code(코드 보임) | done(연결됨) | expired(시간 지남) */
-export function PairingPanel({ state = 'code', code = '48291374', remaining = '4:52', connectUrl = 'https://내-프로젝트.web.app/connect', device = 'pickle' } = {}) {
+/**
+ * 앱 · 연결 코드 보여주기. state: idle(만들기 전) | code(코드 보임) | done(연결됨) | expired(시간 지남)
+ * 코드가 보이는 동안 "AI 비서에게 보낼 말 복사"(주소·코드·사용법을 한 번에)와 "코드만 복사"를 둔다.
+ * copied: 'prompt' | 'code' 면 그 버튼 문구가 잠깐 "복사했어요"로 바뀐 상태.
+ */
+export function PairingPanel({ state = 'code', code = '48291374', remaining = '4:52', connectUrl = 'https://내-프로젝트.web.app/connect', device = 'pickle', copied } = {}) {
   if (state === 'idle') {
     return `<section class="td-pairing" aria-label="기기 연결">
   <p class="td-stage__desc">피클 같은 다른 기기를 비밀번호 없이 연결해요. 코드를 만들어서 그 기기에 넣으면 끝이에요.</p>
@@ -66,11 +70,16 @@ export function PairingPanel({ state = 'code', code = '48291374', remaining = '4
       ${expired ? '' : Button({ label: '새 코드', variant: 'ghost', size: 'sm', iconName: 'reroll', attrs: 'aria-label="새 코드 만들기"' })}
     </div>
   </div>
+  ${expired
+    ? Button({ label: '새 코드 만들기', variant: 'primary', iconName: 'reroll', block: true })
+    : `<div class="td-pairing__copy">
+    ${Button({ label: copied === 'prompt' ? '복사했어요. 비서에게 붙여 넣어요' : 'AI 비서에게 보낼 말 복사', variant: 'primary', iconName: 'bot', block: true })}
+    ${Button({ label: copied === 'code' ? '코드를 복사했어요' : '코드만 복사', variant: 'secondary', block: true })}
+  </div>`}
   <ol class="td-steps">
-    <li>연결할 기기에서 <strong>${esc(connectUrl)}</strong> 을 열어요. 피클에게는 "이 주소 열어 줘"라고 하면 돼요.</li>
-    <li>위 코드를 넣고 <strong>연결</strong>을 눌러요.</li>
+    <li><strong>AI 비서에게 보낼 말</strong>을 복사해서 비서 대화창에 붙여 넣어요. 연결 주소·코드·사용법이 다 들어 있어요.</li>
+    <li>직접 연결하려면 연결할 기기에서 <strong>${esc(connectUrl)}</strong> 을 열고 위 코드를 넣어요.</li>
   </ol>
-  ${expired ? Button({ label: '새 코드 만들기', variant: 'primary', iconName: 'reroll', block: true }) : ''}
 </section>`;
 }
 

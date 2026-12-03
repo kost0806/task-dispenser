@@ -146,7 +146,7 @@ export function WebNowScreen({ state = 'drawn' } = {}) {
   return BotPage({
     title: '지금 할 일',
     active: 'now',
-    body: [BotNow({ draw: state === 'before' ? null : { ...F.DRAWN_PICKLE, id: 'ktx' }, snoozeOptions: F.SNOOZE_OPTIONS }), BotCaptureForm()].join(''),
+    body: [BotNow({ draw: state === 'before' ? null : { ...F.DRAWN_PICKLE, id: 'ktx' } }), BotCaptureForm()].join(''),
   });
 }
 
