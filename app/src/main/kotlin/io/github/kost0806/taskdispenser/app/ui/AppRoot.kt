@@ -88,7 +88,7 @@ private fun Main(vm: AppViewModel, auth: AuthState.Ready) {
 
     val editingId = editing
     if (editingId != null) {
-        BackHandler { editing = null }
+        // 뒤로가기는 AddScreen 이 받는다(키보드 닫기 → 적은 내용이 있으면 버릴지 묻기 → 닫기).
         val item = items.firstOrNull { it.id == editingId }
         // 고치던 항목이 다른 기기에서 지워졌으면 닫는다
         if (editingId != NEW && item == null) {
