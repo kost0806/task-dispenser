@@ -1,6 +1,6 @@
 // 봇 웹 끝까지 테스트: Firebase 에뮬레이터(auth, firestore) + web/dist(에뮬레이터 모드 빌드) + Playwright.
 // 실행: (web) npm run build:emulator → (firebase) npm run test:web
-// 피클이 하는 그대로: 연결 코드로 붙기 → 뽑기 → 다시 뽑기 → 완료 → 한 줄로 넣기 → 넣기 → 목록 → 연결된 기기 → 끊기.
+// 피클이 하는 그대로: 연결 코드로 붙기 → (뽑기·완료 버튼 없음) → 한 줄로 넣기 → 넣기·JSON 넣기 → 목록 → 연결된 기기 → 끊기.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -72,48 +72,19 @@ test('연결 안 된 브라우저는 기기 연결로 간다, 틀린 코드는 �
   await shot('connect-error');
 });
 
-test('연결 코드로 붙고 뽑는다', async () => {
+test('연결 코드로 붙는다, 비서는 뽑기·완료·미루기를 못 한다', async () => {
   await page.fill('#code', '4829 1374');
   await page.click('#connect-submit');
   await page.waitForFunction(() => location.pathname === '/' && document.querySelector('#now'));
   assert.match(await notice(), /pickle 기기로 연결됐어요/);
   assert.match(await page.textContent('#now-title'), /아직 뽑지 않았어요/);
+  assert.match(await page.textContent('#now'), /뽑기는 휴대폰 앱에서만/);
   await shot('now-before');
-  await submit('뽑기');
-  await page.waitForFunction(() => document.querySelector('#now-title')?.textContent.startsWith('지금 할 일:'));
-  const text = await page.textContent('#now');
-  assert.match(text, /뽑힌 이유/);
-  assert.match(text, /오늘 2번 남음/);
-  await shot('now-drawn');
-  let first;
+  for (const label of ['뽑기', '다시 뽑기', '완료', '미루기']) {
+    assert.equal(await page.$(`#now button:has-text("${label}")`), null, label);
+  }
   await env.withSecurityRulesDisabled(async (ctx) => {
-    first = (await getDoc(doc(ctx.firestore(), `users/${OWNER}/state/draw`))).data();
-  });
-  assert.equal(first.drawn_by, 'pickle');
-  assert.ok(['a', 'b', 'c'].includes(first.item_id));
-
-  await submit('다시 뽑기');
-  await page.waitForFunction(() => document.querySelector('#now')?.textContent.includes('오늘 1번 남음'));
-  let second;
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    second = (await getDoc(doc(ctx.firestore(), `users/${OWNER}/state/draw`))).data();
-  });
-  assert.notEqual(second.item_id, first.item_id);
-  assert.deepEqual(second.excluded, [first.item_id]);
-});
-
-test('완료하면 기록되고 다시 뽑기 화면이 된다', async () => {
-  let drawn;
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    drawn = (await getDoc(doc(ctx.firestore(), `users/${OWNER}/state/draw`))).data().item_id;
-  });
-  await submit('완료');
-  await page.waitForFunction(() => document.querySelector('.td-notice')?.textContent.includes('완료했어요'));
-  assert.match(await page.textContent('#now-title'), /아직 뽑지 않았어요/);
-  await env.withSecurityRulesDisabled(async (ctx) => {
-    const it = (await getDoc(doc(ctx.firestore(), `users/${OWNER}/items/${drawn}`))).data();
-    assert.equal(it.status, 'done');
-    assert.equal(it.done_count, 1);
+    assert.equal((await getDoc(doc(ctx.firestore(), `users/${OWNER}/state/draw`))).exists(), false);
   });
 });
 
@@ -183,14 +154,14 @@ test('JSON으로 한 번에 넣기: 틀리면 아무것도 안 넣고 원문을 
   assert.equal(await count(), before + 2);
 });
 
-test('목록에서 완료, 연결된 기기에서 끊기', async () => {
+test('목록은 읽기만, 연결된 기기에서 끊기', async () => {
   await page.click('nav a:has-text("목록")');
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === '목록');
   const table = await page.textContent('table');
   for (const t of ['치과 예약', '운동해야 하는데', '책장 정리']) assert.ok(table.includes(t), t);
   await shot('items');
-  await page.click('tr:has-text("책장 정리") button:has-text("완료")');
-  await page.waitForFunction(() => document.querySelector('.td-notice')?.textContent.includes('책장 정리'));
+  assert.equal(await page.$('table button'), null);
+  assert.match(await page.textContent('tr:has-text("책장 정리")'), /열림/);
 
   await page.click('nav a:has-text("연결된 기기")');
   await page.waitForFunction(() => document.querySelector('h1')?.textContent === '연결된 기기');

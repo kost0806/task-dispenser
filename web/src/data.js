@@ -10,7 +10,6 @@ import {
   getDoc,
   getDocs,
   initializeFirestore,
-  runTransaction,
   setDoc,
   updateDoc,
   writeBatch,
@@ -172,36 +171,6 @@ function touch(owner, uid) {
 }
 
 // ------------------------------------------------------------------ 쓰기
-/** 뽑기 / 다시 뽑기. 상태 문서는 트랜잭션으로 써서 앱과 동시에 눌러도 하나만 남는다. 뽑을 게 없으면 null. */
-export async function draw(mode = 'draw') {
-  const s = session();
-  const { items } = await load();
-  return runTransaction(db, async (tx) => {
-    const cur = await tx.get(drawRef(s.owner));
-    const state = cur.exists() ? cur.data() : null;
-    const now = Date.now();
-    const out =
-      mode === 'reroll'
-        ? state && core.reroll(J(items), J(state), now, Math.random(), s.name)
-        : core.draw(J(items), state ? J(state) : null, now, Math.random(), s.name);
-    if (!out) return null;
-    const res = JSON.parse(out);
-    tx.set(drawRef(s.owner), res.state);
-    return res.view;
-  });
-}
-
-/** 항목 하나를 core 함수로 바꿔서 통째로 다시 쓴다. 바뀐 문서를 돌려준다. */
-export async function changeItem(id, change) {
-  const s = session();
-  const ref = doc(itemsCol(s.owner), id);
-  const snap = await getDoc(ref);
-  if (!snap.exists()) throw new UserError('그 할 일을 찾을 수 없어요. 목록을 다시 열어 주세요.');
-  const next = JSON.parse(change(J({ ...snap.data(), id }), Date.now()));
-  await setDoc(ref, next);
-  return next;
-}
-
 /** 새 항목 문서(core 가 만든 JSON)를 넣는다. */
 export async function putItem(makeJson) {
   const s = session();

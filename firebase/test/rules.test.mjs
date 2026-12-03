@@ -88,7 +88,7 @@ describe('연결 코드로 기기 붙이기', () => {
     await assertFails(setDoc(doc(anon(BOT), 'pairCodes/55556666'), { ...fresh(), owner: BOT }));
   });
 
-  test('코드를 아는 익명 계정이 차지하고 기기가 되면, 주인의 할 일을 읽고 쓴다', async () => {
+  test('코드를 아는 익명 계정이 차지하고 기기가 되면, 주인의 할 일을 읽고 넣는다', async () => {
     await setDoc(doc(google(OWNER), `pairCodes/${CODE}`), fresh());
     await setDoc(doc(google(OWNER), `users/${OWNER}/items/a`), item('a'));
     const bot = anon(BOT);
@@ -97,8 +97,23 @@ describe('연결 코드로 기기 붙이기', () => {
     await assertSucceeds(claim(bot));
     await assertSucceeds(getDoc(doc(bot, `users/${OWNER}/items/a`)));
     await assertSucceeds(setDoc(doc(bot, `users/${OWNER}/items/b`), item('b', { source: 'pickle' })));
-    await assertSucceeds(setDoc(doc(bot, `users/${OWNER}/state/draw`), { item_id: 'a', pool: [], drawn_at: 1, reroll_date: '2026-12-01' }));
     await assertFails(deleteDoc(doc(bot, `users/${OWNER}/items/a`))); // 지우기는 주인만
+  });
+
+  test('기기(AI 비서)는 뽑기·다시 뽑기·완료·미루기를 못 한다, 주인은 한다', async () => {
+    await setDoc(doc(google(OWNER), `pairCodes/${CODE}`), fresh());
+    await setDoc(doc(google(OWNER), `users/${OWNER}/items/a`), item('a'));
+    await setDoc(doc(google(OWNER), `users/${OWNER}/state/draw`), { item_id: 'a', pool: [], drawn_at: 1, reroll_date: '2026-12-01' });
+    const bot = anon(BOT);
+    await claim(bot);
+    const draw = { item_id: 'a', pool: [], drawn_at: 2, reroll_date: '2026-12-01', drawn_by: 'pickle' };
+    await assertSucceeds(getDoc(doc(bot, `users/${OWNER}/state/draw`))); // 지금 뽑힌 일은 읽는다
+    await assertFails(setDoc(doc(bot, `users/${OWNER}/state/draw`), draw)); // 뽑기·다시 뽑기
+    await assertFails(deleteDoc(doc(bot, `users/${OWNER}/state/draw`)));
+    await assertFails(setDoc(doc(bot, `users/${OWNER}/items/a`), item('a', { status: 'done', done_count: 1 }))); // 완료
+    await assertFails(updateDoc(doc(bot, `users/${OWNER}/items/a`), { snoozed_until: 5 })); // 미루기
+    await assertSucceeds(setDoc(doc(google(OWNER), `users/${OWNER}/state/draw`), draw));
+    await assertSucceeds(setDoc(doc(google(OWNER), `users/${OWNER}/items/a`), item('a', { status: 'done', done_count: 1 })));
   });
 
   test('연결된 기기는 JSON 넣기처럼 batch 하나로 50개를 넣는다, 하나라도 틀리면 전부 막힌다', async () => {

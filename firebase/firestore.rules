@@ -41,16 +41,19 @@ service cloud.firestore {
         && d.created_at is int && d.updated_at is int;
     }
 
-    // 할 일·해야하는데
+    // 할 일·해야하는데. 연결된 기기(AI 비서)는 넣고 읽기만 한다. 고치기·완료·미루기·지우기는 주인(앱)만.
     match /users/{owner}/items/{id} {
+      function valid() { return validItem(request.resource.data) && request.resource.data.id == id; }
       allow read: if member(owner);
-      allow create, update: if member(owner) && validItem(request.resource.data) && request.resource.data.id == id;
+      allow create: if member(owner) && valid();
+      allow update: if isOwner(owner) && valid();
       allow delete: if isOwner(owner);
     }
 
-    // 지금 뽑힌 캡슐 (state/draw)
+    // 지금 뽑힌 캡슐 (state/draw). 뽑기·다시 뽑기는 주인(앱)만. 기기는 읽기만.
     match /users/{owner}/state/{doc} {
-      allow read, write: if member(owner);
+      allow read: if member(owner);
+      allow write: if isOwner(owner);
     }
 
     // 연결된 기기: 만들기는 연결 코드로만(같은 batch 에서 코드를 차지했을 때), 지우기는 주인이나 자기 자신

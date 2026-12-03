@@ -21,6 +21,7 @@ class PairingPromptTest {
         assertTrue("https://td-demo.web.app/add" in prompt)
         assertTrue("JSON으로 한 번에 넣기" in prompt)
         assertTrue("5분" in prompt)
+        assertTrue("뽑기·완료·미루기는 내가 앱에서 해" in prompt)
     }
 
     @Test
