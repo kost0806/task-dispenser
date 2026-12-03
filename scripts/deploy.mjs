@@ -12,6 +12,7 @@
 //  3. .firebaserc 에 프로젝트 ID 를 적는다.
 //  4. 필요한 npm 패키지를 깔고, 봇 웹을 빌드한다(core JS 빌드에 JDK 17 이 필요).
 //  5. firebase deploy --only firestore:rules,firestore:indexes,hosting (로그인이 안 돼 있으면 로그인부터).
+//     GOOGLE_APPLICATION_CREDENTIALS 가 있으면 로그인 대신 그 서비스 계정 키로 올린다(GitHub Actions).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -168,16 +169,28 @@ if (mode === 'build') {
 // ------------------------------------------------------------------ 5. 배포
 step('5. Firebase 에 올리기');
 const firebase = join(ROOT, 'firebase/node_modules/.bin', WIN ? 'firebase.cmd' : 'firebase');
-const who = run(firebase, ['login:list', '--json'], { capture: true });
-let loggedIn = false;
-try {
-  loggedIn = (JSON.parse(who.out.slice(who.out.indexOf('{'))).result ?? []).length > 0;
-} catch {
-  loggedIn = false;
-}
-if (!loggedIn) {
+// GitHub Actions 처럼 브라우저가 없는 곳에서는 서비스 계정 키 파일로 배포한다(firebase CLI 가 이 변수를 읽는다).
+const serviceAccountKey = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+
+function ensureLoggedIn() {
+  const who = run(firebase, ['login:list', '--json'], { capture: true });
+  let loggedIn = false;
+  try {
+    loggedIn = (JSON.parse(who.out.slice(who.out.indexOf('{'))).result ?? []).length > 0;
+  } catch {
+    loggedIn = false;
+  }
+  if (loggedIn) return;
+  if (process.env.CI) stop('CI 에서는 브라우저로 로그인할 수 없어요. GOOGLE_APPLICATION_CREDENTIALS 에 서비스 계정 키 파일 경로를 넣어 주세요.');
   console.log('  Firebase 에 로그인해요. 브라우저가 열리면 이 프로젝트를 만든 구글 계정으로 들어가 주세요.');
   if (run(firebase, ['login']).status !== 0) stop('로그인하지 못했어요. 다시 돌려 주세요.');
+}
+
+if (serviceAccountKey) {
+  if (!existsSync(serviceAccountKey)) stop('GOOGLE_APPLICATION_CREDENTIALS 가 가리키는 서비스 계정 키 파일이 없어요.');
+  ok('서비스 계정 키로 배포해요 (GOOGLE_APPLICATION_CREDENTIALS)');
+} else {
+  ensureLoggedIn();
 }
 const deploy = run(firebase, ['deploy', '--only', 'firestore:rules,firestore:indexes,hosting', '--project', projectId, '--non-interactive']);
 if (deploy.status !== 0) {
@@ -185,7 +198,9 @@ if (deploy.status !== 0) {
     [
       '배포에 실패했어요. 자주 있는 원인:',
       '  - Firestore 데이터베이스를 아직 안 만들었다 (안내 3단계)',
-      '  - 다른 구글 계정으로 로그인돼 있다 → firebase/node_modules/.bin/firebase login:use 로 바꾸기',
+      serviceAccountKey
+        ? '  - 서비스 계정에 배포 역할이 모자란다 → 위 오류에 나온 권한을 README 의 "GitHub Actions" 역할 표와 비교하기'
+        : '  - 다른 구글 계정으로 로그인돼 있다 → firebase/node_modules/.bin/firebase login:use 로 바꾸기',
     ].join('\n'),
   );
 }

@@ -1,0 +1,83 @@
+# 디버그 APK 를 만든다. v* 태그를 올리면 그 태그의 GitHub 릴리스(미리보기)에 APK 를 붙인다.
+# 손으로 돌리면(workflow_dispatch) 릴리스 없이 Actions 결과물로만 남긴다.
+# 시크릿: GOOGLE_SERVICES_JSON_B64 (app/google-services.json), DEBUG_KEYSTORE_B64 (~/.android/debug.keystore)
+# 서명 키는 Firebase 에 SHA-1 을 등록한 그 debug.keystore 여야 구글 로그인이 되고, 이미 깐 앱 위에 덮어 설치된다.
+name: Android APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Firebase 설정·서명 키 풀기
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_B64" ] || [ -z "$DEBUG_KEYSTORE_B64" ]; then
+            echo "::error::시크릿 GOOGLE_SERVICES_JSON_B64, DEBUG_KEYSTORE_B64 가 필요해요 (README 의 GitHub Actions 참고)"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+          mkdir -p ~/.android
+          printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+
+      # 서명 키의 SHA-1 이 google-services.json 에 없으면 구글 로그인이 안 되는 APK 가 나온다. 미리 막는다.
+      - name: 서명 키가 Firebase 에 등록돼 있는지 확인
+        run: |
+          sha1=$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android \
+            | awk '/SHA1:/ {print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$sha1" ] || ! grep -q "$sha1" app/google-services.json; then
+            echo "::error::debug.keystore 의 SHA-1 이 google-services.json 에 없어요. Firebase 에 SHA-1 을 등록하고 파일을 다시 받아 시크릿을 바꿔 주세요."
+            exit 1
+          fi
+          echo "서명 키 SHA-1 확인됨"
+
+      - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+      - name: APK 이름 붙이기
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          apk="task-dispenser-${version}-debug-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APK }}
+          path: ${{ env.APK }}
+          if-no-files-found: error
+
+      - name: 릴리스에 붙이기 (태그일 때만)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$APK" --clobber
+          else
+            gh release create "$tag" "$APK" --prerelease --title "$tag (디버그 APK)" --generate-notes
+          fi
+
+      - name: 비밀 파일 지우기
+        if: always()
+        run: rm -f ~/.android/debug.keystore app/google-services.json
