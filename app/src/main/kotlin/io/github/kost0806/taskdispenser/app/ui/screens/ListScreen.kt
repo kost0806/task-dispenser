@@ -83,7 +83,7 @@ fun ListScreen(
                     style = Td.type.body, color = Td.colors.inkMuted, modifier = Modifier.padding(16.dp),
                 )
             }
-            LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TdSize.dockClear)) {
+            LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = TdSize.dockClearAdd)) {
                 items(rows, key = { it.id }) { item ->
                     Row(item, now, onOpen, onComplete, onReopen)
                     Hairline()

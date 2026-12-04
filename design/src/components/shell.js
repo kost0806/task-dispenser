@@ -20,14 +20,17 @@ export function BottomNav({ active = 'now' } = {}) {
   ).join('')}</nav>`;
 }
 
-/** 캡슐 넣기: 탭 막대 옆에 뜨는 테두리 버튼. 색은 채우지 않는다. */
+/** 캡슐 넣기: 탭 막대 바로 위 오른쪽에 뜨는 테두리 버튼. 색은 채우지 않는다. */
 export function Fab({ label = '캡슐 넣기' } = {}) {
   return `<button class="td-dock__add" type="button">${icon('plus')}<span>${esc(label)}</span></button>`;
 }
 
-/** 화면 아래 떠 있는 것들: 탭 막대 + 캡슐 넣기. add=false 면 탭 막대만. */
+/**
+ * 화면 아래 떠 있는 것들: 탭 막대 + 그 바로 위 오른쪽의 캡슐 넣기. add=false 면 탭 막대만.
+ * 탭 막대는 늘 폭을 다 쓰므로 캡슐 넣기가 없는 화면(설정)으로 가도 탭 자리와 크기가 그대로다.
+ */
 export function AppDock({ active = 'now', add = true } = {}) {
-  return `<div class="td-dock">${BottomNav({ active })}${add ? Fab() : ''}</div>`;
+  return `<div class="td-dock">${add ? Fab() : ''}${BottomNav({ active })}</div>`;
 }
 
 const NOTICE_ICON = { info: 'info', success: 'check', danger: 'alert', review: 'bot' };

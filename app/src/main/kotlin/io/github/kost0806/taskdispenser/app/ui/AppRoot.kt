@@ -69,7 +69,7 @@ fun AppRoot(vm: AppViewModel, activity: Activity) {
         }
         SnackbarHost(
             snackbar,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = TdSize.dockClear + 64.dp),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = TdSize.dockClearAdd),
         ) { data ->
             Snackbar(containerColor = Td.colors.ink, contentColor = Td.colors.inkInverse) {
                 Text(data.visuals.message, style = Td.type.body)

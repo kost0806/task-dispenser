@@ -3,7 +3,9 @@ package io.github.kost0806.taskdispenser.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,11 +31,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.kost0806.taskdispenser.app.ui.components.AppBar
 import io.github.kost0806.taskdispenser.app.ui.components.Ball
 import io.github.kost0806.taskdispenser.app.ui.components.Capsule
 import io.github.kost0806.taskdispenser.app.ui.components.Hairline
+import io.github.kost0806.taskdispenser.app.ui.components.MACHINE_RATIO
 import io.github.kost0806.taskdispenser.app.ui.components.Machine
 import io.github.kost0806.taskdispenser.app.ui.components.Notice
 import io.github.kost0806.taskdispenser.app.ui.components.Pill
@@ -73,7 +77,7 @@ class NowActions(
 
 /**
  * 앱 · 뽑기. 뽑기 전(기계 + 큰 안내 + 아래쪽 "돌려서 뽑기") / 뽑은 뒤(캡슐 + 동작은 탭 막대 바로 위) / 빈 기계.
- * dock: 떠 있는 탭 막대 + 캡슐 넣기.
+ * dock: 떠 있는 탭 막대 + 그 위 캡슐 넣기. 본문 아래 여백은 TdSize.dockClearAdd.
  */
 @Composable
 fun NowScreen(
@@ -132,24 +136,46 @@ fun NowScreen(
     }
 }
 
+/** 뽑기 기계의 가로(넉넉할 때). */
+private val MACHINE_MAX_WIDTH = 250.dp
+
+/**
+ * 남는 높이에 맞춘 뽑기 기계. 같은 Column 의 다른 것(글·버튼)을 먼저 재고 남는 높이를 받아,
+ * 넉넉하면 가로 [MACHINE_MAX_WIDTH], 모자라면(키가 작은 화면·큰 글자) 그만큼만 줄인다.
+ */
+@Composable
+private fun ColumnScope.FitMachine(balls: List<Ball>, turning: Boolean = false, empty: Boolean = false) {
+    BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        val width = if (maxHeight == Dp.Infinity) MACHINE_MAX_WIDTH else minOf(MACHINE_MAX_WIDTH, maxHeight / MACHINE_RATIO)
+        Machine(balls, width = width, turning = turning, empty = empty)
+    }
+}
+
+/**
+ * 뽑기 전: 기계 + 큰 안내는 위에, "돌려서 뽑기"는 캡슐 넣기 위 아래쪽에.
+ * 글과 버튼을 먼저 재고 남는 높이를 기계가 쓴다. 키가 작은 화면이나 큰 글자에서는 기계만 작아지고 주 버튼은 잘리지 않는다.
+ */
 @Composable
 private fun Before(balls: List<Ball>, poolSize: Int, pushedOut: Boolean, drawing: Boolean, onDraw: () -> Unit, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = TdSize.dockClear - 8.dp)) {
-        Machine(balls, Modifier.align(Alignment.CenterHorizontally), turning = drawing)
+    Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = TdSize.dockClearAdd - 8.dp)) {
+        Column(Modifier.weight(1f)) {
+            FitMachine(balls, turning = drawing)
+            Spacer(Modifier.height(16.dp))
+            if (pushedOut) Notice("더 급한 일이 생겨서 뽑힌 캡슐이 밀려났어요. 다시 뽑아 주세요.", Tone.Info)
+            Text("뭐 할지\n뽑아 볼까요?", style = Td.type.display)
+            Spacer(Modifier.height(8.dp))
+            Text("점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요.", style = Td.type.body, color = Td.colors.inkMuted)
+        }
         Spacer(Modifier.height(16.dp))
-        if (pushedOut) Notice("더 급한 일이 생겨서 뽑힌 캡슐이 밀려났어요. 다시 뽑아 주세요.", Tone.Info)
-        Text("뭐 할지\n뽑아 볼까요?", style = Td.type.display)
-        Spacer(Modifier.height(8.dp))
-        Text("점수가 비슷한 할 일 ${poolSize}개 중에서 하나가 나와요.", style = Td.type.body, color = Td.colors.inkMuted)
-        Spacer(Modifier.weight(1f))
         TdButton("돌려서 뽑기", onDraw, Modifier.fillMaxWidth(), size = Size.Lg, icon = TdIcons.Gacha, enabled = !drawing)
     }
 }
 
+/** 빈 기계: 안내 글이 캡슐 넣기에 가리지 않게 그만큼 아래를 비우고, 모자라면 기계를 줄인다. */
 @Composable
 private fun EmptyMachineContent(next: Item?, now: Instant, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Machine(emptyList(), Modifier.align(Alignment.CenterHorizontally), empty = true)
+    Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = TdSize.dockClearAdd)) {
+        FitMachine(emptyList(), empty = true)
         Spacer(Modifier.height(16.dp))
         Text("뽑을 캡슐이 없어요", style = Td.type.display)
         Spacer(Modifier.height(8.dp))
@@ -164,7 +190,7 @@ private fun Drawn(view: DrawView, item: Item, items: List<Item>, now: Instant, r
     var why by remember { mutableStateOf(false) }
     Column(
         modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = TdSize.dockClear + 140.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = TdSize.dockClearAdd + 140.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (reviewCount > 0) Notice("봇·공유로 들어온 캡슐 ${reviewCount}개를 확인해 주세요.", Tone.Review, link = "목록에서 보기", onLink = actions.openList)
