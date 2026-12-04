@@ -29,6 +29,7 @@ import androidx.glance.layout.size
 import io.github.kost0806.taskdispenser.app.R
 import io.github.kost0806.taskdispenser.app.ui.components.Ball
 import io.github.kost0806.taskdispenser.app.ui.components.BallPose
+import io.github.kost0806.taskdispenser.app.ui.components.Bounce
 import io.github.kost0806.taskdispenser.app.ui.components.MACHINE_RATIO
 import io.github.kost0806.taskdispenser.app.ui.components.drawCapsule
 import io.github.kost0806.taskdispenser.app.ui.components.drawMachine
@@ -73,7 +74,7 @@ object WidgetArt {
         val scale = frameScale(context, width, height)
         return List(Bounce.FRAMES) { f ->
             render(context, width, height, highContrast, scale) { c ->
-                drawMachine(c, balls, empty = balls.isEmpty(), pose = { Bounce.pose(it, f) })
+                drawMachine(c, balls, empty = balls.isEmpty(), pose = { Bounce.frame(it, f) })
             }
         }
     }
@@ -92,7 +93,7 @@ object WidgetArt {
         return List(Bounce.FRAMES) { f ->
             render(context, 48.dp, height, highContrast, scale) { c ->
                 translate(top = headroom.value * size.width / 48f) {
-                    drawCluster(c, balls) { Bounce.pose(it + Bounce.CLUSTER_OFFSET, f, Bounce.CLUSTER_SCALE) }
+                    drawCluster(c, balls) { Bounce.frame(it + Bounce.CLUSTER_OFFSET, f, Bounce.CLUSTER_SCALE) }
                 }
             }
         }

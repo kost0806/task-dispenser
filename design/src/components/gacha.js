@@ -39,7 +39,7 @@ const SLOTS = [
 ];
 
 /**
- * 위젯이 뽑는 중에 캡슐이 튀는 박자(widget.css 의 td-widget-hop, 앱의 WidgetBounce.kt 와 같은 값).
+ * 뽑는 중에 캡슐이 튀는 박자(components.css 의 td-hop, 앱의 ui/components/Bounce.kt 와 같은 값). 앱 기계와 위젯이 같이 쓴다.
  * 한 바퀴 8장 중 몇 번째 장면에서 출발하는지(--k)와 가장 높이 뜰 때 높이(--a, 캡슐 지름 배수).
  * scale: 한 줄 위젯의 후보 캡슐은 자리가 좁아 0.55 배.
  */
@@ -264,7 +264,11 @@ export function enhanceGacha(root) {
       setDrawPrimary(false);
     };
 
+    // 튀는 동안은 "돌려서 뽑기"를 잠근다(앱과 같다. 두 번 눌러 두 번 뽑히지 않게)
+    const lock = (on) => demo.querySelectorAll('.td-gacha-demo__controls [data-td-draw]').forEach((b) => (b.disabled = on));
+    let timer = 0;
     const draw = () => {
+      if (machine.classList.contains('is-turning')) return;
       const reroll = Boolean(state.current);
       if (reroll && state.rerollsLeft <= 0) return;
       // 처음엔 전체에서 후보를 만들고, 다시 뽑기는 같은 후보에서 이미 나온 것만 빼고 뽑는다
@@ -277,13 +281,23 @@ export function enhanceGacha(root) {
       machine.classList.remove('is-turning');
       void machine.offsetWidth; // 애니메이션 다시 시작
       machine.classList.add('is-turning');
-      machine.querySelector('.td-machine__chute').innerHTML = Capsule({ level: pick.level, kind: pick.kind, size: 'sm' });
+      lock(true);
+      machine.querySelector('.td-machine__chute').innerHTML = '';
       const shown = basePool.map((p) => ({ ...p, odds: remaining.find((o) => o.title === p.title)?.odds ?? 0 }));
-      setTimeout(() => show(pick, shown), reduce ? 0 : 640);
+      // 캡슐이 1.2초 튄 뒤(앱 Bounce.MIN_MS) 꺼내는 곳으로 떨어지고 결과가 나온다. 동작 줄이기면 바로.
+      timer = setTimeout(() => {
+        machine.classList.remove('is-turning');
+        lock(false);
+        machine.querySelector('.td-machine__chute').innerHTML = Capsule({ level: pick.level, kind: pick.kind, size: 'sm' });
+        show(pick, shown);
+      }, reduce ? 0 : 1200);
     };
 
     demo.querySelectorAll('[data-td-draw]').forEach((b) => b.addEventListener('click', draw));
     demo.querySelector('[data-td-reset]')?.addEventListener('click', () => {
+      clearTimeout(timer);
+      machine.classList.remove('is-turning');
+      lock(false);
       state = fresh();
       result.innerHTML = '';
       setDrawPrimary(true);

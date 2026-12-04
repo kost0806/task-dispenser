@@ -101,7 +101,8 @@ fun NowScreen(
         Column(Modifier.fillMaxSize()) {
             AppBar("지금 뭐해?", HumanFormat.header(now))
             when {
-                current is CurrentDraw.Valid -> {
+                // 기계로 뽑는 중이면 결과가 먼저 와도 캡슐이 다 튈 때까지 기계를 둔다.
+                current is CurrentDraw.Valid && !drawing -> {
                     val view = remember(current, now) { Views.draw(current.outcome, now) }
                     Drawn(view, current.outcome.picked.item, items, now, reviewCount, actions, Modifier.weight(1f))
                 }
@@ -117,7 +118,7 @@ fun NowScreen(
             }
         }
         Column(Modifier.align(Alignment.BottomCenter)) {
-            if (current is CurrentDraw.Valid) {
+            if (current is CurrentDraw.Valid && !drawing) {
                 val o = current.outcome
                 DrawActionBar(
                     o.picked.item.id, rerollsLeft = o.rerollsLeft, canReroll = !o.fixed, now = now, actions = actions,

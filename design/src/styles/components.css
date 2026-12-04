@@ -307,10 +307,27 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 /* 받침 */
 .td-machine__foot { width: 84%; height: calc(var(--w) * 0.045); margin-top: -1px; border-radius: 0 0 12px 12px; background: color-mix(in srgb, var(--td-machine) 70%, black); }
 .td-machine.is-turning .td-machine__knob { animation: td-knob 720ms var(--td-ease-out); }
-.td-machine.is-turning .td-machine__pile { animation: td-shake 720ms ease-in-out; }
+/* 뽑는 중: 통 안 캡슐이 튄다(앱 ui/components/Bounce.kt 와 같은 값). 앱은 매 프레임 그려 부드럽게(linear) 튀고,
+ * 뽑기가 빨리 끝나도 1.2초는 튄 뒤(Bounce.MIN_MS) 뽑힌 캡슐로 넘어간다. 위젯은 같은 움직임을 8단으로 끊는다(widget.css).
+ * 한 바퀴 560ms. 캡슐마다 출발 장면(--k, 8장 중)과 높이(--a, 지름 배수)가 다르다(gacha.js 의 bounceVars).
+ * 높이는 포물선 4u(1-u), 옆 흔들림 0.14·cos, 기울기 30°·sin. --t 는 제자리 이동(기계 안은 가운데 맞춤 -50%). */
+.td-machine.is-turning .td-machine__pile .td-capsule { animation: td-hop 560ms linear infinite; animation-delay: calc(var(--k) * -70ms); }
 .td-machine__chute .td-capsule { animation: td-drop 460ms var(--td-ease-out) both; }
 @keyframes td-knob { to { transform: rotate(360deg); } }
-@keyframes td-shake { 20% { transform: translate(2px, -3px); } 40% { transform: translate(-3px, 1px); } 60% { transform: translate(3px, 2px); } 80% { transform: translate(-2px, -2px); } }
+@keyframes td-hop {
+  0%, 100% { transform: translate(calc(var(--t, -50%) + 14%), var(--t, -50%)) rotate(var(--r)); }
+  12.5% { transform: translate(calc(var(--t, -50%) + 9.9%), calc(var(--t, -50%) - var(--a) * 43.75%)) rotate(calc(var(--r) + 21.2deg)); }
+  25% { transform: translate(var(--t, -50%), calc(var(--t, -50%) - var(--a) * 75%)) rotate(calc(var(--r) + 30deg)); }
+  37.5% { transform: translate(calc(var(--t, -50%) - 9.9%), calc(var(--t, -50%) - var(--a) * 93.75%)) rotate(calc(var(--r) + 21.2deg)); }
+  50% { transform: translate(calc(var(--t, -50%) - 14%), calc(var(--t, -50%) - var(--a) * 100%)) rotate(var(--r)); }
+  62.5% { transform: translate(calc(var(--t, -50%) - 9.9%), calc(var(--t, -50%) - var(--a) * 93.75%)) rotate(calc(var(--r) - 21.2deg)); }
+  75% { transform: translate(var(--t, -50%), calc(var(--t, -50%) - var(--a) * 75%)) rotate(calc(var(--r) - 30deg)); }
+  87.5% { transform: translate(calc(var(--t, -50%) + 9.9%), calc(var(--t, -50%) - var(--a) * 43.75%)) rotate(calc(var(--r) - 21.2deg)); }
+}
+/* 동작 줄이기: 캡슐은 제자리에 있다(앱은 휴대폰의 애니메이션 끄기를 본다) */
+@media (prefers-reduced-motion: reduce) {
+  .td-machine.is-turning .td-machine__pile .td-capsule { animation: none; }
+}
 @keyframes td-drop { from { transform: translateY(-150%) rotate(-40deg); } to { transform: none; } }
 
 /* 기계 + 설명 + 버튼 (뽑기 전, 빈 기계) */

@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -29,13 +33,6 @@ import io.github.kost0806.taskdispenser.core.model.ItemKind
 /** 기계 안 캡슐 하나 (그리기용). */
 data class Ball(val level: Int, val kind: ItemKind)
 
-/** 캡슐이 제자리에서 벗어난 정도(위젯 뽑는 중에 튈 때). [hop]·[dx]: 캡슐 지름 배수(위·오른쪽으로), [spin]: 더 기운 각도. */
-data class BallPose(val hop: Float = 0f, val dx: Float = 0f, val spin: Float = 0f) {
-    companion object {
-        val REST = BallPose()
-    }
-}
-
 // 유리 통 안 캡슐 자리(x, y 비율, 회전). 진짜 기계처럼 바닥부터 쌓인다. design/src/components/gacha.js 와 같다.
 private val SLOTS = listOf(
     Triple(0.29f, 0.80f, -20f), Triple(0.50f, 0.85f, 10f), Triple(0.71f, 0.80f, 30f), Triple(0.39f, 0.67f, 40f),
@@ -49,20 +46,38 @@ fun reducedMotion(context: android.content.Context): Boolean =
 
 /**
  * 뽑기 기계(가챠 머신) 그림. 누르는 곳이 아니다(뽑기는 글자가 있는 "돌려서 뽑기" 버튼).
- * turning 이 true 가 되면 손잡이가 한 바퀴 돈다. 동작 줄이기(애니메이션 끔)면 돌지 않는다.
+ * turning 인 동안 손잡이가 한 바퀴 돌고, 통 안 캡슐이 [Bounce] 대로 튄다(홈 화면 위젯과 같은 움직임을 매 프레임 부드럽게).
+ * turning 이 끝나면 캡슐은 제자리로 돌아간다. 동작 줄이기(애니메이션 끔)면 돌지도 튀지도 않는다.
  */
 @Composable
 fun Machine(balls: List<Ball>, modifier: Modifier = Modifier, width: Dp = 250.dp, turning: Boolean = false, empty: Boolean = false) {
     val c = Td.colors
     val context = LocalContext.current
     val spin = remember { Animatable(0f) }
+    // 튀기 시작한 뒤 흐른 바퀴 수(1 = 0.56초). null 이면 제자리.
+    var cycles by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(turning) {
         if (turning && !reducedMotion(context)) {
             spin.snapTo(0f)
             spin.animateTo(360f, tween(700))
         }
     }
-    Canvas(modifier.width(width).aspectRatio(1f / MACHINE_RATIO)) { drawMachine(c, balls, spin.value, empty) }
+    LaunchedEffect(turning) {
+        if (!turning || reducedMotion(context)) {
+            cycles = null
+            return@LaunchedEffect
+        }
+        val start = withFrameNanos { it }
+        try {
+            while (true) withFrameNanos { cycles = (it - start) / 1_000_000f / Bounce.CYCLE_MS }
+        } finally {
+            cycles = null
+        }
+    }
+    Canvas(modifier.width(width).aspectRatio(1f / MACHINE_RATIO)) {
+        val t = cycles
+        drawMachine(c, balls, spin.value, empty, pose = { i -> if (t == null) BallPose.REST else Bounce.at(i, t) })
+    }
 }
 
 /** 기계 비율(세로 ÷ 가로): 뚜껑 + 통 + 고리 + 몸통 + 받침. */
@@ -70,7 +85,7 @@ const val MACHINE_RATIO = 1.42f
 
 /**
  * 기계 그리기. 앱 화면(Machine)과 홈 화면 위젯(비트맵)이 같이 쓴다. 크기는 지금 그리는 곳의 폭(size.width)에 맞춘다.
- * [pose]: i 번째 캡슐이 제자리에서 벗어난 정도. 위젯이 뽑는 중에 튀는 그림을 여러 장 그릴 때 쓴다.
+ * [pose]: i 번째 캡슐이 제자리에서 벗어난 정도([Bounce]). 앱은 매 프레임, 위젯은 뽑는 중 그림 여러 장을 그릴 때 쓴다.
  */
 fun DrawScope.drawMachine(
     c: TdPalette,

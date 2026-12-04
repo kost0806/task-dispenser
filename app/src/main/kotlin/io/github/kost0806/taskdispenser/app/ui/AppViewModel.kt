@@ -2,6 +2,7 @@ package io.github.kost0806.taskdispenser.app.ui
 
 import android.app.Activity
 import android.app.Application
+import android.os.SystemClock
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.AndroidViewModel
@@ -19,6 +20,8 @@ import io.github.kost0806.taskdispenser.app.data.Repository
 import io.github.kost0806.taskdispenser.app.data.UserMessage
 import io.github.kost0806.taskdispenser.app.data.ownerCheckFailure
 import io.github.kost0806.taskdispenser.app.data.signInWithGoogle
+import io.github.kost0806.taskdispenser.app.ui.components.Bounce
+import io.github.kost0806.taskdispenser.app.ui.components.reducedMotion
 import io.github.kost0806.taskdispenser.app.widget.TdWidget
 import io.github.kost0806.taskdispenser.app.widget.WidgetLink
 import io.github.kost0806.taskdispenser.app.widget.WidgetMemory
@@ -126,7 +129,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** 홈 화면 위젯을 다시 그린다(뽑기·할 일이 바뀐 뒤, 로그인이 바뀐 뒤). 위젯이 없으면 아무 일도 없다. */
     private fun refreshWidget() = TdWidget.refreshLater(getApplication())
 
-    /** 방금 뽑는 중(손잡이 돌아가는 동안). */
+    /**
+     * 기계로 뽑는 중(손잡이가 돌고 캡슐이 튀는 동안). 이게 끝나야 뽑힌 캡슐을 보여 준다.
+     * 다시 뽑기는 기계를 거치지 않고 카드만 바뀌어서 여기에 들지 않는다.
+     */
     private val _drawing = MutableStateFlow(false)
     val drawing: StateFlow<Boolean> = _drawing.asStateFlow()
 
@@ -217,15 +223,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------------ 뽑기
     fun draw(reroll: Boolean = false) = launchWith { r ->
-        _drawing.value = true
+        val started = SystemClock.uptimeMillis()
+        if (!reroll) _drawing.value = true
         try {
             val result = r.draw(items.value, reroll)
             if (result == null) _message.value = if (reroll) "오늘 다시 뽑기를 다 썼거나 남은 후보가 없어요." else "뽑을 캡슐이 없어요."
-            delay(650) // 손잡이 도는 동안(동작 줄이기면 화면에서 바로 끝난다)
+            else if (!reroll) holdBounce(started)
         } finally {
-            _drawing.value = false
+            if (!reroll) _drawing.value = false
             refreshWidget()
         }
+    }
+
+    /** 뽑기가 빨리 끝나도 캡슐이 튀는 걸 볼 수 있게 "뽑는 중"을 [Bounce.MIN_MS] 까지 둔다(위젯과 같다). 애니메이션을 껐으면 기다리지 않는다. */
+    private suspend fun holdBounce(started: Long) {
+        if (reducedMotion(getApplication())) return
+        val left = Bounce.MIN_MS - (SystemClock.uptimeMillis() - started)
+        if (left > 0) delay(left)
     }
 
     private fun change(id: String, message: (Item) -> String, f: (Item, Instant) -> Item) = launchWith { r ->

@@ -9,6 +9,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.firestore
 import io.github.kost0806.taskdispenser.app.data.Backend
 import io.github.kost0806.taskdispenser.app.data.Repository
+import io.github.kost0806.taskdispenser.app.ui.components.Bounce
 import io.github.kost0806.taskdispenser.app.ui.components.reducedMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -134,10 +135,10 @@ class WidgetWork(private val context: Context) {
         TdWidget.refresh(context)
     }
 
-    /** 뽑기가 빨리 끝나도 캡슐이 튀는 걸 볼 수 있게 "뽑는 중"을 [MIN_BOUNCE_MS] 까지 둔다. 애니메이션을 껐으면 기다리지 않는다. */
+    /** 뽑기가 빨리 끝나도 캡슐이 튀는 걸 볼 수 있게 "뽑는 중"을 [Bounce.MIN_MS] 까지 둔다. 애니메이션을 껐으면 기다리지 않는다. */
     private suspend fun holdBounce(started: Long) {
         if (reducedMotion(context)) return
-        val left = MIN_BOUNCE_MS - (System.currentTimeMillis() - started)
+        val left = Bounce.MIN_MS - (System.currentTimeMillis() - started)
         if (left > 0) delay(left)
     }
 
@@ -149,9 +150,6 @@ class WidgetWork(private val context: Context) {
     private companion object {
         // 위젯 버튼은 방송 수신기(goAsync) 안에서 돈다. 시스템 제한(10초)보다 짧게 기다리고, 넘으면 "뽑지 못했어요".
         const val DRAW_MS = 8_000L
-
-        /** 뽑는 중(캡슐이 튀는 모습)을 적어도 이만큼 보여 준다. 튀는 한 바퀴(0.56초)가 두 번 넘게 돈다. */
-        const val MIN_BOUNCE_MS = 1_200L
 
         const val READ_MS = 5_000L
     }
