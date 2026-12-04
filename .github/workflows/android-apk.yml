@@ -60,9 +60,13 @@ jobs:
       # 키 파일이 아니라 만들어진 APK 가 실제로 그 키로 서명됐는지 본다.
       - name: APK 서명 확인
         run: |
+          set -o pipefail
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
-          actual=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk \
-            | awk -F': ' '/Signer #1 certificate SHA-1 digest/ {print $2}')
+          echo "apksigner: $apksigner"
+          # 인증서 지문은 공개 정보라 로그에 남긴다. apksigner 버전마다 줄 모양이 조금 달라 "SHA-1 digest" 로만 찾는다.
+          certs=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk)
+          echo "$certs"
+          actual=$(printf '%s\n' "$certs" | grep -i 'SHA-1 digest' | head -1 | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
           if [ "$actual" != "$EXPECTED_SHA1" ]; then
             echo "::error::APK 서명 SHA-1($actual)이 Firebase 에 등록한 키($EXPECTED_SHA1)와 달라요. 이 APK 는 덮어 설치도 구글 로그인도 안 돼요."
             exit 1
