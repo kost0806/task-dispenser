@@ -14,6 +14,7 @@ import kotlinx.datetime.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 // 홈 화면 위젯이 그리는 값. 화면(Glance)과 떨어져 있어 단위 테스트로 본다.
 // 상태·문구는 시안(design/src/components/widget.js 의 WIDGET_STATES, COPY)과 같다.
@@ -78,6 +79,8 @@ data class WidgetModel(
     /** 빈 기계: 다음 일정 "내일 14:00" 과 제목. */
     val nextAt: String? = null,
     val nextTitle: String? = null,
+    /** 누른 뒤 잠깐 보여 주는 상태(뽑는 중·끝냈어요·뽑지 못했어요)가 끝나는 때. 그때 다시 그린다. 아니면 null. */
+    val until: Instant? = null,
 )
 
 /** 위젯이 기억하는 것(누른 뒤 잠깐 보여 줄 상태). [WidgetMemory] 가 저장한다. 시각은 epoch 밀리초. */
@@ -93,8 +96,8 @@ data class WidgetMemo(
 data class DoneMemo(val itemId: String, val title: String, val at: Long)
 
 object WidgetModels {
-    /** 끝낸 직후 상태(되돌리기)는 30분 뒤 또는 다음에 뽑으면 끝난다. */
-    val DONE_FOR: Duration = 30.minutes
+    /** 끝낸 직후 상태(되돌리기)는 30초 뒤 또는 다음에 뽑으면 끝나고 뽑기 전으로 돌아간다. */
+    val DONE_FOR: Duration = 30.seconds
 
     /** "뽑지 못했어요"도 30분 뒤 또는 다음에 뽑으면 끝난다. */
     val FAILED_FOR: Duration = 30.minutes
@@ -120,12 +123,15 @@ object WidgetModels {
         val lastDraw = state?.drawnAt ?: Long.MIN_VALUE
         // 누른 뒤의 상태는 그 뒤에 새로 뽑지 않았고(앱·피클 포함) 시간이 지나지 않았을 때만
         fun recent(at: Long?, within: Duration) = at != null && at > lastDraw && nowMs - at in 0 until within.inWholeMilliseconds
+        fun until(at: Long, within: Duration) = Instant.fromEpochMilliseconds(at) + within
 
         val drawingSince = memo.drawingSince
         if (drawingSince != null && nowMs - drawingSince in 0 until DRAWING_FOR.inWholeMilliseconds) {
-            return WidgetModel(Phase.DRAWING, machine, pool)
+            return WidgetModel(Phase.DRAWING, machine, pool, until = until(drawingSince, DRAWING_FOR))
         }
-        memo.done?.takeIf { recent(it.at, DONE_FOR) }?.let { return WidgetModel(Phase.DONE, machine, pool, doneTitle = it.title) }
+        memo.done?.takeIf { recent(it.at, DONE_FOR) }?.let {
+            return WidgetModel(Phase.DONE, machine, pool, doneTitle = it.title, until = until(it.at, DONE_FOR))
+        }
 
         val current = gacha.current(items, state, now)
         if (current is CurrentDraw.Valid) return WidgetModel(Phase.DRAWN, machine, pool, drawn = card(current.outcome, now))
@@ -134,7 +140,7 @@ object WidgetModels {
             val at = next?.scheduledAt
             return WidgetModel(Phase.EMPTY, nextAt = at?.let { HumanFormat.dateTime(it, now) }, nextTitle = next?.title.takeIf { at != null })
         }
-        if (recent(memo.failedAt, FAILED_FOR)) return WidgetModel(Phase.OFFLINE, machine, pool)
+        memo.failedAt?.takeIf { recent(it, FAILED_FOR) }?.let { return WidgetModel(Phase.OFFLINE, machine, pool, until = until(it, FAILED_FOR)) }
         if (current is CurrentDraw.Stale && current.reason == StaleReason.PUSHED_OUT) return WidgetModel(Phase.STALE, machine, pool)
         return WidgetModel(Phase.BEFORE, machine, pool)
     }

@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.glance.GlanceId
@@ -30,6 +31,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
 
 /**
  * 홈 화면 위젯: 앱을 열지 않고 뽑고, 끝내고, 다시 뽑는다. 시안: design 의 "시안/홈 화면 위젯".
@@ -113,15 +115,47 @@ object Midnight {
     class MidnightReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != ACTION) return
-            val pending = goAsync()
-            CoroutineScope(Dispatchers.Default).launch {
-                try {
-                    TdWidget.refresh(context)
-                    schedule(context)
-                } finally {
-                    pending.finish()
-                }
-            }
+            refreshWidgets(context) { schedule(context) }
+        }
+    }
+}
+
+/**
+ * 위젯에서 끝낸 뒤 "끝냈어요"가 끝날 때 다시 그려 뽑기 전으로 돌린다.
+ * 위젯 세션은 45초쯤 뒤에 닫히고, 닫힌 뒤에는 시간이 지나도 마지막 그림이 그대로 남는다. 세션이 살아 있으면 세션이 먼저 바꾸고
+ * (WidgetSource.models), 이 알람은 세션이 닫혔을 때를 맡는다. 그 사이에 다시 뽑거나 되돌렸으면 한 번 더 그릴 뿐이다.
+ * 정확한 알람(권한 필요)이 아니라 느슨한 알람이라 몇 초 늦을 수 있다. 화면이 꺼져 있으면 켜질 때 온다.
+ */
+object DoneTimer {
+    private const val ACTION = "io.github.kost0806.taskdispenser.widget.DONE_OVER"
+
+    fun schedule(context: Context, after: Duration) {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        alarms.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + after.inWholeMilliseconds, pending(context))
+    }
+
+    private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context, 0, Intent(context, DoneTimerReceiver::class.java).setAction(ACTION),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    class DoneTimerReceiver : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != ACTION) return
+            refreshWidgets(context)
+        }
+    }
+}
+
+/** 방송을 받고 위젯을 다시 그린다. 다 그릴 때까지 수신기를 붙잡아 둔다(goAsync). */
+private fun BroadcastReceiver.refreshWidgets(context: Context, then: () -> Unit = {}) {
+    val pending = goAsync()
+    CoroutineScope(Dispatchers.Default).launch {
+        try {
+            TdWidget.refresh(context)
+            then()
+        } finally {
+            pending.finish()
         }
     }
 }
@@ -151,7 +185,7 @@ class CompleteAction : ActionCallback {
     }
 }
 
-/** 되돌리기 (위젯에서 끝낸 것, 30분 안). */
+/** 되돌리기 (위젯에서 끝낸 것, 30초 안). */
 class UndoAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         WidgetWork(context).undo()

@@ -59,25 +59,32 @@ class WidgetModelTest {
         val start = now.toEpochMilliseconds()
 
         assertEquals(Phase.DRAWING, build(items, memo = WidgetMemo(drawingSince = start), at = now + 10.seconds).phase)
+        assertEquals(now + 1.minutes, build(items, memo = WidgetMemo(drawingSince = start), at = now + 10.seconds).until)
         assertEquals(Phase.BEFORE, build(items, memo = WidgetMemo(drawingSince = start), at = now + 2.minutes).phase)
     }
 
     @Test
-    fun `finishing from the widget shows done with undo until the next draw or thirty minutes`() {
+    fun `finishing from the widget shows done with undo until the next draw or thirty seconds`() {
         val state = drawn(items)
         val left = items.filter { it.id != state.itemId }
-        val done = WidgetMemo(done = DoneMemo(state.itemId, "끝낸 것", (now + 5.minutes).toEpochMilliseconds()))
+        val doneAt = now + 5.minutes
+        val done = WidgetMemo(done = DoneMemo(state.itemId, "끝낸 것", doneAt.toEpochMilliseconds()))
 
-        val m = build(left, state, done, at = now + 10.minutes)
+        val m = build(left, state, done, at = doneAt + 10.seconds)
         assertEquals(Phase.DONE, m.phase)
         assertEquals("끝낸 것", m.doneTitle)
         assertEquals(CopyIcon.CHECK, WidgetCopies.of(m, WidgetSize.M, big = false).titleIcon)
+        // 30초 뒤에 다시 그린다
+        assertEquals(doneAt + 30.seconds, m.until)
 
-        // 30분이 지나면 뽑기 전으로
-        assertEquals(Phase.BEFORE, build(left, state, done, at = now + 40.minutes).phase)
-        // 그 뒤에 (앱·피클에서) 새로 뽑았으면 뽑힌 캡슐
-        val next = drawn(left, now + 8.minutes)
-        assertEquals(Phase.DRAWN, build(left, next, done, at = now + 10.minutes).phase)
+        // 30초가 지나면 뽑기 전으로
+        assertEquals(Phase.DONE, build(left, state, done, at = doneAt + 29.seconds).phase)
+        val after = build(left, state, done, at = doneAt + 30.seconds)
+        assertEquals(Phase.BEFORE, after.phase)
+        assertNull(after.until)
+        // 그 사이에 (앱·피클에서) 새로 뽑았으면 뽑힌 캡슐
+        val next = drawn(left, doneAt + 5.seconds)
+        assertEquals(Phase.DRAWN, build(left, next, done, at = doneAt + 10.seconds).phase)
     }
 
     @Test

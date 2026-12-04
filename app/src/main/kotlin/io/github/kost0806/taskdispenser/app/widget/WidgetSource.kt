@@ -10,12 +10,15 @@ import com.google.firebase.firestore.firestore
 import io.github.kost0806.taskdispenser.app.data.Backend
 import io.github.kost0806.taskdispenser.app.data.Repository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -47,12 +50,24 @@ class WidgetSource(private val context: Context) {
         return Repository(db, user.uid)
     }
 
-    /** 위젯이 그릴 값. 항목·뽑기 상태·위젯 기억이 바뀔 때마다 새로 낸다. 읽기가 거절되면 로그인 안내. */
+    /**
+     * 위젯이 그릴 값. 항목·뽑기 상태·위젯 기억이 바뀔 때마다 새로 낸다. 읽기가 거절되면 로그인 안내.
+     * 누른 뒤 잠깐 보여 주는 상태(끝냈어요 등)는 끝나는 때([WidgetModel.until])에 한 번 더 낸다. 세션이 그때까지 살아 있을 때 얘기고,
+     * 세션이 먼저 닫히면(시스템이 45초쯤 뒤에 닫는다) [DoneTimer] 알람이 다시 그린다.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun models(repo: Repository?): Flow<WidgetModel> {
         if (repo == null) return flowOf(WidgetModels.signedOut)
-        return combine(repo.items(), repo.drawState(), memory.changes()) { items, state, memo ->
-            WidgetModels.build(items, state, memo, Clock.System.now())
-        }.catch { emit(WidgetModels.signedOut) }
+        return combine(repo.items(), repo.drawState(), memory.changes()) { items, state, memo -> Triple(items, state, memo) }
+            .transformLatest { (items, state, memo) ->
+                while (true) {
+                    val model = WidgetModels.build(items, state, memo, Clock.System.now())
+                    emit(model)
+                    val until = model.until ?: break
+                    delay(until - Clock.System.now())
+                }
+            }
+            .catch { emit(WidgetModels.signedOut) }
     }
 
     /** 지금 인터넷에 닿는지(검증된 연결). 뽑기 전에 보고, 없으면 바로 "뽑지 못했어요". */
@@ -104,10 +119,11 @@ class WidgetWork(private val context: Context) {
         val now = Clock.System.now()
         memory.rememberDone(item, now.toEpochMilliseconds())
         repo.put(item.complete(now)) { /* 거절되면 다음에 그릴 때 원래 모습이 보인다 */ }
+        DoneTimer.schedule(context, WidgetModels.DONE_FOR)
         TdWidget.refresh(context)
     }
 
-    /** 위젯에서 끝낸 것을 되돌린다(30분 안). 끝내기 전 모습 그대로 다시 쓴다. */
+    /** 위젯에서 끝낸 것을 되돌린다(30초 안). 끝내기 전 모습 그대로 다시 쓴다. */
     suspend fun undo() {
         val repo = source.repository() ?: return TdWidget.refresh(context)
         val before = memory.takeDone(System.currentTimeMillis()) ?: return TdWidget.refresh(context)
