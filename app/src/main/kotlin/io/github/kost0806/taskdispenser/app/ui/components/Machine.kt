@@ -29,6 +29,13 @@ import io.github.kost0806.taskdispenser.core.model.ItemKind
 /** 기계 안 캡슐 하나 (그리기용). */
 data class Ball(val level: Int, val kind: ItemKind)
 
+/** 캡슐이 제자리에서 벗어난 정도(위젯 뽑는 중에 튈 때). [hop]·[dx]: 캡슐 지름 배수(위·오른쪽으로), [spin]: 더 기운 각도. */
+data class BallPose(val hop: Float = 0f, val dx: Float = 0f, val spin: Float = 0f) {
+    companion object {
+        val REST = BallPose()
+    }
+}
+
 // 유리 통 안 캡슐 자리(x, y 비율, 회전). 진짜 기계처럼 바닥부터 쌓인다. design/src/components/gacha.js 와 같다.
 private val SLOTS = listOf(
     Triple(0.29f, 0.80f, -20f), Triple(0.50f, 0.85f, 10f), Triple(0.71f, 0.80f, 30f), Triple(0.39f, 0.67f, 40f),
@@ -36,7 +43,8 @@ private val SLOTS = listOf(
     Triple(0.32f, 0.50f, -30f), Triple(0.68f, 0.51f, 25f), Triple(0.50f, 0.38f, -10f),
 )
 
-private fun reducedMotion(context: android.content.Context): Boolean =
+/** 휴대폰에서 애니메이션을 껐는지(개발자 옵션·접근성의 "애니메이션 삭제"). 앱 화면과 홈 화면 위젯이 같이 본다. */
+fun reducedMotion(context: android.content.Context): Boolean =
     android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /**
@@ -60,8 +68,17 @@ fun Machine(balls: List<Ball>, modifier: Modifier = Modifier, width: Dp = 250.dp
 /** 기계 비율(세로 ÷ 가로): 뚜껑 + 통 + 고리 + 몸통 + 받침. */
 const val MACHINE_RATIO = 1.42f
 
-/** 기계 그리기. 앱 화면(Machine)과 홈 화면 위젯(비트맵)이 같이 쓴다. 크기는 지금 그리는 곳의 폭(size.width)에 맞춘다. */
-fun DrawScope.drawMachine(c: TdPalette, balls: List<Ball>, spin: Float = 0f, empty: Boolean = false) {
+/**
+ * 기계 그리기. 앱 화면(Machine)과 홈 화면 위젯(비트맵)이 같이 쓴다. 크기는 지금 그리는 곳의 폭(size.width)에 맞춘다.
+ * [pose]: i 번째 캡슐이 제자리에서 벗어난 정도. 위젯이 뽑는 중에 튀는 그림을 여러 장 그릴 때 쓴다.
+ */
+fun DrawScope.drawMachine(
+    c: TdPalette,
+    balls: List<Ball>,
+    spin: Float = 0f,
+    empty: Boolean = false,
+    pose: (Int) -> BallPose = { BallPose.REST },
+) {
     val w = size.width
     val dark = c.machine
     val darker = lerp(dark, Color.Black, 0.45f)
@@ -85,9 +102,10 @@ fun DrawScope.drawMachine(c: TdPalette, balls: List<Ball>, spin: Float = 0f, emp
         val ballD = domeD * 0.2f
         balls.take(SLOTS.size).forEachIndexed { i, b ->
             val (x, y, r) = SLOTS[i]
-            val cx = domeLeft + domeD * x
-            val cy = domeTop + domeD * y
-            rotate(r, pivot = Offset(cx, cy)) {
+            val p = pose(i)
+            val cx = domeLeft + domeD * x + p.dx * ballD
+            val cy = domeTop + domeD * y - p.hop * ballD
+            rotate(r + p.spin, pivot = Offset(cx, cy)) {
                 drawCapsule(c, b.level, b.kind, topLeft = Offset(cx - ballD / 2, cy - ballD / 2), diameter = ballD)
             }
         }

@@ -106,11 +106,29 @@
 
 /* 한 줄 위젯: 후보 캡슐 세 개를 모은 그림 */
 .td-widget__cluster { position: relative; width: 48px; height: 48px; flex: none; }
-.td-widget__cluster .td-capsule { position: absolute; }
-.td-widget__cluster .td-capsule:nth-child(1) { left: 3px; top: 21px; transform: rotate(-18deg); }
-.td-widget__cluster .td-capsule:nth-child(2) { left: 24px; top: 22px; transform: rotate(16deg); }
-.td-widget__cluster .td-capsule:nth-child(3) { left: 13px; top: 3px; transform: rotate(-6deg); }
+.td-widget__cluster .td-capsule { position: absolute; --t: 0%; transform: rotate(var(--r)); }
+.td-widget__cluster .td-capsule:nth-child(1) { left: 3px; top: 21px; --r: -18deg; }
+.td-widget__cluster .td-capsule:nth-child(2) { left: 24px; top: 22px; --r: 16deg; }
+.td-widget__cluster .td-capsule:nth-child(3) { left: 13px; top: 3px; --r: -6deg; }
 .td-widget__cluster.is-empty span { position: absolute; inset: 9px; border-radius: 50%; border: 2px dashed var(--td-line-strong); }
+/* 뽑는 중: 캡슐이 튄다(앱의 WidgetBounce.kt 와 같은 값). 위젯은 미리 그린 그림 8장을 70ms 마다 넘기므로(ViewFlipper)
+ * 한 바퀴 560ms 를 8단으로 끊는다(step-end). 캡슐마다 출발 장면(--k)과 높이(--a, 지름 배수)가 다르다(gacha.js 의 bounceVars).
+ * 높이는 포물선 4u(1-u), 옆 흔들림 0.14·cos, 기울기 30°·sin. --t 는 제자리 이동(기계 안은 가운데 맞춤 -50%). */
+.td-widget--drawing :is(.td-machine__pile, .td-widget__cluster) .td-capsule { animation: td-widget-hop 560ms step-end infinite; animation-delay: calc(var(--k) * -70ms); }
+@keyframes td-widget-hop {
+  0%, 100% { transform: translate(calc(var(--t, -50%) + 14%), var(--t, -50%)) rotate(var(--r)); }
+  12.5% { transform: translate(calc(var(--t, -50%) + 9.9%), calc(var(--t, -50%) - var(--a) * 43.75%)) rotate(calc(var(--r) + 21.2deg)); }
+  25% { transform: translate(var(--t, -50%), calc(var(--t, -50%) - var(--a) * 75%)) rotate(calc(var(--r) + 30deg)); }
+  37.5% { transform: translate(calc(var(--t, -50%) - 9.9%), calc(var(--t, -50%) - var(--a) * 93.75%)) rotate(calc(var(--r) + 21.2deg)); }
+  50% { transform: translate(calc(var(--t, -50%) - 14%), calc(var(--t, -50%) - var(--a) * 100%)) rotate(var(--r)); }
+  62.5% { transform: translate(calc(var(--t, -50%) - 9.9%), calc(var(--t, -50%) - var(--a) * 93.75%)) rotate(calc(var(--r) - 21.2deg)); }
+  75% { transform: translate(var(--t, -50%), calc(var(--t, -50%) - var(--a) * 75%)) rotate(calc(var(--r) - 30deg)); }
+  87.5% { transform: translate(calc(var(--t, -50%) + 9.9%), calc(var(--t, -50%) - var(--a) * 43.75%)) rotate(calc(var(--r) - 21.2deg)); }
+}
+/* 동작 줄이기: 튀지 않고 "뽑는 중" 글자로만 알린다(앱은 휴대폰의 애니메이션 끄기를 본다) */
+@media (prefers-reduced-motion: reduce) {
+  .td-widget--drawing :is(.td-machine__pile, .td-widget__cluster) .td-capsule { animation: none; }
+}
 
 /* ------------------------------------------------------------------ 동작: 버튼 48, 가장자리 컨트롤이라 캡슐 모양 */
 .td-widget__actions { flex: none; display: flex; gap: var(--td-space-2); }

@@ -5,12 +5,14 @@
 //  3. 채도 있는 색은 캡슐(등급)에만. Material You 동적 색은 쓰지 않는다.
 //  4. 제목만 굵게, 왼쪽 정렬. 글자를 키우면 제목을 한 줄로 줄이고, 더 키우면 메타·버튼 아이콘을 뺀다.
 //  5. 바깥 반경은 시스템 위젯 반경, 가장자리 버튼은 캡슐 모양.
-//  6. 움직임 없음(위젯은 그림을 바꿔 끼울 뿐). 상태가 바뀌면 내용이 바로 바뀐다.
+//  6. 움직임은 뽑는 중에만: 기계 안 캡슐(한 줄 위젯은 후보 캡슐 셋)이 튄다. 위젯은 미리 그린 그림 8장을 70ms 마다
+//     넘길 뿐이라 8단으로 끊어 움직인다. 뽑기가 빨리 끝나도 1.2초는 튄다. 동작 줄이기면 멈추고 "뽑는 중" 글자로만 알린다.
+//     그 밖의 상태 변화는 내용이 바로 바뀐다.
 //  7. 모든 버튼에 글자, 누르는 영역 48 이상.
 // 앱에서는 Jetpack Glance 로 만든다. 같은 상태·문구를 쓰고, 크기는 SizeMode.Responsive 로 고른다.
 import { esc, cx, icon, levelClass, levelLabel } from './core.js';
 import { Button, Capsule, Stars } from './controls.js';
-import { Machine } from './gacha.js';
+import { Machine, bounceVars } from './gacha.js';
 import * as F from './fixtures.js';
 
 /** 위젯 크기 (칸 수). 치수는 widget.css 의 휴대폰 기준값(4열 홈 화면, 칸 83.5×92 + 간격 8). */
@@ -147,12 +149,12 @@ const capsuleHero = (draw) => `<span class="td-widget__capsule" aria-hidden="tru
 /** 뽑기 기계(그림). 캡슐이 없으면 빈 기계. */
 const machine = (capsules = []) => `<span class="td-widget__machine">${Machine({ capsules, disabled: !capsules.length })}</span>`;
 
-/** 한 줄 위젯의 그림: 후보 캡슐 세 개를 모아 둔다. 없으면 빈 캡슐 자리. */
+/** 한 줄 위젯의 그림: 후보 캡슐 세 개를 모아 둔다. 없으면 빈 캡슐 자리. 뽑는 중에는 기계 캡슐과 다른 박자로 낮게 튄다. */
 function cluster(pool = []) {
   if (!pool.length) return '<span class="td-widget__cluster is-empty" aria-hidden="true"><span></span></span>';
   return `<span class="td-widget__cluster" aria-hidden="true">${pool
     .slice(0, 3)
-    .map((p) => Capsule({ level: p.level, kind: p.kind, size: 'sm' }))
+    .map((p, i) => Capsule({ level: p.level, kind: p.kind, size: 'sm' }).replace('<span class="td-capsule', `<span style="${bounceVars(i + 3, 0.55)}" class="td-capsule`))
     .join('')}</span>`;
 }
 

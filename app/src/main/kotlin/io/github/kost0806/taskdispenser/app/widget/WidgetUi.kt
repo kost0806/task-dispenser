@@ -45,6 +45,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.kost0806.taskdispenser.app.R
 import io.github.kost0806.taskdispenser.app.ui.components.MACHINE_RATIO
+import io.github.kost0806.taskdispenser.app.ui.components.reducedMotion
 import io.github.kost0806.taskdispenser.app.ui.theme.TdColors
 import io.github.kost0806.taskdispenser.app.ui.theme.highContrastEnabled
 import io.github.kost0806.taskdispenser.core.model.ItemKind
@@ -53,7 +54,9 @@ import kotlin.math.min
 // 홈 화면 위젯 화면. 시안(design/src/components/widget.js · widget.css)을 Glance 로 옮겼다.
 //  - 바탕 한 장(카드·유리 없음), 색 채운 버튼은 위젯마다 하나(돌려서 뽑기 / 완료 / 앱 열기), 아래쪽에 가장 넓게.
 //  - 채도 있는 색은 캡슐 등급에만. Material You 동적 색 대신 디자인 토큰의 라이트·다크 값.
-//  - 모든 버튼에 글자, 높이 48. 움직임 없음.
+//  - 모든 버튼에 글자, 높이 48.
+//  - 움직임은 뽑는 중에만: 기계 안 캡슐(한 줄은 후보 캡슐 셋)이 튄다. 미리 그린 그림을 시스템이 넘긴다(WidgetBounce.kt).
+//    휴대폰에서 애니메이션을 껐으면 가만히 있고 "뽑는 중" 글자로만 알린다.
 //  - 글꼴: RemoteViews 는 앱 글꼴(Pretendard)을 못 써서 시스템 글꼴. 크기·굵기는 토큰대로.
 
 /** 휴대폰 글자 크기에 따라 줄이는 규칙(시안의 "글자 크게"). */
@@ -81,7 +84,8 @@ private class Ink(hc: Boolean) {
     fun prioInk(level: Int) = ColorProvider(day = l.prioInk(level), night = d.prioInk(level))
 }
 
-private class Env(val context: Context, val fit: Fit, val ink: Ink, val hc: Boolean, val night: Boolean, val height: Dp)
+/** [motion]: 애니메이션을 켜 뒀는지(껐으면 뽑는 중에도 캡슐이 튀지 않는다). */
+private class Env(val context: Context, val fit: Fit, val ink: Ink, val hc: Boolean, val night: Boolean, val height: Dp, val motion: Boolean)
 
 @Composable
 fun WidgetContent(model: WidgetModel) {
@@ -90,7 +94,7 @@ fun WidgetContent(model: WidgetModel) {
     val widgetSize = WidgetSize.of(size.width.value, size.height.value)
     val hc = highContrastEnabled(context)
     val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    val env = Env(context, Fit(context.resources.configuration.fontScale, widgetSize, size.width), Ink(hc), hc, night, size.height)
+    val env = Env(context, Fit(context.resources.configuration.fontScale, widgetSize, size.width), Ink(hc), hc, night, size.height, !reducedMotion(context))
 
     var root = GlanceModifier.fillMaxSize().appWidgetBackground()
         .background(ImageProvider(if (hc) R.drawable.td_widget_bg_hc else R.drawable.td_widget_bg))
@@ -143,7 +147,7 @@ private fun LayoutM(m: WidgetModel, env: Env) {
     val copy = WidgetCopies.of(m, WidgetSize.M, fit.big)
     val machineWidth = min(98f, (env.height.value - 32f) / MACHINE_RATIO).dp
     Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        ArtImage(env.context, WidgetArt.machine(env.context, m.machine, machineWidth, env.hc), env.night)
+        MachineArt(m, env, machineWidth)
         Spacer(GlanceModifier.width(16.dp))
         Column(GlanceModifier.defaultWeight().fillMaxHeight()) {
             IconText(env, copy.title, copy.titleIcon, titleStyle(env, WidgetSize.M), if (fit.big) 1 else 2, env.ink.ink)
@@ -168,7 +172,7 @@ private fun LayoutS(m: WidgetModel, env: Env) {
             val machineWidth = min(90f, (env.height.value - 32f - 12f - 48f) / MACHINE_RATIO).coerceAtLeast(24f).dp
             Column(GlanceModifier.fillMaxSize()) {
                 Box(GlanceModifier.fillMaxWidth().defaultWeight(), contentAlignment = Alignment.Center) {
-                    ArtImage(env.context, WidgetArt.machine(env.context, m.machine, machineWidth, env.hc), env.night)
+                    MachineArt(m, env, machineWidth)
                 }
                 Spacer(GlanceModifier.height(12.dp))
                 Actions(m, env, block = true)
@@ -252,7 +256,13 @@ private fun LayoutRow(m: WidgetModel, env: Env) {
         Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
             if (showArt) {
                 val pool = if (m.phase == Phase.EMPTY || m.phase == Phase.SIGNED_OUT) emptyList() else m.pool
-                ArtImage(env.context, WidgetArt.cluster(env.context, pool, env.hc), env.night)
+                if (m.phase == Phase.DRAWING && env.motion) {
+                    // 위로 튈 자리: 위젯 높이에서 남는 만큼(최대 16)
+                    val headroom = ((env.height - 48.dp) / 2).coerceIn(0.dp, 16.dp)
+                    ArtFlipper(env.context, WidgetArt.clusterFrames(env.context, pool, env.hc, headroom), env.night)
+                } else {
+                    ArtImage(env.context, WidgetArt.cluster(env.context, pool, env.hc), env.night)
+                }
                 Spacer(GlanceModifier.width(12.dp))
             }
             if (showWords) {
@@ -269,6 +279,16 @@ private fun LayoutRow(m: WidgetModel, env: Env) {
             Spacer(GlanceModifier.width(8.dp))
         }
         Actions(m, env, block = false)
+    }
+}
+
+/** 기계 그림. 뽑는 중이면 안의 캡슐이 튀는 그림을 넘긴다(애니메이션을 껐으면 가만히). */
+@Composable
+private fun MachineArt(m: WidgetModel, env: Env, width: Dp) {
+    if (m.phase == Phase.DRAWING && env.motion) {
+        ArtFlipper(env.context, WidgetArt.machineFrames(env.context, m.machine, width, env.hc), env.night)
+    } else {
+        ArtImage(env.context, WidgetArt.machine(env.context, m.machine, width, env.hc), env.night)
     }
 }
 

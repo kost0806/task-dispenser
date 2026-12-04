@@ -32,12 +32,22 @@ export function weightedPick(pool, rand = Math.random()) {
   return pool[pool.length - 1];
 }
 
-// 돔 안 캡슐 자리 (아래쪽부터 쌓인 모양). x, y 는 %, r 은 기울기.
 // 유리 통 안 캡슐 자리(x%, y%, 회전). 진짜 기계처럼 바닥부터 쌓인다.
 const SLOTS = [
   [29, 80, -20], [50, 85, 10], [71, 80, 30], [39, 67, 40], [61, 68, -15],
   [21, 63, 15], [79, 64, -35], [50, 53, 5], [32, 50, -30], [68, 51, 25], [50, 38, -10],
 ];
+
+/**
+ * 위젯이 뽑는 중에 캡슐이 튀는 박자(widget.css 의 td-widget-hop, 앱의 WidgetBounce.kt 와 같은 값).
+ * 한 바퀴 8장 중 몇 번째 장면에서 출발하는지(--k)와 가장 높이 뜰 때 높이(--a, 캡슐 지름 배수).
+ * scale: 한 줄 위젯의 후보 캡슐은 자리가 좁아 0.55 배.
+ */
+export function bounceVars(i, scale = 1) {
+  const frac = (x) => x - Math.floor(x);
+  const amp = (0.45 + 0.5 * frac(i * 0.381966 + 0.3)) * scale;
+  return `--k:${(i * 5) % 8};--a:${amp.toFixed(3)}`;
+}
 
 /**
  * 뽑기 기계(가챠 머신). capsules 는 기계 안 캡슐들({level, kind}). out 은 꺼내는 곳에 나온 캡슐.
@@ -48,7 +58,7 @@ export function Machine({ capsules = [], out, turning = false, disabled = false 
     .slice(0, SLOTS.length)
     .map((c, i) => {
       const [x, y, r] = SLOTS[i];
-      return Capsule({ level: c.level, kind: c.kind, size: 'md' }).replace('<span class="td-capsule', `<span style="--x:${x}%;--y:${y}%;--r:${r}deg" class="td-capsule`);
+      return Capsule({ level: c.level, kind: c.kind, size: 'md' }).replace('<span class="td-capsule', `<span style="--x:${x}%;--y:${y}%;--r:${r}deg;${bounceVars(i)}" class="td-capsule`);
     })
     .join('');
   // 기계는 그림이다(aria-hidden). 뽑기는 글자가 있는 "돌려서 뽑기" 버튼으로 한다(아이콘만 있는 버튼 없음).

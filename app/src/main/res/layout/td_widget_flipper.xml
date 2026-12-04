@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    홈 화면 위젯, 뽑는 중: 캡슐이 튀는 그림 8장을 70ms 마다 넘긴다(한 바퀴 0.56초). 그림은 WidgetArt.kt 의 ArtFlipper 가 넣는다.
+    위젯은 화면을 계속 다시 그릴 수 없어서 미리 그린 그림을 시스템이 넘기게 한다.
+    칸 수는 WidgetBounce.kt 의 Bounce.FRAMES, 넘기는 간격은 시안(widget.css 의 td-widget-hop)과 같아야 한다.
+    읽기 도구에는 숨긴다("뽑는 중" 버튼 글자가 알린다).
+-->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/td_widget_flipper"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:autoStart="true"
+    android:flipInterval="70"
+    android:importantForAccessibility="noHideDescendants">
+
+    <ImageView
+        android:id="@+id/td_widget_frame_0"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_1"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_2"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_3"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_4"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_5"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_6"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/td_widget_frame_7"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+
+</ViewFlipper>
