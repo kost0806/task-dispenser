@@ -1,7 +1,7 @@
 # 디버그 APK 를 만든다. v* 태그를 올리면 그 태그의 GitHub 릴리스(미리보기)에 APK 를 붙인다.
 # 손으로 돌리면(workflow_dispatch) 릴리스 없이 Actions 결과물로만 남긴다.
-# 시크릿: GOOGLE_SERVICES_JSON_B64 (app/google-services.json), DEBUG_KEYSTORE_B64 (~/.android/debug.keystore)
-# 서명 키는 Firebase 에 SHA-1 을 등록한 그 debug.keystore 여야 구글 로그인이 되고, 이미 깐 앱 위에 덮어 설치된다.
+# 시크릿: GOOGLE_SERVICES_JSON_B64 (app/google-services.json), DEBUG_KEYSTORE_B64 (Firebase 에 SHA-1 을 등록한 debug.keystore)
+# 서명 키는 그 debug.keystore 여야 구글 로그인이 되고, 이미 깐 앱 위에 덮어 설치된다. 빌드 뒤 APK 서명을 직접 확인한다.
 name: Android APK
 
 on:
@@ -37,21 +37,37 @@ jobs:
             exit 1
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
-          mkdir -p ~/.android
-          printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+          # 기본 위치(~/.android)에 두면 Gradle 이 그 키를 쓰지 않고 새 키로 서명한 적이 있다.
+          # 그래서 경로를 TD_DEBUG_KEYSTORE 로 직접 넘긴다(app/build.gradle.kts 의 signingConfigs).
+          keystore="$RUNNER_TEMP/debug.keystore"
+          printf '%s' "$DEBUG_KEYSTORE_B64" | base64 -d > "$keystore"
+          echo "TD_DEBUG_KEYSTORE=$keystore" >> "$GITHUB_ENV"
 
       # 서명 키의 SHA-1 이 google-services.json 에 없으면 구글 로그인이 안 되는 APK 가 나온다. 미리 막는다.
       - name: 서명 키가 Firebase 에 등록돼 있는지 확인
         run: |
-          sha1=$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android \
+          sha1=$(keytool -list -v -keystore "$TD_DEBUG_KEYSTORE" -alias androiddebugkey -storepass android -keypass android \
             | awk '/SHA1:/ {print $2}' | tr -d ':' | tr 'A-F' 'a-f')
           if [ -z "$sha1" ] || ! grep -q "$sha1" app/google-services.json; then
             echo "::error::debug.keystore 의 SHA-1 이 google-services.json 에 없어요. Firebase 에 SHA-1 을 등록하고 파일을 다시 받아 시크릿을 바꿔 주세요."
             exit 1
           fi
+          echo "EXPECTED_SHA1=$sha1" >> "$GITHUB_ENV"
           echo "서명 키 SHA-1 확인됨"
 
       - run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+      # 키 파일이 아니라 만들어진 APK 가 실제로 그 키로 서명됐는지 본다.
+      - name: APK 서명 확인
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          actual=$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk \
+            | awk -F': ' '/Signer #1 certificate SHA-1 digest/ {print $2}')
+          if [ "$actual" != "$EXPECTED_SHA1" ]; then
+            echo "::error::APK 서명 SHA-1($actual)이 Firebase 에 등록한 키($EXPECTED_SHA1)와 달라요. 이 APK 는 덮어 설치도 구글 로그인도 안 돼요."
+            exit 1
+          fi
+          echo "APK 서명 SHA-1 일치: $actual"
 
       - name: APK 이름 붙이기
         run: |
@@ -80,4 +96,4 @@ jobs:
 
       - name: 비밀 파일 지우기
         if: always()
-        run: rm -f ~/.android/debug.keystore app/google-services.json
+        run: rm -f "$RUNNER_TEMP/debug.keystore" app/google-services.json

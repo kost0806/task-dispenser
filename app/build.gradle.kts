@@ -26,6 +26,20 @@ android {
         versionName = "0.2.0"
     }
 
+    // 디버그 서명 키. CI(GitHub Actions)는 Firebase 에 SHA-1 을 등록한 debug.keystore 를 시크릿에서 풀어
+    // TD_DEBUG_KEYSTORE 로 경로를 넘긴다. 키가 다르면 기존 앱 위에 덮어 설치되지 않고 구글 로그인도 실패한다.
+    // 변수가 없으면(로컬 빌드) Android 기본 디버그 키(~/.android/debug.keystore)를 쓴다.
+    signingConfigs {
+        getByName("debug") {
+            providers.environmentVariable("TD_DEBUG_KEYSTORE").orNull?.let { path ->
+                val keystore = file(path)
+                // 파일이 없으면 Android 플러그인이 새 키를 만들어 서명해 버리므로 여기서 멈춘다.
+                if (!keystore.isFile) throw GradleException("TD_DEBUG_KEYSTORE 가 가리키는 키 파일이 없어요: $path")
+                storeFile = keystore
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
