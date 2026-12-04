@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.kost0806.taskdispenser.app.ui.theme.Td
 import io.github.kost0806.taskdispenser.app.ui.theme.TdIcons
+import io.github.kost0806.taskdispenser.app.ui.theme.TdSize
 
 enum class AppTab(val label: String, val icon: ImageVector) {
     Now("뽑기", TdIcons.Gacha),
@@ -54,15 +55,30 @@ fun AppBar(title: String, sub: String? = null, action: (@Composable () -> Unit)?
 }
 
 /**
- * 화면 아래 떠 있는 것: 탭 막대(탭마다 글자) + 캡슐 넣기(색 채우지 않은 테두리 버튼). DESIGN.md 원칙 1·2·7.
+ * 화면 아래 떠 있는 것: 탭 막대(탭마다 글자) + 그 바로 위 오른쪽의 캡슐 넣기(색 채우지 않은 테두리 버튼). DESIGN.md 원칙 1·2·7.
+ * 탭 막대는 늘 화면 폭을 다 쓴다. 캡슐 넣기가 없는 화면(설정)에서도 탭 자리와 크기가 그대로다.
+ * 캡슐 넣기가 뜨면 본문 아래 여백은 [TdSize.dockClearAdd], 없으면 [TdSize.dockClear].
  */
 @Composable
 fun Dock(active: AppTab, onTab: (AppTab) -> Unit, onAdd: (() -> Unit)?, modifier: Modifier = Modifier) {
     val c = Td.colors
-    Row(modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (onAdd != null) {
+            Surface(shape = CircleShape, color = c.bg, border = BorderStroke(1.dp, c.line), shadowElevation = 8.dp, onClick = onAdd) {
+                Row(Modifier.heightIn(min = TdSize.controlLg).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(TdIcons.Plus, null, Modifier.size(22.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("캡슐 넣기", style = Td.type.label.copy(fontWeight = FontWeight.ExtraBold))
+                }
+            }
+        }
         Surface(
             shape = CircleShape, color = c.bg, border = BorderStroke(1.dp, c.line), shadowElevation = 8.dp,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 AppTab.entries.forEach { t ->
@@ -82,15 +98,6 @@ fun Dock(active: AppTab, onTab: (AppTab) -> Unit, onAdd: (() -> Unit)?, modifier
                         Icon(t.icon, null, Modifier.size(22.dp), tint = if (on) c.ink else c.inkMuted)
                         Text(t.label, style = Td.type.caption.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold), color = if (on) c.ink else c.inkMuted)
                     }
-                }
-            }
-        }
-        if (onAdd != null) {
-            Surface(shape = CircleShape, color = c.bg, border = BorderStroke(1.dp, c.line), shadowElevation = 8.dp, onClick = onAdd) {
-                Row(Modifier.heightIn(min = 64.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(TdIcons.Plus, null, Modifier.size(22.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("캡슐 넣기", style = Td.type.label.copy(fontWeight = FontWeight.ExtraBold))
                 }
             }
         }

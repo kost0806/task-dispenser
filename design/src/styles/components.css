@@ -585,10 +585,10 @@ textarea.td-input { min-height: 88px; resize: vertical; }
   top: calc((var(--td-control-sm) - var(--td-touch-min)) / 2); bottom: calc((var(--td-control-sm) - var(--td-touch-min)) / 2);
 }
 
-/* 떠 있는 탭 막대 + 캡슐 넣기 */
-.td-dock { position: absolute; z-index: 4; left: var(--td-space-4); right: var(--td-space-4); bottom: var(--td-space-4); display: flex; gap: var(--td-space-2); align-items: stretch; }
+/* 떠 있는 탭 막대 + 그 바로 위 오른쪽의 캡슐 넣기. 탭 막대는 늘 폭을 다 써서 넣기가 없는 화면에서도 자리가 그대로다. */
+.td-dock { position: absolute; z-index: 4; left: var(--td-space-4); right: var(--td-space-4); bottom: var(--td-space-4); display: flex; flex-direction: column; gap: var(--td-space-2); align-items: flex-end; }
 .td-tabbar {
-  flex: 1; display: flex; gap: 4px; padding: 6px; border-radius: var(--td-radius-pill);
+  align-self: stretch; display: flex; gap: 4px; padding: 6px; border-radius: var(--td-radius-pill);
   background: var(--td-bg); box-shadow: 0 0 0 1px var(--td-line), var(--td-shadow-float);
 }
 .td-tabbar__item {
@@ -598,7 +598,7 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-tabbar__item .td-icon { width: 22px; height: 22px; }
 .td-tabbar__item[aria-current="page"] { background: var(--td-surface-sunken); color: var(--td-ink); font-weight: 800; }
 .td-dock__add {
-  flex: none; display: inline-flex; align-items: center; gap: var(--td-space-2); min-height: 64px; padding: 0 var(--td-space-5);
+  flex: none; display: inline-flex; align-items: center; gap: var(--td-space-2); min-height: var(--td-control-lg); padding: 0 var(--td-space-5);
   border: 0; border-radius: var(--td-radius-pill); background: var(--td-bg); color: var(--td-ink); font: var(--td-text-label); font-weight: 800;
   box-shadow: 0 0 0 1px var(--td-line), var(--td-shadow-float); cursor: pointer;
 }
@@ -607,6 +607,8 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 /* 휴대폰 틀: 떠 있는 것들에 가리지 않게 본문 아래 여백 */
 .td-phone--dock .td-phone__body { padding-bottom: var(--td-dock-clear); }
 .td-phone--dock.td-phone--actions .td-phone__body { padding-bottom: calc(var(--td-dock-clear) + 128px); }
+.td-phone--dock.td-phone--add .td-phone__body { padding-bottom: var(--td-dock-clear-add); }
+.td-phone--dock.td-phone--add.td-phone--actions .td-phone__body { padding-bottom: calc(var(--td-dock-clear-add) + 128px); }
 .td-phone__body--fill { display: flex; flex-direction: column; }
 .td-phone__body--fill > .td-stage { flex: 1; }
 .td-phone__actions {
@@ -614,6 +616,8 @@ textarea.td-input { min-height: 88px; resize: vertical; }
   padding: var(--td-space-4) var(--td-space-4) var(--td-space-3);
   background: linear-gradient(to bottom, transparent, var(--td-bg) var(--td-space-4));
 }
+/* 캡슐 넣기가 뜨는 화면: 동작 묶음은 캡슐 넣기 위로 */
+.td-phone--add .td-phone__actions { bottom: calc(var(--td-space-4) + 64px + var(--td-space-2) + var(--td-control-lg)); }
 .td-phone__bottom { padding: var(--td-space-3) var(--td-space-4) var(--td-space-4); border-top: 1px solid var(--td-line); }
 
 /* 뽑기 전: 큰 안내(왼쪽 정렬, 굵게) + 아래쪽 주 버튼 */
@@ -651,5 +655,6 @@ textarea.td-input { min-height: 88px; resize: vertical; }
 .td-phone > .td-phone__body { grid-row: 2; }
 .td-phone > .td-phone__bottom { grid-row: 3; }
 /* 뽑기 전 화면: 남는 높이만큼 기계를 조금 크게 */
-.td-phone__body--fill .td-stage .td-machine { --w: 250px; }
+/* 탭 막대 위 캡슐 넣기 자리(56 + 8)를 빼고도 844 틀에 들어가는 크기. 앱은 남는 높이에 맞춰 기계를 줄인다. */
+.td-phone__body--fill .td-stage .td-machine { --w: 230px; }
 

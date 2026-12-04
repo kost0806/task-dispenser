@@ -75,6 +75,7 @@
   --td-content-max: 560px;
   --td-touch-min: 48px;
   --td-dock-clear: 104px;
+  --td-dock-clear-add: 168px;
   --td-duration-fast: 120ms;
   --td-duration-base: 200ms;
   --td-duration-dispense: 360ms;

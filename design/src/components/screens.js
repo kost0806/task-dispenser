@@ -12,14 +12,14 @@ import * as F from './fixtures.js';
 
 /**
  * 휴대폰 틀.
- * nav: 떠 있는 탭 막대에서 고른 탭(false 면 탭 막대 없음: 넣기·처음 시작). add: 탭 막대 옆 캡슐 넣기.
- * actions: 이 화면의 동작(주 버튼 포함). 탭 막대 바로 위, 엄지가 닿는 곳에 고정.
+ * nav: 떠 있는 탭 막대에서 고른 탭(false 면 탭 막대 없음: 넣기·처음 시작). add: 탭 막대 바로 위 오른쪽의 캡슐 넣기.
+ * actions: 이 화면의 동작(주 버튼 포함). 탭 막대 위(캡슐 넣기가 있으면 그 위), 엄지가 닿는 곳에 고정.
  * bottom: 탭 막대 대신 화면 아래에 붙는 영역(넣기 화면의 "기계에 넣기").
  * fill: 본문을 세로로 채워 마지막 요소(주 버튼)를 아래로 민다.
  */
 const phone = ({ top = '', body, nav = 'now', add = true, actions = '', bottom = '', overlay = '', fill = false }) => {
   const dock = nav ? AppDock({ active: nav, add }) : '';
-  return `<div class="${cx('td-phone', dock && 'td-phone--dock', actions && 'td-phone--actions')}">${top}<main class="${cx('td-phone__body', fill && 'td-phone__body--fill')}">${body}</main>${bottom}${actions ? `<div class="td-phone__actions">${actions}</div>` : ''}${dock}${overlay}</div>`;
+  return `<div class="${cx('td-phone', dock && 'td-phone--dock', dock && add && 'td-phone--add', actions && 'td-phone--actions')}">${top}<main class="${cx('td-phone__body', fill && 'td-phone__body--fill')}">${body}</main>${bottom}${actions ? `<div class="td-phone__actions">${actions}</div>` : ''}${dock}${overlay}</div>`;
 };
 
 const section = (title, content) => `<section class="td-section"><h2 class="td-section__title">${esc(title)}</h2>${content}</section>`;

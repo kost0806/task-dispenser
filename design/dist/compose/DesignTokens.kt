@@ -168,6 +168,7 @@ object TdSize {
     val contentMax = 560.dp
     val touchMin = 48.dp
     val dockClear = 104.dp
+    val dockClearAdd = 168.dp
 }
 
 /** 글자 스타일. family 는 Pretendard 폰트 리소스를 넣은 뒤 교체한다. */
