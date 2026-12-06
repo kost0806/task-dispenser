@@ -192,7 +192,12 @@ class UndoAction : ActionCallback {
     }
 }
 
-/** 위젯에서 앱을 여는 곳. 캡슐·제목 → 뽑기 탭, 미루기 → 뽑기 탭에서 미루기 메뉴, 캡슐 넣기 → 넣기 화면. */
+/** 누를 수 없는 버튼(뽑는 중)의 누름을 받아서 아무것도 하지 않는다. 위젯 바탕(앱 열기)까지 내려가지 않게. */
+class IgnoreAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) = Unit
+}
+
+/** 위젯에서 앱을 여는 곳. 버튼이 아닌 곳(바탕·캡슐·제목) → 뽑기 탭, 미루기 → 뽑기 탭에서 미루기 메뉴, 캡슐 넣기 → 넣기 화면. */
 enum class WidgetLink {
     NOW, SNOOZE, ADD;
 

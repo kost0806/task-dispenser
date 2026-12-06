@@ -34,7 +34,8 @@
   :root:not([data-contrast="normal"]) .td-widget { box-shadow: 0 0 0 2px var(--td-line-strong); }
 }
 
-/* 누르면 앱(뽑기 탭)이 열리는 곳: 캡슐·제목. 미루기·"왜 이렇게 나왔나요?"·수정은 앱에서 */
+/* 누르면 앱(뽑기 탭)이 열리는 곳: 버튼이 아닌 위젯 전체(앱에서는 바탕이 받는다). 시안에서는 캡슐·제목만 링크로 표시.
+   미루기·"왜 이렇게 나왔나요?"·수정은 앱에서 */
 .td-widget__open { color: inherit; text-decoration: none; border-radius: calc(var(--w-radius) - var(--w-pad)); }
 .td-widget__top { flex: 1; min-height: 0; display: flex; align-items: center; gap: var(--td-space-3); }
 .td-widget__stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--td-space-2); }
