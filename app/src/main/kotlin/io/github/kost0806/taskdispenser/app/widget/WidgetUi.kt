@@ -96,8 +96,10 @@ fun WidgetContent(model: WidgetModel) {
     val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val env = Env(context, Fit(context.resources.configuration.fontScale, widgetSize, size.width), Ink(hc), hc, night, size.height, !reducedMotion(context))
 
+    // 버튼이 아닌 곳(바탕·그림·글자)을 누르면 앱의 뽑기 탭이 열린다. 버튼은 제 누름을 먼저 받는다.
     var root = GlanceModifier.fillMaxSize().appWidgetBackground()
         .background(ImageProvider(if (hc) R.drawable.td_widget_bg_hc else R.drawable.td_widget_bg))
+        .clickable(open(env))
     if (Build.VERSION.SDK_INT >= 31) root = root.cornerRadius(android.R.dimen.system_app_widget_background_radius)
 
     when (widgetSize) {
@@ -117,7 +119,7 @@ private fun LayoutM(m: WidgetModel, env: Env) {
         // 캡슐 | 등급·제목·메타 / 아래 줄: 완료 + 다시 뽑기(못 쓰면 미루기)
         val box = (env.height - 16.dp * 2 - 12.dp - 48.dp).coerceIn(44.dp, 80.dp)
         Column(GlanceModifier.fillMaxSize()) {
-            Row(GlanceModifier.fillMaxWidth().defaultWeight().clickable(open(env)), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 ArtImage(env.context, WidgetArt.capsule(env.context, draw.level, draw.kind, box, env.hc), env.night)
                 Spacer(GlanceModifier.width(12.dp))
                 Column(GlanceModifier.defaultWeight()) {
@@ -181,7 +183,7 @@ private fun LayoutS(m: WidgetModel, env: Env) {
         m.phase == Phase.DRAWN && draw != null -> {
             // 캡슐·별·라벨 / 제목 / 완료
             Column(GlanceModifier.fillMaxSize()) {
-                Column(GlanceModifier.fillMaxWidth().defaultWeight().clickable(open(env))) {
+                Column(GlanceModifier.fillMaxWidth().defaultWeight()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ArtImage(env.context, WidgetArt.capsule(env.context, draw.level, draw.kind, 44.dp, env.hc), env.night)
                         Spacer(GlanceModifier.width(8.dp))
@@ -232,7 +234,7 @@ private fun LayoutRow(m: WidgetModel, env: Env) {
     if (m.phase == Phase.DRAWN && draw != null) {
         // 캡슐 | 제목·별·라벨 | 완료 (메타를 붙이면 둘 다 말줄임으로 잘려서 뺀다)
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(GlanceModifier.defaultWeight().clickable(open(env)), verticalAlignment = Alignment.CenterVertically) {
+            Row(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 if (!fit.huge && !fit.narrow) {
                     ArtImage(env.context, WidgetArt.capsule(env.context, draw.level, draw.kind, 48.dp, env.hc), env.night)
                     Spacer(GlanceModifier.width(12.dp))
@@ -467,8 +469,9 @@ private fun ButtonShell(
     weight: FontWeight,
     count: Int? = null,
 ) {
-    var m = modifier.height(48.dp).background(ImageProvider(background)).padding(horizontal = 16.dp)
-    if (action != null) m = m.clickable(action)
+    // 누를 수 없는 버튼(뽑는 중)도 누름은 받아서 버린다. 안 받으면 바탕이 받아 앱이 열린다.
+    val m = modifier.height(48.dp).background(ImageProvider(background)).padding(horizontal = 16.dp)
+        .clickable(action ?: actionRunCallback<IgnoreAction>())
     Row(m, horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
             Image(ImageProvider(icon), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(color))
