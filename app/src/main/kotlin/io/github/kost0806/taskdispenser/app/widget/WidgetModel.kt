@@ -96,8 +96,8 @@ data class WidgetMemo(
 data class DoneMemo(val itemId: String, val title: String, val at: Long)
 
 object WidgetModels {
-    /** 끝낸 직후 상태(되돌리기)는 30초 뒤 또는 다음에 뽑으면 끝나고 뽑기 전으로 돌아간다. */
-    val DONE_FOR: Duration = 30.seconds
+    /** 끝낸 직후 상태(되돌리기)는 15초 뒤 또는 다음에 뽑으면 끝나고 뽑기 전으로 돌아간다. */
+    val DONE_FOR: Duration = 15.seconds
 
     /** "뽑지 못했어요"도 30분 뒤 또는 다음에 뽑으면 끝난다. */
     val FAILED_FOR: Duration = 30.minutes

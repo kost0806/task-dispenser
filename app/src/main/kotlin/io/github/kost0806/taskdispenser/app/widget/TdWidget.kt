@@ -185,7 +185,7 @@ class CompleteAction : ActionCallback {
     }
 }
 
-/** 되돌리기 (위젯에서 끝낸 것, 30초 안). */
+/** 되돌리기 (위젯에서 끝낸 것, 15초 안). */
 class UndoAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         WidgetWork(context).undo()

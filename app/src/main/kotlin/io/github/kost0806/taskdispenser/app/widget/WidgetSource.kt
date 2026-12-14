@@ -127,7 +127,7 @@ class WidgetWork(private val context: Context) {
         TdWidget.refresh(context)
     }
 
-    /** 위젯에서 끝낸 것을 되돌린다(30초 안). 끝내기 전 모습 그대로 다시 쓴다. */
+    /** 위젯에서 끝낸 것을 되돌린다(15초 안). 끝내기 전 모습 그대로 다시 쓴다. */
     suspend fun undo() {
         val repo = source.repository() ?: return TdWidget.refresh(context)
         val before = memory.takeDone(System.currentTimeMillis()) ?: return TdWidget.refresh(context)

@@ -64,7 +64,7 @@ class WidgetModelTest {
     }
 
     @Test
-    fun `finishing from the widget shows done with undo until the next draw or thirty seconds`() {
+    fun `finishing from the widget shows done with undo until the next draw or fifteen seconds`() {
         val state = drawn(items)
         val left = items.filter { it.id != state.itemId }
         val doneAt = now + 5.minutes
@@ -74,12 +74,12 @@ class WidgetModelTest {
         assertEquals(Phase.DONE, m.phase)
         assertEquals("끝낸 것", m.doneTitle)
         assertEquals(CopyIcon.CHECK, WidgetCopies.of(m, WidgetSize.M, big = false).titleIcon)
-        // 30초 뒤에 다시 그린다
-        assertEquals(doneAt + 30.seconds, m.until)
+        // 15초 뒤에 다시 그린다
+        assertEquals(doneAt + 15.seconds, m.until)
 
-        // 30초가 지나면 뽑기 전으로
-        assertEquals(Phase.DONE, build(left, state, done, at = doneAt + 29.seconds).phase)
-        val after = build(left, state, done, at = doneAt + 30.seconds)
+        // 15초가 지나면 뽑기 전으로
+        assertEquals(Phase.DONE, build(left, state, done, at = doneAt + 14.seconds).phase)
+        val after = build(left, state, done, at = doneAt + 15.seconds)
         assertEquals(Phase.BEFORE, after.phase)
         assertNull(after.until)
         // 그 사이에 (앱·피클에서) 새로 뽑았으면 뽑힌 캡슐
