@@ -78,7 +78,8 @@ class CaptureTimeDocsTest {
         assertEquals("내일 09:00", HumanFormat.dateTime(Instant.parse("2026-12-02T00:00:00Z"), NOW))
         assertEquals("12/5(토) 18:00", HumanFormat.dateTime(Instant.parse("2026-12-05T09:00:00Z"), NOW))
         assertEquals("12월 1일 (화) 12:00", HumanFormat.header(NOW))
-        assertEquals("12:30", SnoozePreset.MIN_30.hint(NOW))
+        assertEquals("13:00", SnoozePreset.HOURS_1.hint(NOW))
+        assertEquals("15:00", SnoozePreset.HOURS_3.hint(NOW))
         assertEquals("내일 09:00", SnoozePreset.TOMORROW.hint(NOW))
         assertEquals(Instant.parse("2026-12-01T10:00:00Z"), SnoozePreset.TONIGHT.until(NOW))
     }

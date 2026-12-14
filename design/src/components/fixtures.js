@@ -4,8 +4,8 @@
 export const NOW_LABEL = '12월 1일 (화) 14:32';
 
 export const SNOOZE_OPTIONS = [
-  { key: '30m', label: '30분 뒤', hint: '15:02' },
-  { key: '2h', label: '2시간 뒤', hint: '16:32' },
+  { key: '1h', label: '1시간 뒤', hint: '15:32' },
+  { key: '3h', label: '3시간 뒤', hint: '17:32' },
   { key: 'tonight', label: '오늘 저녁 7시', hint: '19:00' },
   { key: 'tomorrow', label: '내일 아침 9시', hint: '12/2 09:00' },
 ];
