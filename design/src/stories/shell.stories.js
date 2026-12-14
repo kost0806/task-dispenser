@@ -24,7 +24,7 @@ export const AddButton = { name: '캡슐 넣기 (색 채우지 않음)', render:
 export const Notices = {
   name: '안내',
   render: () => `<div style="display:grid; gap: 12px; max-width: 480px">
-    ${Notice({ tone: 'info', text: '30분 뒤에 다시 보여드릴게요.' })}
+    ${Notice({ tone: 'info', text: '1시간 뒤에 다시 보여드릴게요.' })}
     ${Notice({ tone: 'success', text: '연결했어요. 이 브라우저는 계속 연결돼 있어요.' })}
     ${Notice({ tone: 'review', text: '피클이 넣은 캡슐 2개를 확인해 주세요.', linkLabel: '목록에서 보기' })}
     ${Notice({ tone: 'danger', text: '비밀번호를 5번 틀렸어요. 15분 뒤에 다시 해 주세요.' })}

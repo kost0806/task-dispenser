@@ -12,19 +12,18 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 
 /** 미루기 선택지. 앱과 봇 웹이 같은 선택지를 쓴다. */
 enum class SnoozePreset(val key: String, val label: String) {
-    MIN_30("30m", "30분 뒤"),
-    HOURS_2("2h", "2시간 뒤"),
+    HOURS_1("1h", "1시간 뒤"),
+    HOURS_3("3h", "3시간 뒤"),
     TONIGHT("tonight", "오늘 저녁 7시"),
     TOMORROW("tomorrow", "내일 아침 9시"),
     ;
 
     fun until(now: Instant, zone: TimeZone = SEOUL): Instant = when (this) {
-        MIN_30 -> now + 30.minutes
-        HOURS_2 -> now + 2.hours
+        HOURS_1 -> now + 1.hours
+        HOURS_3 -> now + 3.hours
         TONIGHT -> {
             val tonight = now.toLocalDateTime(zone).date.atTime(LocalTime(19, 0)).toInstant(zone)
             if (tonight > now) tonight else tonight + 1.days
